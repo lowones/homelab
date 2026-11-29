@@ -365,14 +365,15 @@ async def health():
 async def status(who: Who = Depends(need("status"))):
     state, detail = await tv_probe()
     lights = await light_states()
-    away = bool(away_read().get("on"))
+    _ad = away_read()
+    away = bool(_ad.get("on"))
     if state == "off":
         # "off" can also mean macOS is blocking this process from the LAN
         # (Local Network privacy) or the TV is on a different network.
         log.warning("status: cannot reach TV at %s:%s: %s", TV_IP, TV_WS_PORT, detail)
-        return {"power": "off", "reason": detail, "lights": lights, "away": away,
+        return {"power": "off", "reason": detail, "lights": lights, "away": away, "away_mode": away_mode(_ad),
                 "hint": "If the TV is actually on, check macOS Settings > Privacy & Security > Local Network for python."}
-    out = {"power": "on", "lights": lights, "away": away}
+    out = {"power": "on", "lights": lights, "away": away, "away_mode": away_mode(_ad)}
     if detail:
         out["note"] = detail
     try:
@@ -2708,7 +2709,7 @@ async def stop_endpoint(request: Request, event: str = Query(None, pattern="^(pa
         results = await loop.run_in_executor(None, stops_ingest, events, None, who.name)
         if who.name == "batbelt":
             try:
-                await away_note_phone_tz(events)
+                await away_note_phone(events)
             except Exception as e:                      # never let this break the phone's upload
                 log.warning("away: phone time zone not noted: %s", e)
         if isinstance(body, list):
@@ -3815,22 +3816,33 @@ def away_write(d):
     tmp.replace(AWAY_FILE)
 
 
-async def away_note_phone_tz(events):
-    """BatBelt sends times with the phone's UTC offset ("...-05:00"): keep the newest, for the 8:30 reminder."""
-    off = None
+async def away_note_phone(events):
+    """From BatBelt's uploads (stops and check-ins): the phone's UTC offset ("...-05:00", for the 8:30 reminder) and
+    the newest position (a park or a check-in with lat/lon), which Away AUTO measures from the RV."""
+    off, pos = None, None
     for e in events if isinstance(events, list) else []:
         if not isinstance(e, dict):
             continue
         m = re.search(r"([+-])(\d{2}):?(\d{2})$", str(e.get("at") or ""))
         if m:
             off = (1 if m.group(1) == "+" else -1) * (int(m.group(2)) * 60 + int(m.group(3)))
-    if off is None:
+        lat, lon, t = _num(e.get("lat")), _num(e.get("lon")), parse_event_time(e.get("at"))
+        if lat is not None and lon is not None and -90 <= lat <= 90 and -180 <= lon <= 180 and t \
+                and t <= time.time() + 300 and (pos is None or t >= pos["at"]):
+            pos = {"lat": lat, "lon": lon, "at": t}
+    if off is None and pos is None:
         return
     async with _away_lock():
         d = away_read()
+        changed = False
         old = d.get("phone_tz") or {}
-        if old.get("offset_min") != off or time.time() - (old.get("at") or 0) > 3600:
+        if off is not None and (old.get("offset_min") != off or time.time() - (old.get("at") or 0) > 3600):
             d["phone_tz"] = {"offset_min": off, "at": time.time()}
+            changed = True
+        if pos and pos["at"] > ((d.get("phone") or {}).get("at") or 0):
+            d["phone"] = dict(pos, got=time.time())
+            changed = True
+        if changed:
             away_write(d)
 
 
@@ -3924,11 +3936,61 @@ async def _away_remind(d, now):
     return True
 
 
+AWAY_MODES = ("auto", "home", "away")
+AWAY_AUTO_ON_MI = 200           # AUTO: on when BatBelt is farther than this from the RV
+AWAY_AUTO_OFF_MI = 5            # ... and off again within this; in between nothing changes
+AWAY_AUTO_EVERY = 300           # seconds between checks when the phone has not reported anything new
+
+
+def away_mode(d):
+    m = d.get("mode")
+    return m if m in AWAY_MODES else "auto"
+
+
+async def _away_auto(d, now):
+    """AUTO: returns None (nothing checked), "checked", ("on", miles) or ("off", miles); updates d. Never switches on
+    on a move day: the RV's own position can lag the phone then."""
+    ph = d.get("phone")
+    last = d.get("auto_checked") or 0
+    if away_mode(d) != "auto" or not ph or (now - last < AWAY_AUTO_EVERY and (ph.get("got") or 0) <= last):
+        return None
+    d["auto_checked"] = now
+    loc = await current_location()
+    mi = _km(loc, ph) * 0.621371
+    d["auto_last"] = {"mi": round(mi, 1), "at": now, "phone_at": ph["at"], "rv": loc.get("label")}
+    if not d.get("on") and mi > AWAY_AUTO_ON_MI:
+        if loc.get("schedule"):
+            d["auto_last"]["held"] = "move day: not switched on"
+            return "checked"
+        d.update(on=True, since=now, plan=None, by="auto")
+        return ("on", mi)
+    if d.get("on") and mi < AWAY_AUTO_OFF_MI:
+        d.update(on=False, since=None, plan=None, by="auto")
+        return ("off", mi)
+    return "checked"
+
+
+async def _away_lights_off():
+    lm, loop = lights_mod(), asyncio.get_running_loop()
+    for l in light_list():
+        try:
+            await loop.run_in_executor(None, lambda h=l["host"]: lm.set_on(h, False))
+        except lm.PlugError as e:
+            log.warning("away: %s not switched off: %s", l["name"], e)
+
+
 async def away_tick():
     now = time.time()
+    switched = None
     async with _away_lock():
         d = away_read()
         changed = False
+        auto = await _away_auto(d, now)
+        if auto:
+            changed = True
+            if isinstance(auto, tuple):
+                switched = auto
+                log.warning("away: AUTO switched %s, BatBelt %.0f mi from the RV", auto[0], auto[1])
         if d.get("on"):
             here = datetime.datetime.now()
             night = away_mod().night_of(here)
@@ -3942,6 +4004,13 @@ async def away_tick():
             changed |= await _away_remind(d, now)
         if changed:
             away_write(d)
+    if switched:
+        if switched[0] == "off":
+            _away["test"] = None
+            await _away_lights_off()
+        await push_all("Away mode %s" % switched[0],
+                       ("Turned on automatically: BatBelt is %.0f mi from the RV." if switched[0] == "on" else
+                        "Turned off automatically: BatBelt is back within %.0f mi of the RV.") % switched[1])
     t = _away["test"]
     if t:
         await _away_run(t["sessions"], now, "away test")
@@ -3970,7 +4039,9 @@ def _away_view(d):
              "text": "%s-%s %s, %s" % (hm(s["start"]), hm(s["end"]), labels.get(s["light"], s["light"]), s.get("why"))}
             for s in plan.get("sessions") or []]
     pnow, src = _phone_now(d, time.time())
-    return {"on": bool(d.get("on")), "since": d.get("since"), "night": plan.get("night"), "sunset": plan.get("sunset"),
+    return {"on": bool(d.get("on")), "mode": away_mode(d), "by": d.get("by"), "auto": d.get("auto_last"),
+            "phone_at": (d.get("phone") or {}).get("at"), "auto_on_mi": AWAY_AUTO_ON_MI, "auto_off_mi": AWAY_AUTO_OFF_MI,
+            "since": d.get("since"), "night": plan.get("night"), "sunset": plan.get("sunset"),
             "sunset_guessed": plan.get("sunset_guessed"), "not_sunny": plan.get("not_sunny"), "sessions": rows,
             "plan_at": AWAY_PLAN_HOUR, "reminder_last": d.get("reminder_last"), "test": bool(_away["test"]),
             "phone_time": pnow.strftime("%H:%M"), "phone_clock": src, "text_to": bool(TEXT_TO), "now": time.time()}
@@ -3982,29 +4053,46 @@ async def away_get(who: Who = Depends(need("status"))):
 
 
 @app.post("/away/{state}")
-async def away_set(state: str = PathParam(..., pattern=r"^(on|off|test)$"), who: Who = Depends(need("power_off"))):
-    """on / off switch Away mode (off also switches every light off); test runs a two-minute sample of the plan."""
+async def away_set(state: str = PathParam(..., pattern=r"^(auto|home|away|on|off|test)$"),
+                   who: Who = Depends(need("power_off"))):
+    """The mode: auto (by BatBelt's distance from the RV), home (always off), away (always on); on / off are the old
+    names for away / home. Leaving Away switches every light off. test runs a two-minute sample of the plan."""
     if state == "test":
         _away["test"] = away_mod().test_plan(time.time(), [l["name"] for l in light_list()])
         log.info("away: light test by %s", who.name)
         return _away_view(away_read())
+    mode = {"on": "away", "off": "home"}.get(state, state)
     async with _away_lock():
         d = away_read()
-        if state == "on" and not d.get("on"):
-            d.update(on=True, since=time.time(), plan=None)
-        elif state == "off":
-            d.update(on=False, since=None, plan=None)
+        was = bool(d.get("on"))
+        d["mode"] = mode
+        if mode == "away" and not was:
+            d.update(on=True, since=time.time(), plan=None, by=who.name)
+        elif mode == "home" and was:
+            d.update(on=False, since=None, plan=None, by=who.name)
+        elif mode == "auto":
+            d["auto_checked"] = 0                       # decide on the next tick
         away_write(d)
-    log.warning("away: %s by %s", state, who.name)
-    if state == "off":
+    log.warning("away: mode %s by %s", mode, who.name)
+    if was and mode == "home":
         _away["test"] = None
-        lm, loop = lights_mod(), asyncio.get_running_loop()
-        for l in light_list():
-            try:
-                await loop.run_in_executor(None, lambda h=l["host"]: lm.set_on(h, False))
-            except lm.PlugError as e:
-                log.warning("away: %s not switched off: %s", l["name"], e)
+        await _away_lights_off()
     return _away_view(away_read())
+
+
+@app.post("/phone/where")
+async def phone_where(request: Request, who: Who = Depends(need("location"))):
+    """BatBelt's check-in while it moves: {"lat", "lon", "at"[, "acc"]}. Feeds Away AUTO and the phone's time zone."""
+    try:
+        b = await request.json()
+    except ValueError:
+        raise HTTPException(400, "send JSON {lat, lon, at}")
+    if not isinstance(b, dict) or _num(b.get("lat")) is None or _num(b.get("lon")) is None:
+        raise HTTPException(400, "lat and lon are required")
+    if (_num(b.get("acc")) or 0) > 5000:
+        return {"ok": True, "used": False}
+    await away_note_phone([b])
+    return {"ok": True, "used": True}
 
 
 # ---- push notifications to BatBelt (push.py) ----------------------------------------------------------------------
@@ -4320,6 +4408,11 @@ form button{padding:12px 14px}
 </div>
 </div>
 <div id="v-away" hidden>
+<div class="grid" style="grid-template-columns:1fr 1fr 1fr">
+ <button id="aw-auto" data-act="power_off" onclick="awayMode('auto')">AUTO</button>
+ <button id="aw-home" data-act="power_off" onclick="awayMode('home')">HOME</button>
+ <button id="aw-away" data-act="power_off" onclick="awayMode('away')">AWAY</button>
+</div>
 <div class="res">
  <div class="v" id="aw-state">Away</div>
  <div class="sub" id="aw-sub"></div>
@@ -4327,7 +4420,6 @@ form button{padding:12px 14px}
  <div class="sub" id="aw-rem"></div>
 </div>
 <div class="grid">
- <button id="aw-go" class="wide" data-act="power_off" onclick="awaySet()">Turn Away on</button>
  <button id="aw-test" class="wide" data-act="power_off" onclick="awayTest()">Test the lights (2 min)</button>
 </div>
 <div class="grid">
@@ -4662,10 +4754,15 @@ var AW={on:false,busy:false,armed:false};
 function hm(t){var d=new Date(t*1000);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
 function awayShow(j){
   AW.on=j.on;
-  document.getElementById('aw-state').textContent=j.on?'Away is ON':'Away is off';
-  document.getElementById('aw-go').textContent=j.on?'Turn Away off (lights off)':'Turn Away on';
-  document.getElementById('aw-go').classList.toggle('on',!j.on);
+  AW.mode=j.mode;
+  document.getElementById('aw-state').textContent=(j.on?'Away is ON':'Away is off')+' - '+j.mode.toUpperCase();
+  ['auto','home','away'].forEach(function(m){var b=document.getElementById('aw-'+m);b.classList.toggle('on',j.mode===m);b.textContent=m.toUpperCase()});
   var sub=[];
+  if(j.mode=='auto'){
+    if(j.auto)sub.push('BatBelt '+Math.round(j.auto.mi)+' mi from the RV ('+ago(j.auto.phone_at,j.now)+')'+(j.auto.held?' - '+j.auto.held:''));
+    else sub.push('no position from BatBelt yet');
+    sub.push('AUTO: on past '+j.auto_on_mi+' mi, off within '+j.auto_off_mi+' mi');
+  }
   if(j.on&&j.since)sub.push('since '+ago(j.since,j.now));
   if(j.night){sub.push('plan for '+j.night+', sunset '+hm(j.sunset)+(j.sunset_guessed?' (guessed, no weather)':'')+(j.not_sunny?', not sunny: living room starts 3 h early':''))}
   else if(j.on)sub.push("tonight's plan is made at "+j.plan_at+':00');
@@ -4697,20 +4794,20 @@ async function awayPost(path,msg){
     if(r.status==401){show('This link is not valid any more. Ask Devon for a new one.');return}
     if(r.status==403){show('Not allowed for your link.');return}
     if(!r.ok){show('Something went wrong: '+(r.j.detail||r.status));return}
-    awayShow(r.j);show(r.j.test?'Light test: about 2 minutes.':(r.j.on?'Away is on.':'Away is off.'));
+    awayShow(r.j);show(r.j.test?'Light test: about 2 minutes.':('Mode '+r.j.mode.toUpperCase()+': Away is '+(r.j.on?'on.':'off.')));
   }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
   finally{AW.busy=false}
 }
-function awaySet(){
-  // no confirm dialog: BatBelt's web view has no pop-ups and answers it "no". A second tap within 5 s confirms instead.
-  var b=document.getElementById('aw-go');
-  if(AW.on&&!AW.armed){
-    AW.armed=true;b.textContent='Tap again to turn Away off';show('Tap again to turn Away off (all lights go off).');
-    setTimeout(function(){if(AW.armed){AW.armed=false;b.textContent='Turn Away off (lights off)';show('Away is still on.')}},5000);
+function awayMode(m){
+  // no confirm dialog: BatBelt's web view has no pop-ups and answers it "no". HOME while Away is on takes a second tap.
+  var b=document.getElementById('aw-'+m);
+  if(m==='home'&&AW.on&&AW.armed!=='home'){
+    AW.armed='home';b.textContent='Tap again';show('Tap HOME again to turn Away off (all lights go off).');
+    setTimeout(function(){if(AW.armed==='home'){AW.armed=false;b.textContent='HOME';show('Away is still on.')}},5000);
     return;
   }
   AW.armed=false;
-  awayPost('/away/'+(AW.on?'off':'on'),AW.on?'Turning Away off...':'Turning Away on...');
+  awayPost('/away/'+m,'Setting '+m.toUpperCase()+'...');
 }
 function awayTest(){awayPost('/away/test','Starting the light test...')}
 async function lightsLoad(){

@@ -22,7 +22,7 @@ export default {
     if (tv.away) {
       const b = document.createElement('span');
       b.className = 'away-badge';
-      b.textContent = 'Away mode on - turn off in Tools';
+      b.textContent = 'Away mode on' + (tv.away_mode === 'auto' ? ' (auto)' : '') + ' - turn off in Tools';
       el.appendChild(b);
     }
     if (tv.power !== 'on') item(el, 'TV is off', false);
