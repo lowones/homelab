@@ -1,0 +1,13 @@
+services:
+  photos_api:
+    build: .
+    image: photos_api
+    container_name: photos_api
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8690:8000"
+    env_file: r2.env
+    volumes:
+      - photos_data:/data
+volumes:
+  photos_data:
