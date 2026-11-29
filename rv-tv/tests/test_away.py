@@ -260,6 +260,9 @@ check("a failed send retries in 10 min, the day stays open", d4.get("reminded") 
 page = tv.GUEST_PAGE
 check("Tools has an Away button that opens the Away page", "onclick=\"view('away')\">Away</button>" in page and 'id="v-away"' in page)
 check("the status line says AWAY when on", "if(j.away)line='AWAY - '+line;" in page)
+js_only = page[page.index("<script>"):page.index("</script>")]
+check("no confirm/alert/prompt pop-ups: BatBelt's web view answers them no", not __import__("re").search(r"[^.\w](confirm|alert|prompt)\(", js_only))
+check("turning Away off takes a second tap", "Tap again to turn Away off" in page)
 node = shutil.which("node")
 if not node and shutil.which("osascript"):          # neverland has no node: macOS's own JavaScript checks the syntax
     f = TMP / "page.js"
