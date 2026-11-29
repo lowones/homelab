@@ -128,7 +128,7 @@ def who(authorization: str = Header(None)) -> Who:
 
 class ActivityIn(BaseModel):
     client_id: str = Field(..., min_length=1, max_length=100)     # the phone's own id: a retry finds the same activity
-    kind: str = Field("day", pattern=r"^(day|hike|stop|drive)$")
+    kind: str = Field("day", pattern=r"^(day|walk|other|hike|stop|drive)$")
     title: str = Field(..., min_length=1, max_length=200)
     start: float
     end: float = None
