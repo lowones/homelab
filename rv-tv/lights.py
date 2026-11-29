@@ -42,10 +42,14 @@ def is_on(host, timeout=4.0):
     return bool(status(host, timeout).get("output"))
 
 
-def set_on(host, on, timeout=4.0):
-    """Switches the light on or off and returns the new state (read back, not assumed). Raises PlugError."""
+def set_on(host, on, timeout=4.0, off_after=None):
+    """Switches the light on or off and returns the new state (read back, not assumed). Raises PlugError.
+    off_after (seconds, with on=True): the relay switches itself off then, even if the server is gone (Away mode)."""
     status(host, timeout)                     # refuses an address that is not a Shelly switch before changing anything
-    _get(host, "/rpc/Switch.Set", {"id": 0, "on": "true" if on else "false"}, timeout)
+    q = {"id": 0, "on": "true" if on else "false"}
+    if on and off_after:
+        q["toggle_after"] = max(1, int(off_after))
+    _get(host, "/rpc/Switch.Set", q, timeout)
     return is_on(host, timeout)
 
 
