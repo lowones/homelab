@@ -256,13 +256,102 @@ d4 = {"on": True}
 asyncio.run(tv._away_remind(d4, mac_830))
 check("a failed send retries in 10 min, the day stays open", d4.get("reminded") is None and d4["remind_retry"] == mac_830 + 600, d4)
 
+# ---- modes and AUTO ---------------------------------------------------------------------------------------------------
+RV = {"lat": 40.4557, "lon": -124.0559, "label": "Scotia", "source": "pin"}
+loc_now = dict(RV)
+
+
+async def cur_loc():
+    return dict(loc_now)
+tv.current_location = cur_loc
+pushes = []
+
+
+async def fake_push(title, body):
+    pushes.append((title, body))
+    return {"sent": 1}
+tv.push_all = fake_push
+offs = []
+
+
+async def fake_off():
+    offs.append(1)
+tv._away_lights_off = fake_off
+tv.AWAY_FILE.write_text("{}")
+with TestClient(tv.app) as c:
+    tv._away["task"].cancel()                           # drive the ticks by hand
+    check("no mode saved: AUTO", c.get("/away", headers=H).json()["mode"] == "auto")
+    now = time.time()
+    r = c.post("/phone/where", headers={"Authorization": "Bearer b"},
+               json={"lat": 42.28, "lon": -83.74, "at": datetime.datetime.fromtimestamp(now).astimezone().isoformat()})
+    d = json.loads(tv.AWAY_FILE.read_text())
+    check("BatBelt check-in stores the phone position", r.json()["used"] is True and abs(d["phone"]["lat"] - 42.28) < 1e-9, (r.text, d))
+    check("a check-in with poor accuracy is not used", c.post("/phone/where", headers={"Authorization": "Bearer b"},
+          json={"lat": 1, "lon": 1, "at": "2026-12-01T08:00:00-05:00", "acc": 9000}).json()["used"] is False)
+    check("check-in needs the location permission", c.post("/phone/where", headers={"Authorization": "Bearer n"},
+          json={"lat": 1, "lon": 1}).status_code == 403)
+    asyncio.run(tv.away_tick())
+    v = c.get("/away", headers=H).json()
+    check("AUTO: phone ~1900 mi away turns Away on, with a push", v["on"] is True and v["by"] == "auto"
+          and 1700 < v["auto"]["mi"] < 2100 and pushes and pushes[-1][0] == "Away mode on", (v, pushes))
+    check("/status reports the mode", c.get("/status", headers=H).json().get("away_mode") == "auto")
+    # 100 mi away: between the limits, nothing changes
+    d = json.loads(tv.AWAY_FILE.read_text())
+    d["phone"] = {"lat": RV["lat"] + 1.3, "lon": RV["lon"], "at": now + 10, "got": now + 10}
+    tv.AWAY_FILE.write_text(json.dumps(d))
+    asyncio.run(tv.away_tick())
+    v = c.get("/away", headers=H).json()
+    check("AUTO: 90 mi away keeps Away on (no flapping)", v["on"] is True and 80 < v["auto"]["mi"] < 100, v["auto"])
+    d = json.loads(tv.AWAY_FILE.read_text())
+    d["phone"] = {"lat": RV["lat"] + 0.02, "lon": RV["lon"], "at": now + 20, "got": now + 20}
+    tv.AWAY_FILE.write_text(json.dumps(d))
+    n = len(pushes)
+    asyncio.run(tv.away_tick())
+    v = c.get("/away", headers=H).json()
+    check("AUTO: back within 5 mi turns Away off, lights off, with a push", v["on"] is False and offs
+          and len(pushes) == n + 1 and pushes[-1][0] == "Away mode off", (v, pushes))
+    # move day: far away but the RV is moving, so no switch on
+    loc_now = dict(RV, schedule={"city": "Elsewhere"})
+    d = json.loads(tv.AWAY_FILE.read_text())
+    d["phone"] = {"lat": 38.0, "lon": -122.0, "at": now + 30, "got": now + 30}
+    d["auto_checked"] = 0
+    tv.AWAY_FILE.write_text(json.dumps(d))
+    asyncio.run(tv.away_tick())
+    v = c.get("/away", headers=H).json()
+    check("AUTO: never switches on during a move day", v["on"] is False and "move day" in (v["auto"].get("held") or ""), v["auto"])
+    loc_now = dict(RV)
+    # HOME and AWAY override AUTO
+    r = c.post("/away/away", headers=H).json()
+    check("AWAY: on whatever the distance", r["on"] is True and r["mode"] == "away")
+    d = json.loads(tv.AWAY_FILE.read_text())
+    d["phone"] = {"lat": RV["lat"], "lon": RV["lon"], "at": now + 40, "got": now + 40}
+    tv.AWAY_FILE.write_text(json.dumps(d))
+    asyncio.run(tv.away_tick())
+    check("AWAY: phone at the RV does not switch it off", c.get("/away", headers=H).json()["on"] is True)
+    offs.clear()
+    r = c.post("/away/home", headers=H).json()
+    check("HOME: off, lights off", r["on"] is False and r["mode"] == "home" and offs)
+    d = json.loads(tv.AWAY_FILE.read_text())
+    d["phone"] = {"lat": 42.28, "lon": -83.74, "at": now + 50, "got": now + 50}
+    tv.AWAY_FILE.write_text(json.dumps(d))
+    asyncio.run(tv.away_tick())
+    check("HOME: phone far away does not switch it on", c.get("/away", headers=H).json()["on"] is False)
+    r = c.post("/away/auto", headers=H).json()
+    asyncio.run(tv.away_tick())
+    check("back to AUTO: decides at once (far away: on)", c.get("/away", headers=H).json()["on"] is True)
+    check("old names still work: off = HOME", c.post("/away/off", headers=H).json()["mode"] == "home")
+    body = [{"event": "park", "at": datetime.datetime.fromtimestamp(now + 60).astimezone().isoformat(), "lat": 40.0, "lon": -124.0}]
+    c.post("/display/stop", headers={"Authorization": "Bearer b"}, json=body)
+    check("a BatBelt park also updates the phone position", abs(json.loads(tv.AWAY_FILE.read_text())["phone"]["lat"] - 40.0) < 1e-9)
+
 # ---- the phone menu --------------------------------------------------------------------------------------------------
 page = tv.GUEST_PAGE
 check("Tools has an Away button that opens the Away page", "onclick=\"view('away')\">Away</button>" in page and 'id="v-away"' in page)
 check("the status line says AWAY when on", "if(j.away)line='AWAY - '+line;" in page)
 js_only = page[page.index("<script>"):page.index("</script>")]
 check("no confirm/alert/prompt pop-ups: BatBelt's web view answers them no", not __import__("re").search(r"[^.\w](confirm|alert|prompt)\(", js_only))
-check("turning Away off takes a second tap", "Tap again to turn Away off" in page)
+check("HOME while away takes a second tap", "Tap HOME again to turn Away off" in page)
+check("the Away page has AUTO / HOME / AWAY", all("onclick=\"awayMode('%s')\"" % m in page for m in ("auto", "home", "away")))
 node = shutil.which("node")
 if not node and shutil.which("osascript"):          # neverland has no node: macOS's own JavaScript checks the syntax
     f = TMP / "page.js"
