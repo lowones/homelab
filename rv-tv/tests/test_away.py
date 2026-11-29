@@ -261,11 +261,34 @@ page = tv.GUEST_PAGE
 check("Tools has an Away button that opens the Away page", "onclick=\"view('away')\">Away</button>" in page and 'id="v-away"' in page)
 check("the status line says AWAY when on", "if(j.away)line='AWAY - '+line;" in page)
 node = shutil.which("node")
+if not node and shutil.which("osascript"):          # neverland has no node: macOS's own JavaScript checks the syntax
+    f = TMP / "page.js"
+    f.write_text(page[page.index("<script>") + 8:page.index("</script>")])
+    r = subprocess.run(["osascript", "-l", "JavaScript", "-e",
+                        'ObjC.import("Foundation"); new Function($.NSString.stringWithContentsOfFileEncodingError("%s", 4, null).js); "ok"' % f],
+                       capture_output=True, text=True)
+    check("the whole page script still parses (macOS JavaScript)", r.stdout.strip() == "ok", r.stderr[:300])
 if node:
     f = TMP / "page.js"
     f.write_text(page[page.index("<script>") + 8:page.index("</script>")])
     r = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
     check("the whole page script still parses (node --check)", r.returncode == 0, r.stderr[:300])
+    # BatBoard's TV strip with a tiny stand-in DOM: the red Away badge comes first when away, not otherwise
+    js = """
+const mk = () => ({kids: [], className: '', textContent: '', appendChild(c) { this.kids.push(c) },
+  replaceChildren() { this.kids = [] }});
+globalThis.document = {createElement: () => mk(), createTextNode: t => ({textContent: t})};
+const w = (await import(process.argv[1])).default;
+const el = mk();
+w.render(el, {tv: {power: 'off', away: true, lights: []}});
+const a = el.kids[0] && el.kids[0].className === 'away-badge' && /Away/.test(el.kids[0].textContent);
+w.render(el, {tv: {power: 'off', away: false, lights: []}});
+console.log(a && !el.kids.some(k => k.className === 'away-badge') ? 'ok' : 'bad');
+"""
+    r = subprocess.run([node, "--input-type=module", "-e", js, str(ROOT / "display" / "widgets" / "tv.js")],
+                       capture_output=True, text=True)
+    check("BatBoard shows the red Away badge first when away, and not when home", r.stdout.strip() == "ok",
+          r.stdout + r.stderr[:300])
 
 shutil.rmtree(TMP, ignore_errors=True)
 print("\n%d failed" % len(fails) if fails else "\nall passed")

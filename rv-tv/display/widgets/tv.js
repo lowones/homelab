@@ -18,6 +18,13 @@ export default {
   render(el, data) {
     const tv = data.tv;
     el.replaceChildren();
+    // Away mode (Tools > Away): a red badge first, so whoever is home sees it is still on
+    if (tv.away) {
+      const b = document.createElement('span');
+      b.className = 'away-badge';
+      b.textContent = 'Away mode on - turn off in Tools';
+      el.appendChild(b);
+    }
     if (tv.power !== 'on') item(el, 'TV is off', false);
     else {
       item(el, 'TV on', true);

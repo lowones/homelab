@@ -165,6 +165,8 @@ body {
 .widget-tv .dot { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%;
   margin-right: .6rem; background: rgba(246, 239, 227, .4); vertical-align: .05rem; }
 .widget-tv .dot.on { background: var(--signal); }
+.widget-tv .away-badge { margin-right: auto; padding: .2rem .9rem; border-radius: .4rem; background: #e5322d; color: #fff;
+  font-weight: 700; letter-spacing: .04em; }
 
 /* previewing from a phone with /display#<admin token>: stack and enlarge */
 @media (max-width: 900px) {

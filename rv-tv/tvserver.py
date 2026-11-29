@@ -4521,7 +4521,7 @@ function awayShow(j){
   var sub=[];
   if(j.on&&j.since)sub.push('since '+ago(j.since,j.now));
   if(j.night){sub.push('plan for '+j.night+', sunset '+hm(j.sunset)+(j.sunset_guessed?' (guessed, no weather)':'')+(j.not_sunny?', not sunny: living room starts 3 h early':''))}
-  else if(j.on)sub.push('tonight\'s plan is made at '+j.plan_at+':00');
+  else if(j.on)sub.push("tonight's plan is made at "+j.plan_at+':00');
   if(j.test)sub.push('light test running');
   document.getElementById('aw-sub').textContent=sub.join(' - ');
   var ul=document.getElementById('aw-plan');ul.innerHTML='';
