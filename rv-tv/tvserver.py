@@ -334,7 +334,9 @@ def need(action):
 
 @asynccontextmanager
 async def lifespan(_app):
+    _away["task"] = asyncio.get_running_loop().create_task(away_loop())
     yield
+    _away["task"].cancel()
     kiosk_stop()          # closing the service also closes the dashboard it opened
 
 
@@ -361,13 +363,14 @@ async def health():
 async def status(who: Who = Depends(need("status"))):
     state, detail = await tv_probe()
     lights = await light_states()
+    away = bool(away_read().get("on"))
     if state == "off":
         # "off" can also mean macOS is blocking this process from the LAN
         # (Local Network privacy) or the TV is on a different network.
         log.warning("status: cannot reach TV at %s:%s: %s", TV_IP, TV_WS_PORT, detail)
-        return {"power": "off", "reason": detail, "lights": lights,
+        return {"power": "off", "reason": detail, "lights": lights, "away": away,
                 "hint": "If the TV is actually on, check macOS Settings > Privacy & Security > Local Network for python."}
-    out = {"power": "on", "lights": lights}
+    out = {"power": "on", "lights": lights, "away": away}
     if detail:
         out["note"] = detail
     try:
@@ -2701,6 +2704,11 @@ async def stop_endpoint(request: Request, event: str = Query(None, pattern="^(pa
         if len(events) > 500:
             raise HTTPException(413, "at most 500 events at a time")
         results = await loop.run_in_executor(None, stops_ingest, events, None, who.name)
+        if who.name == "batbelt":
+            try:
+                await away_note_phone_tz(events)
+            except Exception as e:                      # never let this break the phone's upload
+                log.warning("away: phone time zone not noted: %s", e)
         if isinstance(body, list):
             return {"ok": True, "received": len(events), "results": results}
         return results[0]
@@ -3765,6 +3773,228 @@ async def lights_check(who: Who = Depends(need("status"))):
     return {"result": result, "lights": res, "lines": lines}
 
 
+# ---- away mode (away.py): lived-in lights and the morning reminder text -----------------------------------------
+# Tools > Away switches it. While on: every day from noon a random plan for the evening's lights (sunset and sky from
+# the weather at the RV), run by away_loop; each "on" also tells the relay to switch itself off when the session ends,
+# so a dead server cannot leave a light on. At 8:30 phone time (BatBelt's stops carry the phone's UTC offset; else
+# the Mac's) the day's sheet reminder is texted to TV_TEXT_TO. State: .run/away.json.
+AWAY_FILE = RUN_DIR / "away.json"
+AWAY_PLAN_HOUR = 12
+AWAY_REMIND = (8, 30)
+AWAY_REMIND_UNTIL = 12          # after a long outage, a reminder later than this is not sent that day
+_away = {"lock": None, "test": None, "task": None}
+
+
+def away_mod():
+    if str(BASE) not in sys.path:
+        sys.path.insert(0, str(BASE))
+    import away
+    return away
+
+
+def _away_lock():
+    if _away["lock"] is None:
+        _away["lock"] = asyncio.Lock()
+    return _away["lock"]
+
+
+def away_read():
+    try:
+        d = json.loads(AWAY_FILE.read_text())
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def away_write(d):
+    AWAY_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = AWAY_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, indent=1))
+    tmp.replace(AWAY_FILE)
+
+
+async def away_note_phone_tz(events):
+    """BatBelt sends times with the phone's UTC offset ("...-05:00"): keep the newest, for the 8:30 reminder."""
+    off = None
+    for e in events if isinstance(events, list) else []:
+        if not isinstance(e, dict):
+            continue
+        m = re.search(r"([+-])(\d{2}):?(\d{2})$", str(e.get("at") or ""))
+        if m:
+            off = (1 if m.group(1) == "+" else -1) * (int(m.group(2)) * 60 + int(m.group(3)))
+    if off is None:
+        return
+    async with _away_lock():
+        d = away_read()
+        old = d.get("phone_tz") or {}
+        if old.get("offset_min") != off or time.time() - (old.get("at") or 0) > 3600:
+            d["phone_tz"] = {"offset_min": off, "at": time.time()}
+            away_write(d)
+
+
+def _phone_now(d, now):
+    """(naive local datetime on the phone, "phone" or "mac" for where the offset came from)."""
+    tz = d.get("phone_tz") or {}
+    utc = datetime.datetime.fromtimestamp(now, datetime.timezone.utc).replace(tzinfo=None)
+    if isinstance(tz.get("offset_min"), int) and now - (tz.get("at") or 0) < 3 * 86400:
+        return utc + datetime.timedelta(minutes=tz["offset_min"]), "phone"
+    return datetime.datetime.fromtimestamp(now), "mac"
+
+
+async def _away_plan(night):
+    am = away_mod()
+    sunset, code, guess = None, None, False
+    try:
+        w = await get_weather()
+        for row in ((w or {}).get("data") or {}).get("days") or []:
+            if row.get("date") == night.isoformat():
+                code = row.get("code")
+                if row.get("set"):
+                    sunset = datetime.datetime.fromisoformat(row["set"]).timestamp()
+    except Exception as e:
+        log.warning("away: no weather for the plan: %s", e)
+    if sunset is None:
+        sunset, guess = datetime.datetime.combine(night, datetime.time(17, 0)).timestamp(), True
+    plan = am.make_plan(night, sunset, am.not_sunny(code), [l["name"] for l in light_list()])
+    plan["sunset_guessed"], plan["code"] = guess, code
+    log.info("away: plan for %s: %d sessions, sunset %s%s", night, len(plan["sessions"]),
+             time.strftime("%H:%M", time.localtime(sunset)), " (guessed)" if guess else "")
+    return plan
+
+
+async def _away_run(sessions, now, who="away"):
+    """Switches whatever is due. True if anything changed."""
+    lm, am = lights_mod(), away_mod()
+    todo = am.due(sessions, now)
+    hosts = {l["name"]: l["host"] for l in light_list()}
+    loop = asyncio.get_running_loop()
+    for i, act, left in todo:
+        s = sessions[i]
+        host = hosts.get(s["light"])
+        if not host:
+            continue
+        off_after = left + 60 if act == "on" else None      # the relay's own backstop, a minute after the plan's off
+        try:
+            await loop.run_in_executor(None, lambda: lm.set_on(host, act == "on", off_after=off_after))
+            log.info("lights: %s %s by %s (%s)", s["light"], act, who, s.get("why"))
+        except lm.PlugError as e:
+            s["error"] = str(e)
+            log.warning("lights: %s %s by %s failed: %s", s["light"], act, who, e)
+    return bool(todo)
+
+
+async def _away_remind(d, now):
+    pnow, src = _phone_now(d, now)
+    day = pnow.date().isoformat()
+    if d.get("reminded") == day or (pnow.hour, pnow.minute) < AWAY_REMIND or pnow.hour >= AWAY_REMIND_UNTIL:
+        return False
+    if now < (d.get("remind_retry") or 0):
+        return False
+    loop = asyncio.get_running_loop()
+    r = (await loop.run_in_executor(None, reminder_today, pnow.date())) if ITIN_SOURCES else None
+    if not r or not TEXT_TO:
+        d["reminded"] = day
+        d["reminder_last"] = {"day": day, "at": now, "text": None,
+                              "why": "nothing on the sheet today" if TEXT_TO else "TV_TEXT_TO is not set"}
+        return True
+    body = "Reminder (%s %s %d): %s" % (pnow.strftime("%a"), pnow.strftime("%b"), pnow.day, r["text"])
+    try:
+        for to in TEXT_TO:
+            await loop.run_in_executor(None, send_imessage, to, body)
+    except RuntimeError as e:
+        d["remind_retry"] = now + 600
+        d["reminder_last"] = {"day": day, "at": now, "text": body, "why": "not sent: %s" % e}
+        log.warning("away: reminder not sent: %s", e)
+        return True
+    d["reminded"], d["remind_retry"] = day, None
+    d["reminder_last"] = {"day": day, "at": now, "text": body, "sent": True, "clock": src}
+    log.info("away: reminder texted to %d recipient(s)", len(TEXT_TO))
+    return True
+
+
+async def away_tick():
+    now = time.time()
+    async with _away_lock():
+        d = away_read()
+        changed = False
+        if d.get("on"):
+            here = datetime.datetime.now()
+            night = away_mod().night_of(here)
+            plan = d.get("plan")
+            if (not plan or plan.get("night") != night.isoformat()) and \
+                    here >= datetime.datetime.combine(night, datetime.time(AWAY_PLAN_HOUR)):
+                d["plan"] = plan = await _away_plan(night)
+                changed = True
+            if plan:
+                changed |= await _away_run(plan["sessions"], now)
+            changed |= await _away_remind(d, now)
+        if changed:
+            away_write(d)
+    t = _away["test"]
+    if t:
+        await _away_run(t["sessions"], now, "away test")
+        if all(s.get("state") in ("done", "skipped") for s in t["sessions"]):
+            _away["test"] = None
+
+
+async def away_loop():
+    while True:
+        try:
+            await away_tick()
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            log.warning("away: %s", e)
+        await asyncio.sleep(2)
+
+
+def _away_view(d):
+    def hm(t):
+        return time.strftime("%H:%M", time.localtime(t))
+    labels = {l["name"]: l["label"] for l in light_list()}
+    plan = d.get("plan") or {}
+    rows = [{"light": labels.get(s["light"], s["light"]), "start": s["start"], "end": s["end"], "why": s.get("why"),
+             "state": s.get("state"), "error": s.get("error"),
+             "text": "%s-%s %s, %s" % (hm(s["start"]), hm(s["end"]), labels.get(s["light"], s["light"]), s.get("why"))}
+            for s in plan.get("sessions") or []]
+    pnow, src = _phone_now(d, time.time())
+    return {"on": bool(d.get("on")), "since": d.get("since"), "night": plan.get("night"), "sunset": plan.get("sunset"),
+            "sunset_guessed": plan.get("sunset_guessed"), "not_sunny": plan.get("not_sunny"), "sessions": rows,
+            "plan_at": AWAY_PLAN_HOUR, "reminder_last": d.get("reminder_last"), "test": bool(_away["test"]),
+            "phone_time": pnow.strftime("%H:%M"), "phone_clock": src, "text_to": bool(TEXT_TO), "now": time.time()}
+
+
+@app.get("/away")
+async def away_get(who: Who = Depends(need("status"))):
+    return _away_view(away_read())
+
+
+@app.post("/away/{state}")
+async def away_set(state: str = PathParam(..., pattern=r"^(on|off|test)$"), who: Who = Depends(need("power_off"))):
+    """on / off switch Away mode (off also switches every light off); test runs a two-minute sample of the plan."""
+    if state == "test":
+        _away["test"] = away_mod().test_plan(time.time(), [l["name"] for l in light_list()])
+        log.info("away: light test by %s", who.name)
+        return _away_view(away_read())
+    async with _away_lock():
+        d = away_read()
+        if state == "on" and not d.get("on"):
+            d.update(on=True, since=time.time(), plan=None)
+        elif state == "off":
+            d.update(on=False, since=None, plan=None)
+        away_write(d)
+    log.warning("away: %s by %s", state, who.name)
+    if state == "off":
+        _away["test"] = None
+        lm, loop = lights_mod(), asyncio.get_running_loop()
+        for l in light_list():
+            try:
+                await loop.run_in_executor(None, lambda h=l["host"]: lm.set_on(h, False))
+            except lm.PlugError as e:
+                log.warning("away: %s not switched off: %s", l["name"], e)
+    return _away_view(away_read())
+
+
 @app.get("/tools/cams")
 async def cams_check(who: Who = Depends(need("status"))):
     """Check/Debug > Check cameras: asks go2rtc for one frame of each live camera's sub stream. A 200 with an empty
@@ -3951,6 +4181,22 @@ form button{padding:12px 14px}
  <button data-act="display" onclick="home()">Home</button>
 </div>
 </div>
+<div id="v-away" hidden>
+<div class="res">
+ <div class="v" id="aw-state">Away</div>
+ <div class="sub" id="aw-sub"></div>
+ <ul id="aw-plan"></ul>
+ <div class="sub" id="aw-rem"></div>
+</div>
+<div class="grid">
+ <button id="aw-go" class="wide" data-act="power_off" onclick="awaySet()">Turn Away on</button>
+ <button id="aw-test" class="wide" data-act="power_off" onclick="awayTest()">Test the lights (2 min)</button>
+</div>
+<div class="grid">
+ <button data-act="display" onclick="view('tools')">Back</button>
+ <button data-act="display" onclick="home()">Home</button>
+</div>
+</div>
 <div id="v-cam" hidden>
 <div class="grid">
  <button data-act="display" onclick="go('/display/batcam?page=login','Opening the login page in Safari (up to 40 s)...')">Login</button>
@@ -3987,7 +4233,8 @@ form button{padding:12px 14px}
  <button data-act="status" onclick="view('check')">Check/Debug</button>
  <button id="pc-go" data-act="power_off" onclick="pcTap()">Power cycle TV</button>
  <button id="pm-go" data-act="display" onclick="pmTap()">Prep for move</button>
- <button class="wide" data-act="power_off" onclick="view('lights')">Lights</button>
+ <button data-act="power_off" onclick="view('lights')">Lights</button>
+ <button id="aw-tool" data-act="status" onclick="view('away')">Away</button>
 </div>
 <div id="tl-box">
 <div class="res" id="pm-copy" hidden>
@@ -4161,12 +4408,12 @@ async function batboard(){
 }
 var CUR='main', ntTimer=null;
 function view(v){
-  var titles={main:'RV TV',cam:'BatCam',canny:'Canny',tools:'Tools',check:'Check/Debug',lights:'Lights',apps:'TV apps',nettest:'Network test',site:'Set location',report:'Report'};
+  var titles={main:'RV TV',cam:'BatCam',canny:'Canny',tools:'Tools',check:'Check/Debug',lights:'Lights',away:'Away',apps:'TV apps',nettest:'Network test',site:'Set location',report:'Report'};
   Object.keys(titles).forEach(function(n){document.getElementById('v-'+n).hidden=(n!==v)});
   document.getElementById('title').textContent=titles[v];
   document.title=titles[v];
   CUR=v;
-  document.getElementById('tvctl').hidden=['report','site','tools','check','lights'].indexOf(v)>=0;   // these get the whole screen
+  document.getElementById('tvctl').hidden=['report','site','tools','check','lights','away'].indexOf(v)>=0;   // these get the whole screen
   // one results box, shared by Tools and Check/Debug
   var box=document.getElementById('tl-box');
   if(v==='check')document.getElementById('tl-slot').appendChild(box);
@@ -4177,6 +4424,7 @@ function view(v){
   else if(v==='tools'){show('Tools');toolsInfo()}
   else if(v==='check'){show('Check/Debug');toolsInfo()}
   else if(v==='lights'){show('Lights: tap one to switch it.');lightsLoad()}
+  else if(v==='away'){show('Away');awayLoad()}
   else if(v==='nettest'){ntRefresh();ntTimer=setInterval(ntRefresh,3000)}
   else if(v==='report'||v==='site'){}
   else refresh();
@@ -4263,6 +4511,54 @@ function lightsShow(){
     b.textContent=l.label+(LT.busy[l.name]?' ...':l.on==null?': not answering':l.on?': on':': off');
   });
 }
+var AW={on:false,busy:false};
+function hm(t){var d=new Date(t*1000);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function awayShow(j){
+  AW.on=j.on;
+  document.getElementById('aw-state').textContent=j.on?'Away is ON':'Away is off';
+  document.getElementById('aw-go').textContent=j.on?'Turn Away off (lights off)':'Turn Away on';
+  document.getElementById('aw-go').classList.toggle('on',!j.on);
+  var sub=[];
+  if(j.on&&j.since)sub.push('since '+ago(j.since,j.now));
+  if(j.night){sub.push('plan for '+j.night+', sunset '+hm(j.sunset)+(j.sunset_guessed?' (guessed, no weather)':'')+(j.not_sunny?', not sunny: living room starts 3 h early':''))}
+  else if(j.on)sub.push("tonight's plan is made at "+j.plan_at+':00');
+  if(j.test)sub.push('light test running');
+  document.getElementById('aw-sub').textContent=sub.join(' - ');
+  var ul=document.getElementById('aw-plan');ul.innerHTML='';
+  (j.sessions||[]).forEach(function(s){
+    var li=document.createElement('li');
+    var mark={on:' (on now)',done:' \u2713',skipped:' (missed)'}[s.state]||'';
+    li.textContent=s.text+mark+(s.error?' \u25b2 '+s.error:'');
+    ul.appendChild(li);
+  });
+  var r=j.reminder_last,t='Reminder text: 8:30 phone time (now '+j.phone_time+(j.phone_clock=='mac'?', Mac clock: no recent BatBelt stop':'')+')';
+  if(!j.text_to)t+=' - no recipient (TV_TEXT_TO)';
+  if(r)t+='. Last: '+r.day+' - '+(r.sent?'sent: '+r.text:(r.why||''));
+  document.getElementById('aw-rem').textContent=t;
+}
+async function awayLoad(){
+  try{
+    var r=await api('GET','/away');
+    if(!r.ok){show(r.j.detail||('Could not read Away: '+r.status));return}
+    awayShow(r.j);
+  }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
+}
+async function awayPost(path,msg){
+  if(AW.busy)return;AW.busy=true;show(msg);
+  try{
+    var r=await api('POST',path);
+    if(r.status==401){show('This link is not valid any more. Ask Devon for a new one.');return}
+    if(r.status==403){show('Not allowed for your link.');return}
+    if(!r.ok){show('Something went wrong: '+(r.j.detail||r.status));return}
+    awayShow(r.j);show(r.j.test?'Light test: about 2 minutes.':(r.j.on?'Away is on.':'Away is off.'));
+  }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
+  finally{AW.busy=false}
+}
+function awaySet(){
+  if(AW.on&&!confirm('Turn Away off? All lights go off.'))return;
+  awayPost('/away/'+(AW.on?'off':'on'),AW.on?'Turning Away off...':'Turning Away on...');
+}
+function awayTest(){awayPost('/away/test','Starting the light test...')}
 async function lightsLoad(){
   try{
     var r=await api('GET','/lights');
@@ -4696,6 +4992,7 @@ async function refresh(){
     LT.list=j.lights||[];lightsShow();
     var lit=LT.list.filter(function(l){return l.on}).map(function(l){return l.label.toLowerCase()});
     if(LT.list.length)line+=' - '+(lit.length?lit.join(', ')+' light'+(lit.length>1?'s':'')+' on':'lights off');
+    if(j.away)line='AWAY - '+line;
     VOL.tv=j.power=='on'&&j.volume!=null?j.volume:null;VOL.muted=!!j.muted;
     if(VOL.tv!=null&&!VOL.touched)document.getElementById('volr').value=VOL.tv;
     volShow();
