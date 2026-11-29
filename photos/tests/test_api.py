@@ -76,5 +76,11 @@ check("the list shows the activity with only finished photos", len(lst) == 1 and
       and [x["id"] for x in lst[0]["media"]] == [mid], lst)
 check("another person sees none of it", c.get("/v1/activities", headers=B).json()["activities"] == [])
 
+walk = {"client_id": "walk-1795950000", "kind": "walk", "title": "Fern Canyon", "start": 1795950000, "end": 1795953600}
+check("walk and other activities are allowed, unknown kinds are not",
+      c.post("/v1/activities", headers=G, json=walk).status_code == 200
+      and c.post("/v1/activities", headers=G, json=dict(walk, client_id="other-2026-11-29", kind="other")).status_code == 200
+      and c.post("/v1/activities", headers=G, json=dict(walk, client_id="z", kind="party")).status_code == 422)
+
 print("\n%d failed" % len(fails) if fails else "\nall passed")
 sys.exit(1 if fails else 0)
