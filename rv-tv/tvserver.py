@@ -16,6 +16,8 @@ is the TV when the TV is on HDMI_1); POST /display/close removes it.
   TV_MAC_INPUT        the TV input the Mac is on (default HDMI_1)
   SHELLY_PLUG_HOST    host name or IP of the smart plug the TV is plugged into (Tools > Power cycle TV)
   RV_LIGHTS           the light relays, name=host in phone order: bedroom=shelly1g4-e83dc1a4c394.local,... (Tools > Lights)
+  APNS_KEY_ID         Key ID of the team's APNs key (push to BatBelt); the key file defaults to
+                      ~/.config/rv-tv/AuthKey_<id>.p8 (APNS_KEY_FILE), team APNS_TEAM_ID, app APNS_TOPIC
   TV_WEATHER_URL      weather API base (default Open-Meteo, no key needed)
 """
 import asyncio
@@ -3892,12 +3894,22 @@ async def _away_remind(d, now):
         return False
     loop = asyncio.get_running_loop()
     r = (await loop.run_in_executor(None, reminder_today, pnow.date())) if ITIN_SOURCES else None
-    if not r or not TEXT_TO:
+    if not r:
         d["reminded"] = day
-        d["reminder_last"] = {"day": day, "at": now, "text": None,
-                              "why": "nothing on the sheet today" if TEXT_TO else "TV_TEXT_TO is not set"}
+        d["reminder_last"] = {"day": day, "at": now, "text": None, "why": "nothing on the sheet today"}
         return True
     body = "Reminder (%s %s %d): %s" % (pnow.strftime("%a"), pnow.strftime("%b"), pnow.day, r["text"])
+    # BatBelt push first, once a day (an iMessage retry must not push again)
+    pushed = d.get("pushed") == day
+    if not pushed and push_ready():
+        res = await push_all("RV reminder", r["text"])
+        if res.get("sent"):
+            d["pushed"], pushed = day, True
+    if not TEXT_TO:
+        d["reminded"] = day
+        d["reminder_last"] = {"day": day, "at": now, "text": body, "sent": pushed, "pushed": pushed,
+                              "why": None if pushed else "no recipient: TV_TEXT_TO is not set and no BatBelt push"}
+        return True
     try:
         for to in TEXT_TO:
             await loop.run_in_executor(None, send_imessage, to, body)
@@ -3907,7 +3919,7 @@ async def _away_remind(d, now):
         log.warning("away: reminder not sent: %s", e)
         return True
     d["reminded"], d["remind_retry"] = day, None
-    d["reminder_last"] = {"day": day, "at": now, "text": body, "sent": True, "clock": src}
+    d["reminder_last"] = {"day": day, "at": now, "text": body, "sent": True, "pushed": pushed, "clock": src}
     log.info("away: reminder texted to %d recipient(s)", len(TEXT_TO))
     return True
 
@@ -3993,6 +4005,132 @@ async def away_set(state: str = PathParam(..., pattern=r"^(on|off|test)$"), who:
             except lm.PlugError as e:
                 log.warning("away: %s not switched off: %s", l["name"], e)
     return _away_view(away_read())
+
+
+# ---- push notifications to BatBelt (push.py) ----------------------------------------------------------------------
+# BatBelt posts its device token to /push/register; pushes go through Apple, signed with the team's APNs key
+# (APNS_KEY_ID, APNS_KEY_FILE, APNS_TEAM_ID in tv.env; the key file stays outside the repo). Devices: .run/push.json.
+APNS_KEY_ID = os.environ.get("APNS_KEY_ID", "").strip()
+APNS_KEY_FILE = os.path.expanduser(os.environ.get("APNS_KEY_FILE", "").strip()
+                                   or ("~/.config/rv-tv/AuthKey_%s.p8" % APNS_KEY_ID if APNS_KEY_ID else ""))
+APNS_TEAM_ID = os.environ.get("APNS_TEAM_ID", "4N5BQ5N43B").strip()
+APNS_TOPIC = os.environ.get("APNS_TOPIC", "com.lowone.BatBelt").strip()
+PUSH_FILE = RUN_DIR / "push.json"
+JWT_MAX_AGE = 45 * 60           # Apple: renew within the hour, but not more than every 20 minutes
+_jwt = {"jwt": None, "at": 0.0}
+
+
+def push_mod():
+    if str(BASE) not in sys.path:
+        sys.path.insert(0, str(BASE))
+    import push
+    return push
+
+
+def push_read():
+    try:
+        d = json.loads(PUSH_FILE.read_text())
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def push_write(d):
+    PUSH_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = PUSH_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, indent=1))
+    tmp.replace(PUSH_FILE)
+
+
+def push_configured():
+    return bool(APNS_KEY_ID and APNS_TEAM_ID and APNS_KEY_FILE and os.path.isfile(APNS_KEY_FILE))
+
+
+def push_ready():
+    return push_configured() and bool(push_read().get("devices"))
+
+
+def _push_jwt(fresh=False):
+    now = time.time()
+    if fresh or not _jwt["jwt"] or now - _jwt["at"] > JWT_MAX_AGE:
+        _jwt.update(jwt=push_mod().make_jwt(APNS_KEY_FILE, APNS_KEY_ID, APNS_TEAM_ID, now), at=now)
+    return _jwt["jwt"]
+
+
+def push_all_blocking(title, body):
+    """Sends to every registered device. Returns {"sent": n, "failed": [reasons], "why": text or None}.
+    Dead device tokens are forgotten; an expired provider token is renewed once."""
+    pm = push_mod()
+    if not push_configured():
+        return {"sent": 0, "failed": [], "why": "push is not set up on the server (APNS_KEY_ID / key file)"}
+    d = push_read()
+    devs = d.get("devices") or {}
+    if not devs:
+        return {"sent": 0, "failed": [], "why": "no phone has registered yet: open BatBelt"}
+    data = pm.payload(title, body)
+    sent, failed = 0, []
+    for dev, info in list(devs.items()):
+        try:
+            code, reason = pm.send(dev, data, _push_jwt(), APNS_TOPIC, info.get("env", "sandbox"))
+            if code == 403 and reason in ("ExpiredProviderToken", "InvalidProviderToken"):
+                code, reason = pm.send(dev, data, _push_jwt(fresh=True), APNS_TOPIC, info.get("env", "sandbox"))
+        except pm.PushError as e:
+            failed.append(str(e))
+            continue
+        if code == 200:
+            sent += 1
+        else:
+            failed.append("%s %s" % (code, reason))
+            if code == 410 or reason in pm.GONE:
+                devs.pop(dev, None)
+                log.warning("push: forgot a %s device (%s)", info.get("name"), reason)
+    d["devices"] = devs
+    d["last"] = {"at": time.time(), "title": title, "sent": sent, "failed": failed}
+    push_write(d)
+    log.info("push: %r sent to %d device(s)%s", title, sent, (", failed: %s" % failed) if failed else "")
+    return {"sent": sent, "failed": failed, "why": None if sent else ("; ".join(failed) or "not sent")}
+
+
+async def push_all(title, body):
+    try:
+        return await asyncio.get_running_loop().run_in_executor(None, push_all_blocking, title, body)
+    except Exception as e:                              # never let a push break the caller (the Away reminder)
+        log.warning("push: %s", e)
+        return {"sent": 0, "failed": [str(e)], "why": str(e)}
+
+
+@app.post("/push/register")
+async def push_register(request: Request, who: Who = Depends(need("location"))):
+    """BatBelt: {"token": "<hex device token>", "env": "sandbox" | "production"}."""
+    try:
+        b = await request.json()
+    except ValueError:
+        raise HTTPException(400, "send JSON {token, env}")
+    tok, env = str((b or {}).get("token") or "").lower(), str((b or {}).get("env") or "sandbox")
+    if not push_mod().DEVICE_RE.match(tok) or env not in push_mod().HOSTS:
+        raise HTTPException(400, "token must be the hex device token and env sandbox or production")
+    d = push_read()
+    devs = d.setdefault("devices", {})
+    new = tok not in devs
+    devs[tok] = {"env": env, "name": who.name, "at": time.time()}
+    push_write(d)
+    if new:
+        log.info("push: %s registered a %s device", who.name, env)
+    return {"ok": True, "configured": push_configured()}
+
+
+@app.get("/push")
+async def push_status(who: Who = Depends(need("status"))):
+    d = push_read()
+    return {"configured": push_configured(), "devices": [{"name": v.get("name"), "env": v.get("env"), "at": v.get("at")}
+                                                         for v in (d.get("devices") or {}).values()],
+            "last": d.get("last")}
+
+
+@app.post("/push/test")
+async def push_test(who: Who = Depends(need("display"))):
+    res = await push_all("RV TV test", "Push notifications work. Sent by %s at %s." % (who.name, time.strftime("%H:%M")))
+    return res
 
 
 @app.get("/tools/cams")
@@ -4263,6 +4401,7 @@ form button{padding:12px 14px}
  <button id="pg-go" data-act="status" onclick="plugCheck()">Check TV plug</button>
  <button id="lc-go" data-act="status" onclick="lightsCheck()">Check lights</button>
  <button id="cc-go" data-act="status" onclick="camsCheck()">Check cameras</button>
+ <button id="pt-go" data-act="display" onclick="pushTest()">Send test push</button>
  <button data-act="display" onclick="pmRun(true)">Test the prep</button>
  <button onclick="view('tools')">Back</button>
 </div>
@@ -4511,6 +4650,14 @@ function lightsShow(){
     b.textContent=l.label+(LT.busy[l.name]?' ...':l.on==null?': not answering':l.on?': on':': off');
   });
 }
+async function pushTest(){
+  show('Sending a test push to BatBelt...');
+  try{
+    var r=await api('POST','/push/test');
+    if(!r.ok){show('Push failed: '+(r.j.detail||r.status));return}
+    show(r.j.sent?'Test push sent to '+r.j.sent+' phone'+(r.j.sent>1?'s':'')+'.':'Push not sent: '+(r.j.why||'unknown'));
+  }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
+}
 var AW={on:false,busy:false};
 function hm(t){var d=new Date(t*1000);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
 function awayShow(j){
@@ -4533,7 +4680,7 @@ function awayShow(j){
   });
   var r=j.reminder_last,t='Reminder text: 8:30 phone time (now '+j.phone_time+(j.phone_clock=='mac'?', Mac clock: no recent BatBelt stop':'')+')';
   if(!j.text_to)t+=' - no recipient (TV_TEXT_TO)';
-  if(r)t+='. Last: '+r.day+' - '+(r.sent?'sent: '+r.text:(r.why||''));
+  if(r)t+='. Last: '+r.day+' - '+(r.sent?'sent'+(r.pushed?' (text + push)':'')+': '+r.text:(r.why||''));
   document.getElementById('aw-rem').textContent=t;
 }
 async function awayLoad(){
