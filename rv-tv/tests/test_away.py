@@ -318,8 +318,9 @@ with TestClient(tv.app) as c:
     tv.AWAY_FILE.write_text(json.dumps(d))
     asyncio.run(tv.away_tick())
     v = c.get("/away", headers=H).json()
-    check("AUTO: never switches on during a move day", v["on"] is False and "move day" in (v["auto"].get("held") or ""), v["auto"])
+    check("AUTO: a move day is no exception (on past 200 mi)", v["on"] is True, v["auto"])
     loc_now = dict(RV)
+    c.post("/away/home", headers=H)
     # HOME and AWAY override AUTO
     r = c.post("/away/away", headers=H).json()
     check("AWAY: on whatever the distance", r["on"] is True and r["mode"] == "away")
