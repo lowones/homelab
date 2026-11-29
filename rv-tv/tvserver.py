@@ -3948,8 +3948,9 @@ def away_mode(d):
 
 
 async def _away_auto(d, now):
-    """AUTO: returns None (nothing checked), "checked", ("on", miles) or ("off", miles); updates d. Never switches on
-    on a move day: the RV's own position can lag the phone then."""
+    """AUTO: returns None (nothing checked), "checked", ("on", miles) or ("off", miles); updates d. Move days count
+    too (moves are under 200 mi; if the RV's position lags the phone, the next check-in near the new site switches
+    it back off)."""
     ph = d.get("phone")
     last = d.get("auto_checked") or 0
     if away_mode(d) != "auto" or not ph or (now - last < AWAY_AUTO_EVERY and (ph.get("got") or 0) <= last):
@@ -3959,9 +3960,6 @@ async def _away_auto(d, now):
     mi = _km(loc, ph) * 0.621371
     d["auto_last"] = {"mi": round(mi, 1), "at": now, "phone_at": ph["at"], "rv": loc.get("label")}
     if not d.get("on") and mi > AWAY_AUTO_ON_MI:
-        if loc.get("schedule"):
-            d["auto_last"]["held"] = "move day: not switched on"
-            return "checked"
         d.update(on=True, since=now, plan=None, by="auto")
         return ("on", mi)
     if d.get("on") and mi < AWAY_AUTO_OFF_MI:
