@@ -4658,7 +4658,7 @@ async function pushTest(){
     show(r.j.sent?'Test push sent to '+r.j.sent+' phone'+(r.j.sent>1?'s':'')+'.':'Push not sent: '+(r.j.why||'unknown'));
   }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
 }
-var AW={on:false,busy:false};
+var AW={on:false,busy:false,armed:false};
 function hm(t){var d=new Date(t*1000);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
 function awayShow(j){
   AW.on=j.on;
@@ -4702,7 +4702,14 @@ async function awayPost(path,msg){
   finally{AW.busy=false}
 }
 function awaySet(){
-  if(AW.on&&!confirm('Turn Away off? All lights go off.'))return;
+  // no confirm dialog: BatBelt's web view has no pop-ups and answers it "no". A second tap within 5 s confirms instead.
+  var b=document.getElementById('aw-go');
+  if(AW.on&&!AW.armed){
+    AW.armed=true;b.textContent='Tap again to turn Away off';show('Tap again to turn Away off (all lights go off).');
+    setTimeout(function(){if(AW.armed){AW.armed=false;b.textContent='Turn Away off (lights off)';show('Away is still on.')}},5000);
+    return;
+  }
+  AW.armed=false;
   awayPost('/away/'+(AW.on?'off':'on'),AW.on?'Turning Away off...':'Turning Away on...');
 }
 function awayTest(){awayPost('/away/test','Starting the light test...')}
