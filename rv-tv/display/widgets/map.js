@@ -1,7 +1,7 @@
 // Satellite map, centred on the Mac's own location and about `data.map.miles` (a server setting: POST /display/map?miles=N, default 35;
 // layout.json `miles` is only a fallback)
 // across its shorter side. When a whole edge of the view is open water (the coast), the view is
-// slid toward the land (fitLand) while the position dot stays at least 15% in from the edge. Pins in blue (post office), purple (library), green (Costco) and dark orange (Regal cinema) are the nearest few of each in view. Red pins are past hikes (display/pins.json, made by
+// slid toward the land (fitLand) while the position dot stays at least 15% in from the edge. Pins in blue (post office), purple (library), green (Costco) and bright orange with a black star (Regal cinema) are the nearest few of each in view. Red pins are past hikes (display/pins.json, made by
 // tools/make_pins.py); the amber line is the drive to the next stop. Leaflet is vendored under
 // display/vendor/, so only the imagery tiles need internet: with the link down the map keeps
 // its pins, route and position on a dark background and says so.
@@ -174,10 +174,7 @@ const POI = {
                                      '<path d="M23 10.2c-3-1.2-6-.9-8 1v8.6c2-1.6 5-1.8 8-.7z" fill="#fff"/>' },
   costco:  { color: '#16a04a', glyph: '<path d="M7 9.2h2.9l1.9 7.6h7.6l1.9-5.6H10.8" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>' +
                                      '<circle cx="13" cy="20.2" r="1.5" fill="#fff"/><circle cx="19.2" cy="20.2" r="1.5" fill="#fff"/>' },
-  regal:   { color: '#c2410c', glyph: '<rect x="8" y="8.6" width="14" height="12" rx="1.4" fill="#fff"/>' +           // a film frame
-                                     '<path d="M10.6 8.6v12M19.4 8.6v12" stroke="#c2410c" stroke-width="1.2"/>' +
-                                     '<path d="M9.3 10.6h0M9.3 13.4h0M9.3 16.2h0M9.3 19h0M20.7 10.6h0M20.7 13.4h0M20.7 16.2h0M20.7 19h0" stroke="#c2410c" stroke-width="1.3" stroke-linecap="round"/>' +
-                                     '<path d="M13.6 12.2v4.8l3.8-2.4z" fill="#c2410c"/>' },
+  regal:   { color: '#ff7a00', glyph: '<path d="M15 6.6l2.45 5.2 5.65.7-4.15 3.9 1.05 5.6L15 19.2 10 22l1.05-5.6-4.15-3.9 5.65-.7z" fill="#111"/>' },   // black star; brighter than the hike red, redder than the RV dot
 };
 
 // The same pin, ringed in white: the car was parked here (a stop that would otherwise sit under the pin).

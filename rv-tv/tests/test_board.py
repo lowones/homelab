@@ -100,7 +100,7 @@ check("Regal: in the Overpass query", '"amenity"="cinema"' in tv.poi_query(37.6,
 parsed = tv.poi_parse([{"type": "node", "lat": 37.7, "lon": -122.4, "tags": {"amenity": "cinema", "brand": "Regal"}}], 37.6, -122.5)
 check("Regal: parsed as kind 'regal'", parsed == [{"t": "regal", "lat": 37.7, "lon": -122.4}], parsed)
 check("Regal: drawn within 50 mi", r["max_miles_by_kind"].get("regal") == 50.0, r)
-check("Regal: the map has a pin for it", "regal:" in m and "#c2410c" in m)
+check("Regal: the map has a pin for it (bright orange)", "regal:" in m and "#ff7a00" in m)
 
 print("\n%d failed" % len(fails) if fails else "\nall passed")
 sys.exit(1 if fails else 0)
