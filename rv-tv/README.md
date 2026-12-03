@@ -71,7 +71,8 @@ browser window on the Mac pointed at `/display`. `POST /display/close` closes it
   Quit with the "Close screen" button, or Cmd+Q on the Mac.
 - CLI: `./tv display open|close|state`, `./tv sheet`, `./tv place "City, State"|auto`.
 
-- **Map pins for post offices, libraries and Costco:** blue envelope, purple book, green cart. The server asks OpenStreetMap
+- **Map pins for post offices, libraries, Costco and Regal cinemas:** blue envelope, purple book, green cart, dark orange
+  film frame (Regal: `amenity=cinema` with a Regal brand or name, within `TV_POI_REGAL_MILES`, default 50). The server asks OpenStreetMap
   (Overpass) once for everything near the Mac (cached 24 h, last good answer kept when the link drops); the map shows only the
   nearest `TV_POI_COUNT` (default 5) of each kind that are inside the picture, no labels. `TV_POI=off` hides them,
   `TV_OVERPASS_URL` takes one URL or a comma-separated list (default: overpass.openstreetmap.fr, then

@@ -91,5 +91,16 @@ r = asyncio.run(tv.get_poi())
 check("15 mi with the 25 mi box failed: uses the 100 mi box", r and r["items"][0]["t"] == "post" and seen == [50, 100], (r, seen))
 check("map: pinch and drag only on /board", "touchZoom: BOARD" in m and "dragging: BOARD" in m)
 
+# Regal cinemas: a fourth pin kind, 50 mi limit, drawn and ringed like the others
+check("Regal: a cinema with a Regal brand or name", tv.poi_kind({"amenity": "cinema", "brand": "Regal"}) == "regal"
+      and tv.poi_kind({"amenity": "cinema", "name": "Regal Stonestown Galleria"}) == "regal"
+      and tv.poi_kind({"amenity": "cinema", "name": "AMC Metreon 16"}) is None
+      and tv.poi_kind({"shop": "mall", "name": "Regal Plaza"}) is None)
+check("Regal: in the Overpass query", '"amenity"="cinema"' in tv.poi_query(37.6, -122.5, 25))
+parsed = tv.poi_parse([{"type": "node", "lat": 37.7, "lon": -122.4, "tags": {"amenity": "cinema", "brand": "Regal"}}], 37.6, -122.5)
+check("Regal: parsed as kind 'regal'", parsed == [{"t": "regal", "lat": 37.7, "lon": -122.4}], parsed)
+check("Regal: drawn within 50 mi", r["max_miles_by_kind"].get("regal") == 50.0, r)
+check("Regal: the map has a pin for it", "regal:" in m and "#c2410c" in m)
+
 print("\n%d failed" % len(fails) if fails else "\nall passed")
 sys.exit(1 if fails else 0)
