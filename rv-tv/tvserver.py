@@ -1901,7 +1901,7 @@ async def get_tides():
     return {**value, "error": error, "updated": at}
 
 
-# ---- map pins: post offices, libraries, Costco (OpenStreetMap via Overpass) --------------
+# ---- map pins: post offices, libraries, Costco, Regal cinemas (OpenStreetMap via Overpass) --------------
 # The server asks for every one near the Mac once (cached a day, background thread, last good
 # answer kept when Starlink drops). The map page then keeps only the nearest few of each kind
 # that are actually inside the picture. TV_POI=off turns it off.
@@ -1910,6 +1910,7 @@ POI_COUNT = max(1, min(20, int(os.environ.get("TV_POI_COUNT", "5") or 5)))     #
 POI_MILES = max(0.0, float(os.environ.get("TV_POI_MILES", "15") or 15))        # farther than this from the RV: not drawn (0 = no limit)
 POI_LOCAL_MILES = max(0.0, float(os.environ.get("TV_POI_LOCAL_MILES", "10") or 10))   # post offices and libraries: tighter limit
 POI_LOCAL_COUNT = max(1, min(20, int(os.environ.get("TV_POI_LOCAL_COUNT", "2") or 2)))   # post offices and libraries: only the nearest few
+POI_REGAL_MILES = max(0.0, float(os.environ.get("TV_POI_REGAL_MILES", "50") or 50))   # Regal cinemas are few: a wider limit
 # TV_OVERPASS_URL is one URL or a comma-separated list, tried in order: the free public servers
 # go down now and then (502, or no answer), so a second one takes over. The server that answered
 # last is tried first next time, so a dead one does not cost a timeout on every refresh.
@@ -1919,7 +1920,7 @@ OVERPASS_URLS = [u.strip() for u in os.environ.get(
 OVERPASS_URL = OVERPASS_URLS[0]                      # kept for older callers
 _overpass_last_ok = {"i": 0}
 _layer_errors = {}                                   # layer -> last refresh error, shown in /display/data
-POI_KINDS = ("post", "library", "costco")
+POI_KINDS = ("post", "library", "costco", "regal")
 POI_KEEP = 40                       # per kind, nearest to the Mac, sent to the page
 _poi_bg = BgCache("poi", ok_ttl=24 * 3600, fail_ttl=300)
 
@@ -1963,11 +1964,13 @@ def poi_query(lat, lon, miles):
             'nwr["amenity"="library"](%(b)s);'
             'nwr["shop"]["brand"="Costco"](%(b)s);'
             'nwr["shop"]["brand:wikidata"="Q715583"](%(b)s);'
-            'nwr["shop"]["name"~"^Costco",i](%(b)s););out center tags qt;' % {"b": box})
+            'nwr["shop"]["name"~"^Costco",i](%(b)s);'
+            'nwr["amenity"="cinema"]["brand"~"^Regal",i](%(b)s);'
+            'nwr["amenity"="cinema"]["name"~"^Regal",i](%(b)s););out center tags qt;' % {"b": box})
 
 
 def poi_kind(tags):
-    """'post' | 'library' | 'costco' | None for one OSM element's tags."""
+    """'post' | 'library' | 'costco' | 'regal' | None for one OSM element's tags."""
     if tags.get("access") in ("private", "no"):
         return None
     if tags.get("amenity") == "post_office":
@@ -1977,6 +1980,9 @@ def poi_kind(tags):
     if tags.get("shop") and (tags.get("brand") == "Costco" or tags.get("brand:wikidata") == "Q715583"
                              or tags.get("name", "").lower().startswith("costco")):
         return "costco"
+    if tags.get("amenity") == "cinema" and (tags.get("brand", "").lower().startswith("regal")
+                                            or tags.get("name", "").lower().startswith("regal")):
+        return "regal"
     return None
 
 
@@ -2026,7 +2032,7 @@ async def get_poi():
         return None
     # max_miles is the default limit; max_miles_by_kind overrides it per kind (0 = no limit for that kind)
     return {"items": value, "count": POI_COUNT, "max_miles": POI_MILES,
-            "max_miles_by_kind": {"post": POI_LOCAL_MILES, "library": POI_LOCAL_MILES},
+            "max_miles_by_kind": {"post": POI_LOCAL_MILES, "library": POI_LOCAL_MILES, "regal": POI_REGAL_MILES},
             "count_by_kind": {"post": POI_LOCAL_COUNT, "library": POI_LOCAL_COUNT}}
 
 
