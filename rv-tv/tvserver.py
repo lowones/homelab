@@ -1958,7 +1958,7 @@ def poi_query(lat, lon, miles):
     dlat = half_mi / 69.0
     dlon = half_mi / (69.0 * max(0.2, math.cos(math.radians(lat))))
     box = "%.4f,%.4f,%.4f,%.4f" % (lat - dlat, lon - dlon, lat + dlat, lon + dlon)
-    return ('[out:json][timeout:25];('
+    return ('[out:json][timeout:40];('
             'nwr["amenity"="post_office"](%(b)s);'
             'nwr["amenity"="library"](%(b)s);'
             'nwr["shop"]["brand"="Costco"](%(b)s);'
