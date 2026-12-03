@@ -1599,6 +1599,12 @@ class BgCache:
             threading.Thread(target=self._run, args=(key, fn), daemon=True, name="bg-" + self.name).start()
         return snap
 
+    def peek(self, key):
+        """The value stored for `key`, or None. Never starts a refresh."""
+        with self._lock:
+            e = self._items.get(key)
+            return e["value"] if e else None
+
     def _run(self, key, fn):
         value = error = None
         state = "fail"
@@ -2010,6 +2016,12 @@ async def get_poi():
     key = (round(loc["lat"], 1), round(loc["lon"], 1), bucket)
     value, error, at = _poi_bg.get(key, lambda: poi_job(loc["lat"], loc["lon"], bucket))
     _layer_errors["poi"] = error
+    if value is None:
+        # The wider box can time out on Overpass (it did at 100 mi): a narrower box for the same place still
+        # holds the nearest pins, which are the ones the map draws, so show those meanwhile.
+        for b in (100, 50, 25):
+            if b < bucket and (value := _poi_bg.peek((key[0], key[1], b))) is not None:
+                break
     if value is None:
         return None
     # max_miles is the default limit; max_miles_by_kind overrides it per kind (0 = no limit for that kind)
@@ -2809,6 +2821,10 @@ async def set_map(miles: float = Query(None, ge=5, le=500), reset: bool = Query(
 
 @app.get("/display/data")
 async def display_data(who: Who = Depends(need("display_data"))):
+    return await board_payload(who)
+
+
+async def board_payload(who):
     out = {"now": time.time(), "tv": await status(who), "weather": await get_weather()}
     out["weather_extra"] = await _soft(get_weather_extra(), "weather_extra")
     out["moon"] = moon_info() if MOON_ON else None
@@ -2825,6 +2841,99 @@ async def display_data(who: Who = Depends(need("display_data"))):
     errs["camps"] = (out["camps"] or {}).get("error")
     out["layer_errors"] = {k: v for k, v in errs.items() if v}
     return out
+
+
+# ---- remote BatBoard: the dashboard, read-only, in any browser on your tailnet or in BatBelt ---------------
+# /board serves the same page as the kiosk; its data comes from /board/data. Who may read it:
+#   - a token with the 'display' or 'display_data' action (BatBelt passes its token in the URL fragment), or
+#   - with no token, a device on the tailnet signed in to Tailscale as an allowed login: `tailscale whois`
+#     on the caller's address. TV_BOARD_LOGINS (comma separated) lists them; empty means the login that owns
+#     this Mac. TV_BOARD_TAILSCALE=off turns the no-token way off.
+BOARD_TS_ON = os.environ.get("TV_BOARD_TAILSCALE", "on").strip().lower() not in ("off", "0", "no", "false")
+BOARD_LOGINS = {x.strip().lower() for x in os.environ.get("TV_BOARD_LOGINS", "").split(",") if x.strip()}
+TAILSCALE_BIN = os.environ.get("TV_TAILSCALE_BIN", "") or shutil.which("tailscale") or "/usr/local/bin/tailscale"
+_whois_cache = {}                                   # ip -> (expires, login or None, device name)
+
+
+def _ts_whois(ip):
+    """(login, device) for a tailnet address, or (None, None). Cached for five minutes, failures for one."""
+    now = time.time()
+    hit = _whois_cache.get(ip)
+    if hit and hit[0] > now:
+        return hit[1], hit[2]
+    login = dev = None
+    try:
+        r = subprocess.run([TAILSCALE_BIN, "whois", "--json", ip], capture_output=True, text=True, timeout=5)
+        if r.returncode == 0:
+            d = json.loads(r.stdout)
+            login = ((d.get("UserProfile") or {}).get("LoginName") or "").strip().lower() or None
+            dev = (d.get("Node") or {}).get("ComputedName") or (d.get("Node") or {}).get("Name")
+    except (OSError, subprocess.SubprocessError, ValueError) as e:
+        log.warning("tailscale whois %s failed: %s", ip, e)
+    if len(_whois_cache) > 200:
+        _whois_cache.clear()
+    _whois_cache[ip] = (now + (300 if login else 60), login, dev)
+    return login, dev
+
+
+def _tailnet_ip(ip):
+    """True for a Tailscale address (100.64.0.0/10 or fd7a:115c:a1e0::/48)."""
+    try:
+        import ipaddress
+        a = ipaddress.ip_address(ip or "")
+        return a in ipaddress.ip_network("100.64.0.0/10") or a in ipaddress.ip_network("fd7a:115c:a1e0::/48")
+    except ValueError:
+        return False
+
+
+def _board_logins():
+    if BOARD_LOGINS:
+        return BOARD_LOGINS
+    own = _whois_cache.get("__own__")
+    if own is None:                                  # who owns this Mac, asked once
+        login = None
+        try:
+            r = subprocess.run([TAILSCALE_BIN, "status", "--json"], capture_output=True, text=True, timeout=5)
+            d = json.loads(r.stdout) if r.returncode == 0 else {}
+            uid = str((d.get("Self") or {}).get("UserID", ""))
+            login = (((d.get("User") or {}).get(uid) or {}).get("LoginName") or "").strip().lower() or None
+        except (OSError, subprocess.SubprocessError, ValueError) as e:
+            log.warning("tailscale status failed: %s", e)
+        own = (time.time() + 3600 * 24 * 365, login, None) if login else (time.time() + 60, None, None)
+        _whois_cache["__own__"] = own
+    if own[0] < time.time():
+        _whois_cache.pop("__own__", None)
+    return {own[1]} if own[1] else set()
+
+
+async def board_who(request: Request, authorization: str = Header(default="")):
+    if authorization:
+        if not TV_TOKEN:
+            raise HTTPException(500, "server has no TV_TOKEN configured")
+        who = identify(authorization)
+        if not (who.admin or {"display", "display_data"} & set(who.actions or ())):
+            log.warning("denied: %s tried the remote board", who.name)
+            raise HTTPException(403, "not allowed: board")
+        return who
+    ip = request.client.host if request.client else ""
+    if BOARD_TS_ON and _tailnet_ip(ip):
+        login, dev = await asyncio.to_thread(_ts_whois, ip)
+        allowed = await asyncio.to_thread(_board_logins)
+        if login and login in allowed:
+            return Who("tailnet:" + (dev or ip), False, {"display_data"})
+        log.warning("denied: remote board from %s (%s)", dev or ip, "not on the allowed login" if login else "unknown device")
+    raise HTTPException(401, "open the board from BatBelt, or from a device signed in to your Tailscale")
+
+
+@app.get("/board", response_class=FileResponse)
+async def board_page():
+    # The same page as the kiosk; display.js sees the /board path and switches to the remote mode.
+    return FileResponse(DISPLAY_DIR / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/board/data")
+async def board_data(who: Who = Depends(board_who)):
+    return await board_payload(who)
 
 
 @app.get("/display/state")
@@ -4463,6 +4572,7 @@ form button{padding:12px 14px}
  <button id="pm-go" data-act="display" onclick="pmTap()">Prep for move</button>
  <button data-act="power_off" onclick="view('lights')">Lights</button>
  <button id="aw-tool" data-act="status" onclick="view('away')">Away</button>
+ <button class="wide" data-act="display" onclick="location.href='/board?from=guest#'+T">Remote BatBoard</button>
 </div>
 <div id="tl-box">
 <div class="res" id="pm-copy" hidden>

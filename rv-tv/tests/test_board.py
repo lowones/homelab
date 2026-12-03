@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Checks for the remote BatBoard (/board): who may read it, and the Tools button. No network, no tailscale:
+    python3 tests/test_board.py   (needs the packages tvserver.py needs, plus httpx)"""
+import asyncio
+import importlib.util
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TMP = Path(tempfile.mkdtemp(prefix="rvtv-board-"))
+os.environ.update(TV_TOKEN="t", TV_ENV_FILE=str(TMP / "none.env"), TV_TOKENS_FILE=str(TMP / "tokens.json"),
+                  TV_LOCATION_FILE=str(TMP / "location.raw"), TV_ITINERARY="", SHELLY_PLUG_HOST="", RV_LIGHTS="",
+                  TV_TEXT_TO="", TV_BOARD_LOGINS="me@example.com")
+spec = importlib.util.spec_from_file_location("tvserver", ROOT / "tvserver.py")
+tv = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(tv)
+
+fails = []
+
+
+def check(name, ok, extra=""):
+    print(("ok   " if ok else "FAIL ") + name + ("" if ok else "  " + str(extra)))
+    if not ok:
+        fails.append(name)
+
+
+(TMP / "tokens.json").write_text(json.dumps({
+    "phone": {"token": "p", "actions": ["status", "display"]},
+    "viewer": {"token": "v", "actions": ["display_data"]},
+    "guest": {"token": "g", "actions": ["status", "power_on"]},
+}))
+
+
+async def payload(who):
+    return {"who": who.name}
+tv.board_payload = payload
+
+check("tailnet addresses", tv._tailnet_ip("100.74.199.18") and tv._tailnet_ip("fd7a:115c:a1e0::1")
+      and not tv._tailnet_ip("192.168.1.5") and not tv._tailnet_ip("testclient"))
+
+from fastapi.testclient import TestClient
+with TestClient(tv.app) as c:
+    r = c.get("/board")
+    check("/board serves the dashboard page without a token", r.status_code == 200 and "display.js" in r.text)
+    check("admin token reads the board", c.get("/board/data", headers={"Authorization": "Bearer t"}).json() == {"who": "admin"})
+    check("a token with 'display' reads it (BatBelt)", c.get("/board/data", headers={"Authorization": "Bearer p"}).status_code == 200)
+    check("a token with 'display_data' reads it", c.get("/board/data", headers={"Authorization": "Bearer v"}).status_code == 200)
+    check("a plain guest token may not", c.get("/board/data", headers={"Authorization": "Bearer g"}).status_code == 403)
+    check("a bad token is refused, not passed to tailscale", c.get("/board/data", headers={"Authorization": "Bearer x"}).status_code == 401)
+    check("no token, not on the tailnet: refused", c.get("/board/data").status_code == 401)
+
+    # no token, from the tailnet: who it is decides
+    tv._tailnet_ip = lambda ip: True
+    tv._ts_whois = lambda ip: ("me@example.com", "batphone")
+    r = c.get("/board/data")
+    check("no token, my Tailscale login: allowed, view only", r.status_code == 200 and r.json() == {"who": "tailnet:batphone"}, r.text)
+    tv._ts_whois = lambda ip: ("someone@example.com", "their-laptop")
+    check("no token, another login (a shared-in device): refused", c.get("/board/data").status_code == 401)
+    tv._ts_whois = lambda ip: (None, None)
+    check("no token, whois fails: refused", c.get("/board/data").status_code == 401)
+    tv._ts_whois = lambda ip: ("me@example.com", "batphone")
+    check("tailnet identity does not open other routes", c.get("/display/data").status_code == 401
+          and c.post("/power/off").status_code == 401)
+    tv.BOARD_TS_ON = False
+    check("TV_BOARD_TAILSCALE=off: no token-free board", c.get("/board/data").status_code == 401)
+    tv.BOARD_TS_ON = True
+
+page = tv.GUEST_PAGE if hasattr(tv, "GUEST_PAGE") else ""
+check("Tools has a Remote BatBoard button", "location.href='/board?from=guest#'+T" in page)
+for f in ("display.js", "display.css"):
+    check(f + " knows the board", "board" in (ROOT / "display" / f).read_text())
+m = (ROOT / "display" / "widgets" / "map.js").read_text()
+check("map: a stop on a drawn post office/library/Costco rings it", "export function ringedPoi" in m and "S.poiShown, OVERLAP_M" in m)
+check("map: pinch and drag only on /board", "touchZoom: BOARD" in m and "dragging: BOARD" in m)
+
+print("\n%d failed" % len(fails) if fails else "\nall passed")
+sys.exit(1 if fails else 0)

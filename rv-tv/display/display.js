@@ -4,6 +4,13 @@
 // layout.json places a widget with "col" and "row" (CSS grid-column / grid-row values, e.g.
 // "7 / span 6" and "2"), or just "span": N for the old flow layout.
 const token = location.hash.slice(1);
+// /board is the remote, read-only copy (a browser on the tailnet, or BatBelt): the token is optional there,
+// since the server can tell your devices by their Tailscale login, and the map can be pinched and dragged.
+const BOARD = location.pathname.replace(/\/+$/, '') === '/board';
+if (BOARD) document.documentElement.classList.add('board');
+const DATA_URL = BOARD ? '/board/data' : '/display/data';
+// Phone held upright: one column. Sideways (or any wide screen): the TV layout.
+const STACKED = '(max-width: 900px) and (orientation: portrait)';
 const grid = document.getElementById('grid');
 const banner = document.getElementById('banner');
 const widgets = [];
@@ -47,6 +54,7 @@ async function start() {
       if (mod.init) Promise.resolve(mod.init(el, cfg)).catch(e => broke(el, cfg, e));   // does not hold up the others
     } catch (e) { broke(el, cfg, e); }
   }
+  if (BOARD) addBack();
   paintSky(); poll();
   setInterval(poll, 15000);
   setInterval(() => { widgets.forEach(w => w.mod.tick && safe(() => w.mod.tick(w.el))); }, 1000);
@@ -62,7 +70,7 @@ function safe(fn) { try { fn(); } catch (e) { console.error(e); } }
 function fitToScreen() {
   const root = document.documentElement;
   root.style.fontSize = '';
-  if (window.matchMedia('(max-width: 900px)').matches) return;
+  if (window.matchMedia(STACKED).matches) return;
   const limit = () => innerHeight - parseFloat(getComputedStyle(grid).paddingBottom);
   const bottom = () => Math.max(0, ...[...grid.querySelectorAll('.widget:not(.widget-map)')]
     .map(w => w.getBoundingClientRect().bottom));
@@ -77,7 +85,10 @@ window.addEventListener('resize', () => safe(fitToScreen));
 async function poll() {
   let data = null;
   try {
-    const r = await fetch('/display/data', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
+    const r = await fetch(DATA_URL, { headers: token ? { Authorization: 'Bearer ' + token } : {}, cache: 'no-store' });
+    if (BOARD && (r.status === 401 || r.status === 403)) {
+      say('Not allowed here. Open the board from BatBelt, or from a device signed in to your Tailscale.'); return;
+    }
     if (r.status === 401) { say('This display session has ended. Press Show dashboard again.'); return; }
     if (!r.ok) throw new Error(r.status);
     data = await r.json();
@@ -85,6 +96,15 @@ async function poll() {
   } catch (e) { say('Lost contact with the TV box. Retrying...'); }
   if (data) widgets.forEach(w => w.mod.render && safe(() => w.mod.render(w.el, data)));
   safe(fitToScreen);
+}
+
+// Opened from the phone menu (/guest): a way back to it.
+function addBack() {
+  if (new URLSearchParams(location.search).get('from') !== 'guest') return;
+  const b = document.createElement('button');
+  b.id = 'board-back'; b.textContent = '\u2039 RV TV';
+  b.onclick = () => { if (history.length > 1) history.back(); else location.href = '/guest' + location.hash; };
+  document.body.appendChild(b);
 }
 
 start();

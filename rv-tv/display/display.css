@@ -168,8 +168,8 @@ body {
 .widget-tv .away-badge { margin-right: auto; padding: .2rem .9rem; border-radius: .4rem; background: #e5322d; color: #fff;
   font-weight: 700; letter-spacing: .04em; }
 
-/* previewing from a phone with /display#<admin token>: stack and enlarge */
-@media (max-width: 900px) {
+/* a phone held upright (/board, or /display#<admin token>): stack and enlarge. Sideways it keeps the TV layout. */
+@media (max-width: 900px) and (orientation: portrait) {
   html { font-size: calc(100vw / 36); }
   body { overflow: auto; cursor: auto; height: auto; }
   #grid { display: flex; flex-direction: column; height: auto; padding: 2.5rem 2rem; gap: 1.6rem; }
@@ -177,3 +177,13 @@ body {
   .widget-map { height: 60vw; min-height: 24rem; flex: none; }
   .widget-clock, .widget-tv { align-self: start; }
 }
+
+/* ---- remote board (/board): a pointer, scrolling if a short screen runs out, and the map can be moved ---- */
+html.board body { cursor: auto; overflow: auto; }
+html.board .map-canvas.leaflet-container { cursor: grab; touch-action: none; }
+#board-back { position: fixed; top: .6rem; left: .6rem; z-index: 2100; font: 600 15px/1 system-ui, sans-serif;
+  padding: 8px 12px; border: 1px solid rgba(255, 255, 255, .5); border-radius: 8px;
+  background: rgba(0, 0, 0, .55); color: #fff; }
+.map-tvview { position: absolute; top: .8rem; right: .8rem; z-index: 1000; font: 600 15px/1 system-ui, sans-serif;
+  padding: 8px 12px; border: 1px solid rgba(255, 255, 255, .6); border-radius: 8px;
+  background: rgba(0, 0, 0, .6); color: #fff; }
