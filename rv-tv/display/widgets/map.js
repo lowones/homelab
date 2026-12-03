@@ -9,13 +9,16 @@
 // route labels (data.roads, OpenStreetMap); yellow tent pins at every campground and trip-stop address
 // (data.camps); white pins where the car sat parked TV_STOP_MINUTES or more (data.stops, already merged by the server). Where pins overlap,
 // campground beats hike beats tracked stop: a hike or stop within OVERLAP_M of a higher pin is not drawn, except that a stop on a hike rings that hike pin (thick white outline).
+// A stop on a drawn post office, library or Costco pin rings that pin the same way (before, the pin simply covered the stop).
+// On /board (the remote copy) the map can be dragged and pinched; it then stays put until "TV view" is tapped.
 const BASE = '/display/static/';
 const S = { map: null, here: null, targetMark: null, line: [], key: '', routeKey: '', miles: 35, rem: 24, fitId: 0,
             loads: 0, errors: 0, note: null, poiData: null, poiLayer: null, poiKey: '', hereLL: null,
             pins: [], hikeGroup: null, hikeKey: '', campData: null, campLayer: null, campKey: '',
             stopData: null, stopLayer: null, stopKey: '',
             roadsData: null, roadV: null, roadWays: [], roadLayer: null, roadRenderer: null,
-            roadLabelLayer: null, labelKey: '' };
+            roadLabelLayer: null, labelKey: '', poiShown: [], free: false, last: null, tvBtn: null };
+const BOARD = document.documentElement.classList.contains('board');
 const OVERLAP_M = 150;       // pins closer than this count as the same place
 
 function loadCss(href) {
@@ -145,15 +148,19 @@ function stopIcon(rem) {
 
 // A hike pin that has been visited again: the same red pin (80% of a plain hike pin so the whole thing stays near the other pins),
 // inside a thick white ring and glow. The svg is bigger than the pin only to leave room for the ring.
-function visitedIcon(rem) {
-  const PAD = 12, RING = 18, VIS_SCALE = 0.8;                                      // viewBox units around the pin; ring stroke (half shows outside the pin)
-  const pw = rem * HIKE_W * VIS_SCALE, ph = rem * HIKE_H * VIS_SCALE;  // the pin itself: 30 x 42 units, a little under a plain hike pin so the ringed pin stays close to the others
+function ringedIcon(cls, fill, glyph, pw, ph) {
+  const PAD = 12, RING = 18;                                                       // viewBox units around the pin; ring stroke (half shows outside the pin)
   const w = Math.round(pw * (30 + 2 * PAD) / 30), h = Math.round(ph * (42 + 2 * PAD) / 42);
   const svg = '<svg width="' + w + '" height="' + h + '" viewBox="' + (-PAD) + ' ' + (-PAD) + ' ' + (30 + 2 * PAD) + ' ' + (42 + 2 * PAD) +
     '" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 0 4px #fff)">' +
-    '<path d="M15 1C7.3 1 1 7.1 1 14.7 1 25.2 15 41 15 41s14-15.8 14-26.3C29 7.1 22.7 1 15 1z" fill="#e11d2e" stroke="#fff" stroke-width="' + RING + '" stroke-linejoin="round" paint-order="stroke"/>' +
-    '<circle cx="15" cy="14.5" r="5.2" fill="#fff"/></svg>';
-  return L.divIcon({ className: 'hike-visited', html: svg, iconSize: [w, h], iconAnchor: [w / 2, Math.round(h * (41 + PAD) / (42 + 2 * PAD))] });
+    '<path d="M15 1C7.3 1 1 7.1 1 14.7 1 25.2 15 41 15 41s14-15.8 14-26.3C29 7.1 22.7 1 15 1z" fill="' + fill + '" stroke="#fff" stroke-width="' + RING + '" stroke-linejoin="round" paint-order="stroke"/>' +
+    glyph + '</svg>';
+  return L.divIcon({ className: cls, html: svg, iconSize: [w, h], iconAnchor: [w / 2, Math.round(h * (41 + PAD) / (42 + 2 * PAD))] });
+}
+function visitedIcon(rem) {
+  const VIS_SCALE = 0.8;                       // a little under a plain hike pin so the ringed pin stays close to the others
+  return ringedIcon('hike-visited', '#e11d2e', '<circle cx="15" cy="14.5" r="5.2" fill="#fff"/>',
+                    rem * HIKE_W * VIS_SCALE, rem * HIKE_H * VIS_SCALE);
 }
 
 // ---- post offices, libraries, Costco -----------------------------------------------------------------
@@ -167,6 +174,21 @@ const POI = {
   costco:  { color: '#16a04a', glyph: '<path d="M7 9.2h2.9l1.9 7.6h7.6l1.9-5.6H10.8" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>' +
                                      '<circle cx="13" cy="20.2" r="1.5" fill="#fff"/><circle cx="19.2" cy="20.2" r="1.5" fill="#fff"/>' },
 };
+
+// The same pin, ringed in white: the car was parked here (a stop that would otherwise sit under the pin).
+function poiRingIcon(kind, rem) {
+  return ringedIcon('poi-visited', POI[kind].color, POI[kind].glyph, rem * 0.95 * 0.85, rem * 1.33 * 0.85);
+}
+
+// Which of the drawn post office / library / Costco pins (`shown`) had the car parked at them: a stop within `m`
+// that is not already claimed by a campground or a hike pin, from the last `maxAgeDays`. Returns their keys (t|lat,lon).
+export function ringedPoi(shown, stops, camps, hikes, m, maxAgeDays = 90, now = Date.now() / 1000) {
+  const out = new Set();
+  const fresh = (stops || []).filter(st => !maxAgeDays || !st.at || now - st.at <= maxAgeDays * 86400);
+  const free = suppressNear(suppressNear(fresh, camps || [], m), hikes || [], m);
+  (shown || []).forEach(p => { if (free.some(st => distM(st, p) < m)) out.add(p.t + '|' + p.lat + ',' + p.lon); });
+  return out;
+}
 
 function poiIcon(kind, rem) {
   const w = Math.round(rem * 0.95), h = Math.round(rem * 1.33), c = POI[kind];      // smallest of the pins
@@ -200,14 +222,18 @@ function drawPoi() {
   if (!map || !S.poiLayer) return;
   const d = S.poiData, here = S.hereLL;
   const picked = d && here && d.items ? pickPoi(d.items, map.getBounds(), here, d.count || 5, d.max_miles, d.max_miles_by_kind, d.count_by_kind) : [];
-  const key = picked.map(p => p.t + p.lat + ',' + p.lon).join('|') + '@' + S.rem;
+  S.poiShown = picked;                                       // drawStops keeps white pins off these
+  const ringed = ringedPoi(picked, S.stopData && S.stopData.items, S.campData && S.campData.items, S.pins, OVERLAP_M);
+  const key = picked.map(p => p.t + p.lat + ',' + p.lon).join('|') + '#' + [...ringed].join('|') + '@' + S.rem;
   if (key === S.poiKey) return;                              // nothing changed: leave the markers alone
   S.poiKey = key;
   S.poiLayer.clearLayers();
   const icons = {};
   picked.forEach(p => {
-    icons[p.t] = icons[p.t] || poiIcon(p.t, S.rem);
-    L.marker([p.lat, p.lon], { icon: icons[p.t], interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(S.poiLayer);
+    const ring = ringed.has(p.t + '|' + p.lat + ',' + p.lon), k = p.t + (ring ? '+' : '');
+    icons[k] = icons[k] || (ring ? poiRingIcon(p.t, S.rem) : poiIcon(p.t, S.rem));
+    L.marker([p.lat, p.lon], ring ? { icon: icons[k], interactive: false, keyboard: false, pane: 'visitPane' }
+                                   : { icon: icons[k], interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(S.poiLayer);
   });
 }
 
@@ -256,7 +282,8 @@ function drawCamps() {
 function drawStops() {
   if (!S.map || !S.stopLayer || !S.stopData) return;
   const camps = (S.campData && S.campData.items) || [];
-  const shown = suppressNear(suppressNear(S.stopData.items, camps, OVERLAP_M), S.pins, OVERLAP_M);   // campground > hike > stop
+  const shown = suppressNear(suppressNear(suppressNear(S.stopData.items, camps, OVERLAP_M), S.pins, OVERLAP_M),
+                             S.poiShown, OVERLAP_M);   // campground > hike > drawn post office/library/Costco (ringed) > stop
   const visited = visitedHikes(S.stopData.items, S.pins, camps, OVERLAP_M);                           // a stop on a hike: ring that hike pin
   const key = shown.map(p => p.lat + ',' + p.lon).join('|') + '#' + visited.map(v => v.lat + ',' + v.lon).join('|') + '@' + S.rem;
   if (key === S.stopKey) return;
@@ -406,8 +433,8 @@ export default {
     await loadScript(BASE + 'vendor/leaflet.markercluster.js');
 
     const map = L.map(canvas, { zoomControl: false, zoomSnap: 0, zoomAnimation: false, fadeAnimation: false,
-      markerZoomAnimation: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false,
-      keyboard: false, touchZoom: false, inertia: false });
+      markerZoomAnimation: false, dragging: BOARD, scrollWheelZoom: BOARD, doubleClickZoom: BOARD, boxZoom: false,
+      keyboard: false, touchZoom: BOARD, inertia: false, wheelPxPerZoomLevel: 120 });
     map.attributionControl.setPrefix(false);
     [['roads', 380], ['roadlabels', 390], ['stopPane', 590], ['visitPane', 620], ['campPane', 650], ['herePane', 700]].forEach(a => {
       map.createPane(a[0]).style.zIndex = a[1];
@@ -430,11 +457,24 @@ export default {
     S.campLayer = L.layerGroup().addTo(map);
     addPins();
     window.addEventListener('resize', () => { map.invalidateSize(); S.key = ''; });
+    if (BOARD) {
+      // Your own view: a drag, pinch, wheel or double tap stops the map following the TV until "TV view".
+      S.tvBtn = document.createElement('button'); S.tvBtn.className = 'map-tvview'; S.tvBtn.textContent = 'TV view'; S.tvBtn.hidden = true;
+      S.tvBtn.onclick = e => { e.stopPropagation(); S.free = false; S.tvBtn.hidden = true; S.key = ''; if (S.last) this.render(el, S.last); };
+      el.appendChild(S.tvBtn);
+      const goFree = () => { if (!S.free) { S.free = true; S.fitId++; S.tvBtn.hidden = false; } };
+      map.on('dragstart', goFree);
+      canvas.addEventListener('wheel', goFree, { passive: true });
+      canvas.addEventListener('dblclick', goFree);
+      canvas.addEventListener('touchstart', e => { if (e.touches.length > 1) goFree(); }, { passive: true });
+      map.on('moveend', () => { if (S.free) { drawPoi(); drawStops(); drawRoads(); } });   // re-pick what is inside the picture
+    }
   },
 
   render(el, data) {
     const map = S.map;
     if (!map) return;                                // the library is still loading
+    S.last = data;
     const nav = data.nav;
     if (!nav || !nav.here) { say('Waiting for a location fix'); return; }
     if (S.note && S.note.textContent.startsWith('Waiting')) say('');
@@ -445,7 +485,7 @@ export default {
     const size = map.getSize();
     const h = nav.here;
     const key = [h.lat.toFixed(3), h.lon.toFixed(3), size.x, size.y, S.miles].join();
-    if (key !== S.key && size.x > 0) {               // recentre only when something actually changed
+    if (key !== S.key && size.x > 0 && !S.free) {    // recentre only when something actually changed (and not while you look around)
       S.key = key;
       const z = zoomFor(h.lat, Math.min(size.x, size.y), S.miles);
       map.setView([h.lat, h.lon], z, { animate: false });
@@ -454,10 +494,10 @@ export default {
     S.here.setLatLng([h.lat, h.lon]).setOpacity(1);
     S.hereLL = [h.lat, h.lon];
     S.poiData = data.poi || S.poiData;                // keep the last good set if one poll comes back empty
-    drawPoi();
     S.roadsData = data.roads || S.roadsData;          // same for the layers below
     S.campData = data.camps || S.campData;
     S.stopData = data.stops || S.stopData;
+    drawPoi();                                        // after the stops: a stop on one of these pins rings it
     drawRoads();
     drawCamps();
     drawStops();

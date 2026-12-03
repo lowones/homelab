@@ -79,6 +79,14 @@ browser window on the Mac pointed at `/display`. `POST /display/close` closes it
   list. `/display/data` has a `layer_errors` object saying why a layer is empty or stale. Needs internet;
   with none, the pins just don't appear.
 
+## Remote BatBoard (`/board`)
+- The dashboard, read-only, in a browser or in BatBelt (Tools > Remote BatBoard). Upright on a phone it stacks;
+  sideways it keeps the TV layout. Drag, pinch or scroll the map for your own view; "TV view" follows the TV again.
+- Who may read `/board/data`: a token with `display` or `display_data`, or, with no token, a device on the tailnet
+  whose Tailscale login is allowed (`tailscale whois` on the caller). `TV_BOARD_LOGINS` (comma separated) lists the
+  logins; empty = the login that owns this Mac. `TV_BOARD_TAILSCALE=off` turns the no-token way off.
+- Every device signed in to an allowed login gets in, so keep that account to your own devices.
+
 ## Canny cameras (live video on the TV)
 Phone menu: **BatCam > Canny (live)** has one button per camera (Driveway, Coop, Barn, Lean-To, RV,
 BatCave) and **All cameras** (a 2-wide grid). A camera opens fullscreen in Safari on the Mac; Home /
