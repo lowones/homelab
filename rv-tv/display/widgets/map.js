@@ -20,6 +20,7 @@ const S = { map: null, here: null, targetMark: null, line: [], key: '', routeKey
             roadLabelLayer: null, labelKey: '', poiShown: [], free: false, last: null, tvBtn: null };
 const BOARD = document.documentElement.classList.contains('board');
 const OVERLAP_M = 150;       // pins closer than this count as the same place
+const POI_OVERLAP_M = 300;   // a stop this close to a post office / library / Costco pin was a visit there (big parking lots)
 
 function loadCss(href) {
   const l = document.createElement('link');
@@ -181,12 +182,13 @@ function poiRingIcon(kind, rem) {
 }
 
 // Which of the drawn post office / library / Costco pins (`shown`) had the car parked at them: a stop within `m`
-// that is not already claimed by a campground or a hike pin, from the last `maxAgeDays`. Returns their keys (t|lat,lon).
-export function ringedPoi(shown, stops, camps, hikes, m, maxAgeDays = 90, now = Date.now() / 1000) {
-  const out = new Set();
+// within `near` (default `m`) that is not already claimed (within `m`) by a campground or a hike pin, from the last
+// `maxAgeDays`. Returns their keys (t|lat,lon). Works for every kind in POI, so a kind added there is ringed too.
+export function ringedPoi(shown, stops, camps, hikes, m, near, maxAgeDays = 90, now = Date.now() / 1000) {
+  const out = new Set(), r = near || m;
   const fresh = (stops || []).filter(st => !maxAgeDays || !st.at || now - st.at <= maxAgeDays * 86400);
   const free = suppressNear(suppressNear(fresh, camps || [], m), hikes || [], m);
-  (shown || []).forEach(p => { if (free.some(st => distM(st, p) < m)) out.add(p.t + '|' + p.lat + ',' + p.lon); });
+  (shown || []).forEach(p => { if (free.some(st => distM(st, p) < r)) out.add(p.t + '|' + p.lat + ',' + p.lon); });
   return out;
 }
 
@@ -223,7 +225,7 @@ function drawPoi() {
   const d = S.poiData, here = S.hereLL;
   const picked = d && here && d.items ? pickPoi(d.items, map.getBounds(), here, d.count || 5, d.max_miles, d.max_miles_by_kind, d.count_by_kind) : [];
   S.poiShown = picked;                                       // drawStops keeps white pins off these
-  const ringed = ringedPoi(picked, S.stopData && S.stopData.items, S.campData && S.campData.items, S.pins, OVERLAP_M);
+  const ringed = ringedPoi(picked, S.stopData && S.stopData.items, S.campData && S.campData.items, S.pins, OVERLAP_M, POI_OVERLAP_M);
   const key = picked.map(p => p.t + p.lat + ',' + p.lon).join('|') + '#' + [...ringed].join('|') + '@' + S.rem;
   if (key === S.poiKey) return;                              // nothing changed: leave the markers alone
   S.poiKey = key;
@@ -283,7 +285,7 @@ function drawStops() {
   if (!S.map || !S.stopLayer || !S.stopData) return;
   const camps = (S.campData && S.campData.items) || [];
   const shown = suppressNear(suppressNear(suppressNear(S.stopData.items, camps, OVERLAP_M), S.pins, OVERLAP_M),
-                             S.poiShown, OVERLAP_M);   // campground > hike > drawn post office/library/Costco (ringed) > stop
+                             S.poiShown, POI_OVERLAP_M);   // campground > hike > drawn post office/library/Costco (ringed) > stop
   const visited = visitedHikes(S.stopData.items, S.pins, camps, OVERLAP_M);                           // a stop on a hike: ring that hike pin
   const key = shown.map(p => p.lat + ',' + p.lon).join('|') + '#' + visited.map(v => v.lat + ',' + v.lon).join('|') + '@' + S.rem;
   if (key === S.stopKey) return;

@@ -73,7 +73,22 @@ check("Tools has a Remote BatBoard button", "location.href='/board?from=guest#'+
 for f in ("display.js", "display.css"):
     check(f + " knows the board", "board" in (ROOT / "display" / f).read_text())
 m = (ROOT / "display" / "widgets" / "map.js").read_text()
-check("map: a stop on a drawn post office/library/Costco rings it", "export function ringedPoi" in m and "S.poiShown, OVERLAP_M" in m)
+check("map: a stop on a drawn post office/library/Costco rings it (300 m)", "export function ringedPoi" in m
+      and "S.poiShown, POI_OVERLAP_M" in m and "const POI_OVERLAP_M = 300" in m)
+
+# store pins: a failed refresh falls back to any other box for the same place, wider ones too
+tv.NAV_ON = tv.POI_ON = True
+
+
+async def here():
+    return {"lat": 37.65, "lon": -122.49}
+tv.current_location = here
+tv.get_map = lambda: {"miles": 15, "default": 25}
+tv._poi_bg.get = lambda key, fn: (None, "timed out", 0)
+seen = []
+tv._poi_bg.peek = lambda key: (seen.append(key[2]), [{"t": "post", "lat": 37.6, "lon": -122.4}] if key[2] == 100 else None)[1]
+r = asyncio.run(tv.get_poi())
+check("15 mi with the 25 mi box failed: uses the 100 mi box", r and r["items"][0]["t"] == "post" and seen == [50, 100], (r, seen))
 check("map: pinch and drag only on /board", "touchZoom: BOARD" in m and "dragging: BOARD" in m)
 
 print("\n%d failed" % len(fails) if fails else "\nall passed")

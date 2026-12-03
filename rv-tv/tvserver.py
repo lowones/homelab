@@ -2003,7 +2003,7 @@ def poi_parse(elements, lat, lon):
 
 
 def poi_job(lat, lon, miles):
-    j = overpass_json(poi_query(lat, lon, miles), timeout=25)
+    j = overpass_json(poi_query(lat, lon, miles), timeout=45)     # the 50 mi box takes ~20 s on a good day
     return poi_parse(j["elements"], lat, lon)
 
 
@@ -2017,10 +2017,10 @@ async def get_poi():
     value, error, at = _poi_bg.get(key, lambda: poi_job(loc["lat"], loc["lon"], bucket))
     _layer_errors["poi"] = error
     if value is None:
-        # The wider box can time out on Overpass (it did at 100 mi): a narrower box for the same place still
-        # holds the nearest pins, which are the ones the map draws, so show those meanwhile.
-        for b in (100, 50, 25):
-            if b < bucket and (value := _poi_bg.peek((key[0], key[1], b))) is not None:
+        # Overpass times out now and then, and a restart empties the cache. Any other box for the same place,
+        # narrower or wider, holds the nearest pins (the ones the map draws), so show it meanwhile.
+        for b in sorted((25, 50, 100, 250), key=lambda b: abs(b - bucket)):
+            if b != bucket and (value := _poi_bg.peek((key[0], key[1], b))) is not None:
                 break
     if value is None:
         return None
