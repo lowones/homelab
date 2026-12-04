@@ -227,6 +227,12 @@ the bridge's NUT Server login (needed only for commands; reads need none).
   the UPS turns it back on when shore power returns. Expires after `TV_UPS_ARM_HOURS` (24); `prepmove.py --resume`
   cancels it. Check/Debug has Arm / Cancel UPS power-down, for a test (arm, unplug the UPS from the wall, plug back in).
   State: `.run/upswatch.json`, log `.run/upswatch.log`.
+- Pedestal voltage: BatBoard shows `park 118 V` (amber outside `TV_UPS_VOLT_LOW`-`TV_UPS_VOLT_HIGH`, 108-130 V). Push
+  after 2 min out of range, and "normal again" after 5 min back in range. Not checked while on battery.
+- Monthly quick battery test at `TV_UPS_TEST_AT` (14:15, until 18:00) every `TV_UPS_TEST_DAYS` (30), only on park power,
+  95 %+ charged and not armed for a move. Its seconds on battery send no pushes. The result is read 2 min later; a push
+  only when it did not pass. Check/Debug > Test UPS battery runs one now. State: `.run/ups_test.json`.
+- Tools > UPS beeper toggles the UPS alarm (beeper.enable / beeper.disable); off stays off until turned on.
 
 ## TV address drift (`fixip.py`)
 The TV's IP is a Starlink DHCP lease and has moved twice (2026-10-28, 2026-11-03). Wake-on-LAN goes by MAC, so Power on

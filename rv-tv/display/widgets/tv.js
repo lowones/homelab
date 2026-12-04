@@ -42,7 +42,10 @@ export default {
         b.className = 'ups-badge' + (u.low ? ' low' : '');
         b.textContent = 'Starlink on battery ' + u.charge + '% · ' + u.runtime_min + ' min';
         el.appendChild(b);
-      } else item(el, 'Starlink UPS ' + u.charge + '%', true);
+      } else {
+        item(el, 'Starlink UPS ' + u.charge + '%' + (u.input_v ? ' · park ' + u.input_v + ' V' : ''), true);
+        if (u.volt_bad) el.lastChild.classList.add('ups-warn');
+      }
     }
   },
 };
