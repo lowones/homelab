@@ -322,6 +322,13 @@ for i in range(60):
     tv.ups_log_receive(b"line %d" % i, ("192.168.1.172", 4000), 1001 + i)
 t40 = tv.ups_log_tail(40)
 check("log: tail gives the last 40", len(t40) == 40 and t40[-1].endswith("line 59") and t40[0].endswith("line 20"), t40[:2])
+n0 = len(tv.ups_log_file().read_text().splitlines())
+D = b"<134>Dec  4 06:49:5%d starlink-ups esp32-nut: [DIAG] UPS Info: Battery = 100%% | Status = %s | Output = 121.0 V"
+for k, st in enumerate(["OL", "OL", "OL", "OB DISCHRG", "OB DISCHRG", "OL"]):
+    tv.ups_log_receive(D % (k, st.encode()), ("192.168.1.172", 4000), 1100 + k)
+got = tv.ups_log_file().read_text().splitlines()[n0:]
+check("log: repeated DIAG readings kept only when they change", [("OB" in x) for x in got] == [False, True, False]
+      and tv._ups_log["repeats"] == 3 and tv._ups_log["last_at"] == 1105, got)
 tv.UPS_LOG_MAX = 500
 tv.ups_log_receive(b"after rotate", ("192.168.1.172", 4000), 2000)
 check("log: rotates past the size cap", tv.ups_log_file().with_name("ups-bridge.log.1").exists()

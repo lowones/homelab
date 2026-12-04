@@ -227,7 +227,7 @@ the bridge's NUT Server login (needed only for commands; reads need none).
   that count, only RST (power-on) or a UPS that reappears does.
 - Bridge log: tvserver listens on UDP `TV_UPS_LOG_PORT` (5514, 0 = off) on every interface (the bridge is on the
   Starlink LAN, not Tailscale) and keeps only lines from the bridge's address in `.run/ups-bridge.log` (1 MB, one
-  `.1` copy). Check/Debug > UPS bridge log shows the last 40. Bridge web UI > System Logs > syslog: server =
+  `.1` copy). The `[DIAG] UPS Info` line it repeats every 5 s is kept only when the reading changes. Check/Debug > UPS bridge log shows the last 40. Bridge web UI > System Logs > syslog: server =
   neverland's Starlink IP (no `.lan` name for it, so it breaks if that address changes), port 5514, RFC 3164.
 - Move power-down: a real Prep for move arms `upswatch.py` (one-shot launchd job `com.lowone.upswatch`, outlives
   tvserver). It sets the UPS delays (off `TV_UPS_DELAY_OFF` 20 s, on `TV_UPS_DELAY_ON` 30 s); once the UPS has been on
