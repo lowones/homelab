@@ -4401,12 +4401,13 @@ UPS_VOLT_HIGH = float(os.environ.get("TV_UPS_VOLT_HIGH", "130") or 130)      # i
 UPS_VOLT_BAD_S, UPS_VOLT_OK_S = 120, 300                                     # out of range 2 min = push; 5 min back = clear
 UPS_TEST_AT = os.environ.get("TV_UPS_TEST_AT", "14:15").strip()              # monthly quick battery test, local time
 UPS_TEST_DAYS = float(os.environ.get("TV_UPS_TEST_DAYS", "30") or 30)
+UPS_STALE_PUSH = float(os.environ.get("TV_UPS_STALE_PUSH", "600") or 600)   # s without a reading = "not reporting" push
 UPS_TEST_WAIT = 120                                                          # s before reading the result
 UPS_JOB = "com.lowone.upswatch"
 UPS_WATCH_FILE = RUN_DIR / "upswatch.json"
 UPS_TEST_FILE = RUN_DIR / "ups_test.json"
 _ups = {"vars": None, "at": 0.0, "error": None, "ob_since": None, "alerted": False, "low_alerted": False, "task": None,
-        "volt_bad_since": None, "volt_ok_since": None, "volt_alerted": None}
+        "volt_bad_since": None, "volt_ok_since": None, "volt_alerted": None, "down_since": None, "down_alerted": False}
 
 
 def nut_mod():
@@ -4491,6 +4492,30 @@ def ups_step(vars_, now, armed=False):
         _ups.update(ob_since=None, alerted=False, low_alerted=False)
         out += ups_volt_step(_num((vars_ or {}).get("input.voltage")), now)
     return out
+
+
+def ups_stale_step(error, now, armed=False):
+    """The bridge itself: one push after UPS_STALE_PUSH s without a good reading, one when readings come back.
+    `error` is None for a good reading. Quiet while the move power-down is armed (the bridge goes dark with the UPS).
+    DATA-STALE = the bridge answers but has no UPS (its USB recovery gave up): RST fixes it. A restart from its
+    web UI does not, since the firmware keeps its restart count across a software restart."""
+    if error is None:
+        out = []
+        if _ups["down_alerted"]:
+            mins = max(1, int((now - _ups["down_since"]) // 60))
+            out.append(("Starlink UPS reporting again", "The UPS bridge is answering again after %d min." % mins))
+        _ups.update(down_since=None, down_alerted=False)
+        return out
+    _ups["down_since"] = _ups["down_since"] or now
+    if armed or _ups["down_alerted"] or now - _ups["down_since"] < UPS_STALE_PUSH:
+        return []
+    _ups["down_alerted"] = True
+    mins = int((now - _ups["down_since"]) // 60)
+    if "DATA-STALE" in error.upper():
+        return [("Starlink UPS not reporting", "The bridge is on but has lost the UPS for %d min. "
+                 "Press RST on the ESP32 at the UPS." % mins)]
+    return [("Starlink UPS not reporting", "The UPS bridge has not answered for %d min (%s). "
+             "Check that it has power and Wi-Fi; press RST on the ESP32 if it is lit." % (mins, error[:60]))]
 
 
 def ups_volt_step(vin, now):
@@ -4596,14 +4621,18 @@ async def ups_poll_once():
     except Exception as e:
         if not _ups["error"]:
             log.warning("ups: %s", e)
-        _ups["error"] = str(e)[:120]
+        _ups["error"] = str(e)[:120] or type(e).__name__
+        now = time.time()
+        for title, body in ups_stale_step(_ups["error"], now, armed=ups_watch(now).get("state") == "armed"):
+            log.info("ups: %s: %s", title, body)
+            await push_all(title, body)
         return
     if _ups["error"]:
         log.info("ups: answering again")
     now = time.time()
     _ups.update(vars=v, at=now, error=None)
     armed = ups_watch(now).get("state") == "armed"
-    pushes = ups_step(v, now, armed=armed) + ups_test_check(v, now)
+    pushes = ups_stale_step(None, now, armed) + ups_step(v, now, armed=armed) + ups_test_check(v, now)
     if ups_test_due(v, now, armed):
         why = await loop.run_in_executor(None, ups_test_start, now)
         if why:

@@ -221,6 +221,10 @@ the bridge's NUT Server login (needed only for commands; reads need none).
 - tvserver reads it every 10 s: BatBoard's bottom row shows `Starlink UPS 100%`, an amber badge on battery, red when low.
 - Pushes to every registered phone: "Park power lost" after `TV_UPS_PUSH_AFTER` (60) s on battery, "Starlink UPS low"
   at `TV_UPS_LOW_RUNTIME` (600) s left, "Power back" when it returns (only after a "lost").
+- Bridge down: "Starlink UPS not reporting" after `TV_UPS_STALE_PUSH` (600) s without a reading, "reporting again" when
+  it answers (quiet while the move power-down is armed). `ERR DATA-STALE` means the ESP32 lost the UPS: press RST.
+  Its own USB recovery restarts itself after 0, 1, 5 and 15 min, then gives up; a web UI restart does not reset
+  that count, only RST (power-on) or a UPS that reappears does.
 - Move power-down: a real Prep for move arms `upswatch.py` (one-shot launchd job `com.lowone.upswatch`, outlives
   tvserver). It sets the UPS delays (off `TV_UPS_DELAY_OFF` 20 s, on `TV_UPS_DELAY_ON` 30 s); once the UPS has been on
   battery `TV_UPS_MOVE_TRIGGER` (30) s (the pedestal breaker is cut) it sends `shutdown.return`: Starlink goes dark and
