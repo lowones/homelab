@@ -54,7 +54,10 @@ browser window on the Mac pointed at `/display`. `POST /display/close` closes it
   column H (terms confirmation) has any text and red when it does not (a check mark or `!` is added so
   the two do not rely on color). No row or no city: the date shows as plain text. Past dates stay hidden.
   Only today's row counts, so a reminder is written on
-  the day it should appear. When the sheet cannot be fetched the last good copy keeps being used.
+  the day it should appear, with one exception: **an earlier row whose G is only a date keeps showing** (red, with
+  "since m/d" on the small line, oldest first, after today's own G) while that date is today or later, its row has
+  a city, and its column H is still empty. It stops when H gets text, the G cell is cleared, or the date passes.
+  Plain text, a date whose row has no city, and a date with no row are not carried. The 8:30 Away text repeats it. When the sheet cannot be fetched the last good copy keeps being used.
   Adding the next year's tab to `TV_ITINERARY` covers it.
 - **Private trip sheet (service account):** to stop sharing the sheet by link, make a Google service account, share the
   sheet with its email as Viewer, put the downloaded JSON key somewhere only the mini can read it (for example
