@@ -92,7 +92,8 @@ body {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 /* a date looked up in its year's tab: dark card, text green (terms confirmed) or red (not) */
 .loc-reminder.has-places { border-color: rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .07); }
-.loc-reminder.has-places .txt { -webkit-line-clamp: 4; }
+.loc-reminder.has-places { flex: 0 1 auto; min-width: 34%; max-width: 52%; }   /* grows to fit its lines before wrapping */
+.loc-reminder.has-places .txt { display: block; -webkit-line-clamp: none; }       /* places are short: show every line */
 .loc-reminder.has-places .tag { background: #4a5663; }
 .loc-reminder .rline.ok { color: #5fe28f; }
 .loc-reminder .rline.bad { color: #ff6b63; }
