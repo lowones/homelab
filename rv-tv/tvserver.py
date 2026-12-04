@@ -4456,7 +4456,8 @@ UPS_TEST_DAYS = float(os.environ.get("TV_UPS_TEST_DAYS", "30") or 30)
 UPS_STALE_PUSH = float(os.environ.get("TV_UPS_STALE_PUSH", "600") or 600)   # s without a reading = "not reporting" push
 UPS_TEST_WAIT = 120                                                          # s before reading the result
 UPS_LOG_PORT = int(os.environ.get("TV_UPS_LOG_PORT", "5514") or 0)              # UDP syslog from the bridge; 0 = off
-UPS_LOG_MAX = 1_000_000                                                       # bytes, then one .1 copy
+UPS_LOG_MAX = 5_000_000                                                       # bytes, then one .1 copy (~a week)
+UPS_LOG_HOURLY = ("[DIAG] Stack free", "[DIAG] Heap:")                         # sent every minute; kept once an hour
 UPS_LOG_QUIET = 24 * 3600                                                     # no line this long = "not arriving" in Check/Debug
 UPS_JOB = "com.lowone.upswatch"
 UPS_WATCH_FILE = RUN_DIR / "upswatch.json"
@@ -4466,7 +4467,7 @@ _ups = {"vars": None, "at": 0.0, "error": None, "ob_since": None, "alerted": Fal
 
 
 _ups_log = {"transport": None, "ip": None, "ip_at": 0.0, "last_at": None, "dropped": 0, "error": None,
-            "diag": None, "repeats": 0}
+            "diag": None, "repeats": 0, "hourly": {}}
 _DIAG = "[DIAG] UPS Info:"
 _SYSLOG_PRI = re.compile(rb"^<\d{1,3}>")
 _CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
@@ -4510,6 +4511,12 @@ def ups_log_receive(data, addr, now=None):
             _ups_log["repeats"] += 1
             return True
         _ups_log["diag"] = reading
+    for tag in UPS_LOG_HOURLY:     # the bridge's memory figures: enough once an hour
+        if tag in line:
+            if now - _ups_log["hourly"].get(tag, -1e18) < 3600:
+                _ups_log["repeats"] += 1
+                return True
+            _ups_log["hourly"][tag] = now
     ups_log_write(line)
     return True
 

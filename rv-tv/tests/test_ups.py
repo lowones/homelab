@@ -329,6 +329,15 @@ for k, st in enumerate(["OL", "OL", "OL", "OB DISCHRG", "OB DISCHRG", "OL"]):
 got = tv.ups_log_file().read_text().splitlines()[n0:]
 check("log: repeated DIAG readings kept only when they change", [("OB" in x) for x in got] == [False, True, False]
       and tv._ups_log["repeats"] == 3 and tv._ups_log["last_at"] == 1105, got)
+n0 = len(tv.ups_log_file().read_text().splitlines())
+for k in range(5):                                  # every minute for 5 min, then one an hour later
+    tv.ups_log_receive(b"<134>x esp32-nut: [DIAG] Heap: free %d, min free 85708" % (120000 + k), ("192.168.1.172", 1), 5000 + 60 * k)
+    tv.ups_log_receive(b"<134>x esp32-nut: [USB] Last 60 s: 80 INPUT reports", ("192.168.1.172", 1), 5001 + 60 * k)
+tv.ups_log_receive(b"<134>x esp32-nut: [DIAG] Heap: free 99999", ("192.168.1.172", 1), 5000 + 3600)
+got = tv.ups_log_file().read_text().splitlines()[n0:]
+check("log: memory lines once an hour, others every time", sum("Heap" in x for x in got) == 2
+      and sum("[USB]" in x for x in got) == 5 and got[-1].endswith("free 99999"), got)
+check("log: cap is 5 MB", tv.UPS_LOG_MAX == 5_000_000)
 tv.UPS_LOG_MAX = 500
 tv.ups_log_receive(b"after rotate", ("192.168.1.172", 4000), 2000)
 check("log: rotates past the size cap", tv.ups_log_file().with_name("ups-bridge.log.1").exists()
