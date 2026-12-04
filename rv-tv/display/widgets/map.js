@@ -15,7 +15,7 @@ const BASE = '/display/static/';
 const S = { map: null, here: null, targetMark: null, line: [], key: '', routeKey: '', miles: 35, rem: 24, fitId: 0,
             loads: 0, errors: 0, note: null, poiData: null, poiLayer: null, poiKey: '', hereLL: null,
             pins: [], hikeGroup: null, hikeKey: '', campData: null, campLayer: null, campKey: '',
-            stopData: null, stopLayer: null, stopKey: '',
+            stopData: null, stopLayer: null, stopKey: '', phone: null,
             roadsData: null, roadV: null, roadWays: [], roadLayer: null, roadRenderer: null,
             roadLabelLayer: null, labelKey: '', poiShown: [], free: false, last: null, tvBtn: null };
 const BOARD = document.documentElement.classList.contains('board');
@@ -142,6 +142,18 @@ function tentIcon(rem) {
     '<path d="M15 7.4 6.4 20.8h17.2z" fill="#3a2d00"/><path d="M15 12.6 11.8 20.8h6.4z" fill="#ffd21f"/>' +
     '<path d="M5.6 21.6h18.8" stroke="#3a2d00" stroke-width="1.7" stroke-linecap="round"/>', rem);
 }
+// white star: where the phone is, on /board when it is away from the RV
+const PHONE_STAR = '<svg viewBox="0 0 30 30" width="100%" height="100%"><path d="M15 2.5l3.7 7.9 8.6 1-6.4 5.9 1.7 8.6L15 21.6l-7.6 4.3 1.7-8.6-6.4-5.9 8.6-1z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/></svg>';
+
+function drawPhone(ph) {
+  if (!ph) { if (S.phone) { S.map.removeLayer(S.phone); S.phone = null; } return; }
+  const d = Math.round(S.rem * 2.2);
+  if (!S.phone) {
+    S.phone = L.marker([ph.lat, ph.lon], { interactive: false, keyboard: false, zIndexOffset: 1100, pane: 'herePane',
+      icon: L.divIcon({ className: 'phone-star', html: PHONE_STAR, iconSize: [d, d], iconAnchor: [d / 2, d / 2] }) }).addTo(S.map);
+  } else S.phone.setLatLng([ph.lat, ph.lon]);
+}
+
 // white pin: somewhere the car sat parked for a while
 function stopIcon(rem) {
   return glyphPin('poi-pin', '#ffffff', '#1c1c1c', '<circle cx="15" cy="14.6" r="4.8" fill="#1c1c1c"/>', rem, 0.92);   // ~20% smaller than the tent pin
@@ -487,13 +499,17 @@ export default {
     map.invalidateSize({ pan: false });
     const size = map.getSize();
     const h = nav.here;
-    const key = [h.lat.toFixed(3), h.lon.toFixed(3), size.x, size.y, S.miles].join();
+    // /board only: the phone (BatBelt) is over 5 mi from the RV, so centre on it and mark it with a white star
+    const ph = BOARD && data.phone && data.phone.lat != null ? data.phone : null;
+    const c = ph || h;
+    const key = [c.lat.toFixed(3), c.lon.toFixed(3), size.x, size.y, S.miles].join();
     if (key !== S.key && size.x > 0 && !S.free) {    // recentre only when something actually changed (and not while you look around)
       S.key = key;
-      const z = zoomFor(h.lat, Math.min(size.x, size.y), S.miles);
-      map.setView([h.lat, h.lon], z, { animate: false });
+      const z = zoomFor(c.lat, Math.min(size.x, size.y), S.miles);
+      map.setView([c.lat, c.lon], z, { animate: false });
       fitLand(map, size, z, ++S.fitId);
     }
+    drawPhone(ph);
     S.here.setLatLng([h.lat, h.lon]).setOpacity(1);
     S.hereLL = [h.lat, h.lon];
     S.poiData = data.poi || S.poiData;                // keep the last good set if one poll comes back empty

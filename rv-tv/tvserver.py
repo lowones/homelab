@@ -2857,6 +2857,10 @@ async def board_payload(who):
 #     this Mac. TV_BOARD_TAILSCALE=off turns the no-token way off.
 BOARD_TS_ON = os.environ.get("TV_BOARD_TAILSCALE", "on").strip().lower() not in ("off", "0", "no", "false")
 BOARD_LOGINS = {x.strip().lower() for x in os.environ.get("TV_BOARD_LOGINS", "").split(",") if x.strip()}
+# Where the phone is: when BatBelt's last check-in (or park) is more than this far from the RV and this fresh, the
+# board centres on it and marks it with a white star. The TV kiosk never gets it.
+BOARD_PHONE_MILES = float(os.environ.get("TV_BOARD_PHONE_MILES", "5") or 5)
+BOARD_PHONE_HOURS = float(os.environ.get("TV_BOARD_PHONE_HOURS", "24") or 24)
 TAILSCALE_BIN = os.environ.get("TV_TAILSCALE_BIN", "") or shutil.which("tailscale") or "/usr/local/bin/tailscale"
 _whois_cache = {}                                   # ip -> (expires, login or None, device name)
 
@@ -2939,7 +2943,27 @@ async def board_page():
 
 @app.get("/board/data")
 async def board_data(who: Who = Depends(board_who)):
-    return await board_payload(who)
+    out = await board_payload(who)
+    ph = board_phone(((out.get("nav") or {}).get("here")) if isinstance(out, dict) else None)
+    if ph:
+        out["phone"] = ph
+    return out
+
+
+def board_phone(here, now=None):
+    """BatBelt's last position (from .run/away.json) when it is over BOARD_PHONE_MILES from the RV and under
+    BOARD_PHONE_HOURS old: {"lat", "lon", "at", "miles"}; else None."""
+    now = time.time() if now is None else now
+    p = away_read().get("phone") or {}
+    lat, lon, at = _num(p.get("lat")), _num(p.get("lon")), _num(p.get("at"))
+    if not here or _num(here.get("lat")) is None or _num(here.get("lon")) is None or None in (lat, lon, at):
+        return None
+    if not -300 <= now - at <= BOARD_PHONE_HOURS * 3600:
+        return None
+    miles = _km(here, {"lat": lat, "lon": lon}) / 1.609344
+    if miles <= BOARD_PHONE_MILES:
+        return None
+    return {"lat": lat, "lon": lon, "at": at, "miles": round(miles, 1)}
 
 
 @app.get("/display/state")

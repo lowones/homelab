@@ -87,6 +87,9 @@ browser window on the Mac pointed at `/display`. `POST /display/close` closes it
   whose Tailscale login is allowed (`tailscale whois` on the caller). `TV_BOARD_LOGINS` (comma separated) lists the
   logins; empty = the login that owns this Mac. `TV_BOARD_TAILSCALE=off` turns the no-token way off.
 - Every device signed in to an allowed login gets in, so keep that account to your own devices.
+- Away from the RV: when BatBelt's last position (a check-in or park, in `.run/away.json`) is over
+  `TV_BOARD_PHONE_MILES` (5) from the RV and under `TV_BOARD_PHONE_HOURS` (24) old, the board centres on it and marks it
+  with a white star. Store and road pins are still fetched around the RV. The TV kiosk never gets the phone.
 
 ## Canny cameras (live video on the TV)
 Phone menu: **BatCam > Canny (live)** has one button per camera (Driveway, Coop, Barn, Lean-To, RV,
