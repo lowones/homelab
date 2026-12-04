@@ -4465,7 +4465,9 @@ _ups = {"vars": None, "at": 0.0, "error": None, "ob_since": None, "alerted": Fal
         "volt_bad_since": None, "volt_ok_since": None, "volt_alerted": None, "down_since": None, "down_alerted": False}
 
 
-_ups_log = {"transport": None, "ip": None, "ip_at": 0.0, "last_at": None, "dropped": 0, "error": None}
+_ups_log = {"transport": None, "ip": None, "ip_at": 0.0, "last_at": None, "dropped": 0, "error": None,
+            "diag": None, "repeats": 0}
+_DIAG = "[DIAG] UPS Info:"
 _SYSLOG_PRI = re.compile(rb"^<\d{1,3}>")
 _CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 
@@ -4499,8 +4501,16 @@ def ups_log_receive(data, addr, now=None):
         _ups_log["dropped"] += 1
         return False
     now = time.time() if now is None else now
-    ups_log_write(ups_log_line(data, now))
     _ups_log["last_at"] = now
+    line = ups_log_line(data, now)
+    i = line.find(_DIAG)
+    if i >= 0:                     # the bridge repeats this every 5 s: keep it only when the reading changes
+        reading = line[i + len(_DIAG):].strip()
+        if reading == _ups_log["diag"]:
+            _ups_log["repeats"] += 1
+            return True
+        _ups_log["diag"] = reading
+    ups_log_write(line)
     return True
 
 
