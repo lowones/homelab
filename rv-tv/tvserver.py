@@ -1579,15 +1579,61 @@ class Partial(Exception):
 
 class BgCache:
     """get(key, fn) returns (value, error, fetched_at) straight away and, when the entry is
-    stale, refreshes it in a daemon thread. Until the first fetch ends the value is None."""
-    def __init__(self, name, ok_ttl, fail_ttl):
+    stale, refreshes it in a daemon thread. Until the first fetch ends the value is None.
+    With `file` (a name in RUN_DIR, looked up on first use) good answers are also kept on disk,
+    up to `keep_s` old, so a restart during an outage still has the last good value. A failed
+    refresh never drops a value it already holds."""
+    def __init__(self, name, ok_ttl, fail_ttl, file=None, keep_s=None):
         self.name, self.ok_ttl, self.fail_ttl = name, ok_ttl, fail_ttl
+        self.file, self.keep_s = file, keep_s
         self._lock = threading.Lock()
         self._items = {}
+        self._loaded = file is None
+
+    def _path(self):
+        return RUN_DIR / self.file
+
+    def _load_locked(self):
+        """Read the saved values once. Old ones (past keep_s) and unreadable files are skipped."""
+        if self._loaded:
+            return
+        self._loaded = True
+        try:
+            rows = json.loads(self._path().read_text())
+        except FileNotFoundError:
+            return
+        except (OSError, ValueError) as ex:
+            log.warning("%s: could not read %s: %s", self.name, self._path(), ex)
+            return
+        now = time.time()
+        for r in rows if isinstance(rows, list) else []:
+            try:
+                key, at, value = tuple(r["key"]), float(r["at"]), r["value"]
+            except (KeyError, TypeError, ValueError):
+                continue
+            if self.keep_s is not None and now - at > self.keep_s:
+                continue
+            self._items[key] = {"value": value, "error": None, "at": at, "next": at + self.ok_ttl,
+                                "busy": False, "touched": at}
+
+    def _save_locked(self):
+        if self.file is None:
+            return
+        rows = [{"key": list(k), "at": e["at"], "value": e["value"]}
+                for k, e in self._items.items() if e["value"] is not None and e["at"] is not None]
+        try:
+            p = self._path()
+            p.parent.mkdir(parents=True, exist_ok=True)
+            tmp = p.with_suffix(".tmp")
+            tmp.write_text(json.dumps(rows))
+            os.replace(tmp, p)
+        except OSError as ex:
+            log.warning("%s: could not save %s: %s", self.name, self.file, ex)
 
     def get(self, key, fn):
         now = time.time()
         with self._lock:
+            self._load_locked()
             e = self._items.get(key)
             if e is None:
                 if len(self._items) >= 40:                    # the RV moves; forget old places
@@ -1606,6 +1652,7 @@ class BgCache:
     def peek(self, key):
         """The value stored for `key`, or None. Never starts a refresh."""
         with self._lock:
+            self._load_locked()
             e = self._items.get(key)
             return e["value"] if e else None
 
@@ -1627,6 +1674,7 @@ class BgCache:
             e["busy"] = False
             if state == "ok":
                 e.update(value=value, error=None, at=now, next=now + self.ok_ttl)
+                self._save_locked()
             elif state == "partial":
                 e.update(value=value, error=error, at=now, next=now + self.fail_ttl)
             else:
@@ -1926,7 +1974,7 @@ _overpass_last_ok = {"i": 0}
 _layer_errors = {}                                   # layer -> last refresh error, shown in /display/data
 POI_KINDS = ("post", "library", "costco", "regal")
 POI_KEEP = 40                       # per kind, nearest to the Mac, sent to the page
-_poi_bg = BgCache("poi", ok_ttl=24 * 3600, fail_ttl=300)
+_poi_bg = BgCache("poi", ok_ttl=24 * 3600, fail_ttl=300, file="poi.json", keep_s=30 * 86400)   # stores rarely move
 
 
 def overpass_json(query, timeout):
