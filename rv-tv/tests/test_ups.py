@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""Checks for the Starlink UPS: the NUT client against a fake NUT server, the alert pushes, the move power-down
+watcher (upswatch.py) with a fake clock, and push topics for a second app. No network:
+    python3 tests/test_ups.py   (needs the packages tvserver.py needs, plus httpx)"""
+import importlib.util
+import json
+import os
+import socketserver
+import sys
+import tempfile
+import threading
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TMP = Path(tempfile.mkdtemp(prefix="rvtv-ups-"))
+os.environ.update(TV_TOKEN="t", TV_ENV_FILE=str(TMP / "none.env"), TV_TOKENS_FILE=str(TMP / "tokens.json"),
+                  TV_LOCATION_FILE=str(TMP / "location.raw"), TV_ITINERARY="", SHELLY_PLUG_HOST="", RV_LIGHTS="",
+                  TV_TEXT_TO="", TV_UPS_HOST="", TV_UPS_USER="CHANGE_ME", TV_UPS_PASSWORD="CHANGE_ME",
+                  TV_RUN_DIR=str(TMP / "run"))
+sys.path.insert(0, str(ROOT))
+import nut  # noqa: E402
+import upswatch  # noqa: E402
+
+fails = []
+
+
+def check(name, ok, extra=""):
+    print(("ok   " if ok else "FAIL ") + name + ("" if ok else "  " + str(extra)))
+    if not ok:
+        fails.append(name)
+
+
+# ---- a fake NUT server ----
+UPS = {"ups.status": "OL", "battery.charge": "100", "battery.runtime": "5150", "ups.load": "8"}
+SEEN = []
+
+
+class Fake(socketserver.StreamRequestHandler):
+    def handle(self):
+        user = pw = None
+        for raw in self.rfile:
+            line = raw.decode().strip()
+            SEEN.append(line)
+            w = line.split(" ")
+            if line == "LIST VAR ups":
+                out = ["BEGIN LIST VAR ups"] + ['VAR ups %s "%s"' % kv for kv in UPS.items()] + ["END LIST VAR ups"]
+            elif w[0] == "USERNAME":
+                user, out = w[1].strip('"'), ["OK"]
+            elif w[0] == "PASSWORD":
+                pw = w[1].strip('"')
+                out = ["OK"] if (user, pw) == ("u", "p") else ["ERR ACCESS-DENIED"]
+            elif w[0] == "LOGIN":
+                out = ["OK"]
+            elif w[0] in ("INSTCMD", "SET"):
+                out = ["OK"] if (user, pw) == ("u", "p") else ["ERR ACCESS-DENIED"]
+            elif w[0] == "LOGOUT":
+                self.wfile.write(b"OK Goodbye\n")
+                return
+            else:
+                out = ["ERR UNKNOWN-COMMAND"]
+            self.wfile.write(("\n".join(out) + "\n").encode())
+
+
+srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Fake)
+srv.daemon_threads = True
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+PORT = srv.server_address[1]
+
+v = nut.read_vars("127.0.0.1", port=PORT)
+check("nut: reads the variables", v.get("ups.status") == "OL" and v.get("battery.runtime") == "5150", v)
+check("nut: a command with the login", nut.command("127.0.0.1", "shutdown.return", "u", "p", port=PORT) == "OK"
+      and "INSTCMD ups shutdown.return" in SEEN)
+try:
+    nut.command("127.0.0.1", "shutdown.return", "u", "wrong", port=PORT)
+    check("nut: a wrong password raises", False)
+except nut.NutError as e:
+    check("nut: a wrong password raises", "ACCESS-DENIED" in str(e), e)
+check("nut: set_var", nut.set_var("127.0.0.1", "ups.delay.shutdown", "20", "u", "p", port=PORT) == "OK"
+      and 'SET VAR ups ups.delay.shutdown "20"' in SEEN)
+try:
+    nut.command("127.0.0.1", "load.off; rm", "u", "p", port=PORT)
+    check("nut: refuses odd command names", False)
+except nut.NutError:
+    check("nut: refuses odd command names", True)
+try:
+    nut.read_vars("127.0.0.1", port=1, timeout=1)
+    check("nut: unreachable raises NutError", False)
+except nut.NutError:
+    check("nut: unreachable raises NutError", True)
+
+# ---- the watcher, with a fake clock and a fake UPS ----
+
+
+class Clock:
+    def __init__(self):
+        self.t = 1000.0
+
+    def now(self):
+        return self.t
+
+    def sleep(self, s):
+        self.t += s
+
+
+class FakeNut:
+    NutError = nut.NutError
+    flags = staticmethod(nut.flags)
+
+    def __init__(self, status_at):
+        self.status_at, self.cmds, self.sets = status_at, [], []
+
+    def read_vars(self, host, ups="ups"):
+        return {"ups.status": self.status_at(clock.t)}
+
+    def command(self, host, cmd, **kw):
+        self.cmds.append((cmd, clock.t))
+        return "OK"
+
+    def set_var(self, host, var, val, **kw):
+        self.sets.append((var, val))
+        return "OK"
+
+
+upswatch.RUN_DIR = TMP / "run"
+upswatch.STATE = upswatch.RUN_DIR / "upswatch.json"
+plan = {"host": "h", "user": "u", "password": "p", "until": 1000 + 24 * 3600, "trigger_s": 30, "delay_off": 20,
+        "delay_on": 30}
+
+clock = Clock()
+fake = FakeNut(lambda t: "OL" if t < 2000 else "OB DISCHRG")      # breaker cut at t=2000
+r = upswatch.run(plan, clock.now, clock.sleep, fake)
+check("watch: sets the UPS delays when armed", fake.sets == [("ups.delay.shutdown", "20"), ("ups.delay.start", "30")], fake.sets)
+check("watch: fires shutdown.return after 30 s on battery", r == "fired" and fake.cmds and fake.cmds[0][0] == "shutdown.return"
+      and 2030 <= fake.cmds[0][1] <= 2036, fake.cmds)
+check("watch: state says fired", json.loads(upswatch.STATE.read_text())["state"] == "fired")
+
+clock = Clock()
+fake = FakeNut(lambda t: "OB" if 2000 <= t < 2015 else "OL")       # a 15 s blip, then never again
+plan2 = dict(plan, until=1000 + 3600)
+r = upswatch.run(plan2, clock.now, clock.sleep, fake)
+check("watch: a short blip does not fire; expires at the end", r == "expired" and not fake.cmds, (r, fake.cmds))
+
+# ---- tvserver: alerts, view, arm, push topics ----
+spec = importlib.util.spec_from_file_location("tvserver", ROOT / "tvserver.py")
+tv = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(tv)
+# never touch the live .run: tvserver's RUN_DIR is next to the code
+tv.RUN_DIR = TMP / "run"
+tv.PUSH_FILE = tv.RUN_DIR / "push.json"
+tv.UPS_WATCH_FILE = tv.RUN_DIR / "upswatch.json"
+check("CHANGE_ME placeholders count as no login", tv.ups_creds() is False)
+tv.UPS_HOST = ""
+check("no TV_UPS_HOST: nothing on the board", tv.ups_view() is None)
+check("arm without a host says why", "TV_UPS_HOST" in (tv.ups_arm() or ""))
+tv.UPS_HOST = "starlink-ups.lan"
+check("arm with placeholders says why", "TV_UPS_USER" in (tv.ups_arm() or ""))
+
+
+def reset():
+    tv._ups.update(vars=None, at=0.0, error=None, ob_since=None, alerted=False, low_alerted=False)
+
+
+reset()
+OL = {"ups.status": "OL", "battery.charge": "100", "battery.runtime": "5150"}
+OB = {"ups.status": "OB DISCHRG", "battery.charge": "97", "battery.runtime": "4800"}
+check("on battery 30 s: no push yet", tv.ups_step(OB, 100) == [] and tv.ups_step(OB, 130) == [])
+p = tv.ups_step(OB, 161)
+check("on battery 60 s: 'Park power lost' once", len(p) == 1 and p[0][0] == "Park power lost" and "80 min" in p[0][1], p)
+check("not again while still on battery", tv.ups_step(OB, 200) == [])
+p = tv.ups_step(dict(OB, **{"battery.runtime": "500"}), 3000)
+check("runtime under 10 min: 'Starlink UPS low' once", [x[0] for x in p] == ["Starlink UPS low"], p)
+p = tv.ups_step(OL, 3100)
+check("back on line: 'Power back' with minutes", len(p) == 1 and p[0][0] == "Power back" and "50 min" in p[0][1], p)
+reset()
+tv.ups_step(OB, 100)
+check("a 20 s blip sends nothing", tv.ups_step(OL, 120) == [])
+reset()
+tv.ups_step(OB, 100, armed=True)
+check("armed for a move: no outage pushes", tv.ups_step(OB, 400, armed=True) == [] and tv.ups_step(OL, 500, armed=True) == [])
+
+reset()
+tv._ups.update(vars=OB, at=1000.0, ob_since=900.0)
+v = tv.ups_view(1005)
+check("board view: on battery, charge, minutes", v["on_battery"] and v["charge"] == 97 and v["runtime_min"] == 80
+      and not v["stale"], v)
+check("board view: old reading = stale, not 'on battery'", tv.ups_view(1200)["stale"] and not tv.ups_view(1200)["on_battery"])
+
+# arming writes a 0600 plan and starts the job (job start faked)
+tv.UPS_USER, tv.UPS_PASSWORD = "u", "p"
+started = []
+tv.oneshot_job = lambda label, args, logf: started.append((label, args)) or "launchd"
+check("arm with a login: armed", tv.ups_arm(now=1000) is None and started and started[0][0] == "com.lowone.upswatch")
+pf = Path(started[0][1][-1])
+check("the plan file is 0600 and holds the 24 h limit", oct(pf.stat().st_mode & 0o777) == "0o600"
+      and json.loads(pf.read_text())["until"] == 1000 + 24 * 3600)
+
+# push topics: GoatOverlord may register; others may not; pushes go out under the device's own topic
+(TMP / "tokens.json").write_text(json.dumps({"goat": {"token": "g", "actions": ["location", "display"]}}))
+from fastapi.testclient import TestClient  # noqa: E402
+tv.push_configured = lambda: True
+with TestClient(tv.app) as c:
+    h = {"Authorization": "Bearer g"}
+    r1 = c.post("/push/register", headers=h, json={"token": "a" * 64, "env": "sandbox", "topic": "com.lowone.GoatOverlord"})
+    r2 = c.post("/push/register", headers=h, json={"token": "b" * 64, "env": "sandbox", "topic": "com.example.Other"})
+    r3 = c.post("/push/register", headers=h, json={"token": "c" * 64, "env": "sandbox"})
+check("GoatOverlord can register for pushes", r1.status_code == 200, r1.text)
+check("an unknown app cannot", r2.status_code == 400)
+devs = tv.push_read()["devices"]
+check("topics stored (BatBelt default when none sent)", devs["a" * 64]["topic"] == "com.lowone.GoatOverlord"
+      and devs["c" * 64]["topic"] == "com.lowone.BatBelt", devs)
+sent = []
+pm = tv.push_mod()
+pm.send = lambda dev, data, jwt, topic, env, **k: sent.append((dev[:1], topic)) or (200, "")
+tv._push_jwt = lambda fresh=False: "jwt"
+tv.push_all_blocking("t", "b")
+check("each push uses its device's app", ("a", "com.lowone.GoatOverlord") in sent and ("c", "com.lowone.BatBelt") in sent, sent)
+
+check("prepmove --resume cancels the move power-down", "com.lowone.upswatch" in (ROOT / "prepmove.py").read_text())
+check("prep arms it (real runs only)", "if not dry_run and UPS_HOST:" in (ROOT / "tvserver.py").read_text())
+j = (ROOT / "display" / "widgets" / "tv.js").read_text()
+check("BatBoard: Starlink badge when on battery", "ups-badge" in j and "data.ups" in j)
+
+print("\n%d failed" % len(fails) if fails else "\nall passed")
+sys.exit(1 if fails else 0)

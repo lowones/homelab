@@ -213,6 +213,21 @@ report, `latest` prints the newest folder, `--duration 60` shortens the test, Ct
 - Checks: `python3 tests/test_stops_batch.py` and `python3 tests/test_prepmove.py` (no network; stand-in osascript,
   launchctl and apps). They are not part of `smoke.sh`.
 
+## Starlink UPS (`nut.py`, `upswatch.py`)
+The CyberPower GX1500U behind Starlink talks USB to an ESP32-S3 running
+[esp32-nut](https://github.com/maverick1982/esp32-nut), which serves NUT on `starlink-ups.lan:3493` (UPS `ups`; the
+Starlink router resolves DHCP names as `<name>.lan`). tv.env: `TV_UPS_HOST`, and `TV_UPS_USER` / `TV_UPS_PASSWORD` =
+the bridge's NUT Server login (needed only for commands; reads need none).
+- tvserver reads it every 10 s: BatBoard's bottom row shows `Starlink UPS 100%`, an amber badge on battery, red when low.
+- Pushes to every registered phone: "Park power lost" after `TV_UPS_PUSH_AFTER` (60) s on battery, "Starlink UPS low"
+  at `TV_UPS_LOW_RUNTIME` (600) s left, "Power back" when it returns (only after a "lost").
+- Move power-down: a real Prep for move arms `upswatch.py` (one-shot launchd job `com.lowone.upswatch`, outlives
+  tvserver). It sets the UPS delays (off `TV_UPS_DELAY_OFF` 20 s, on `TV_UPS_DELAY_ON` 30 s); once the UPS has been on
+  battery `TV_UPS_MOVE_TRIGGER` (30) s (the pedestal breaker is cut) it sends `shutdown.return`: Starlink goes dark and
+  the UPS turns it back on when shore power returns. Expires after `TV_UPS_ARM_HOURS` (24); `prepmove.py --resume`
+  cancels it. Check/Debug has Arm / Cancel UPS power-down, for a test (arm, unplug the UPS from the wall, plug back in).
+  State: `.run/upswatch.json`, log `.run/upswatch.log`.
+
 ## TV address drift (`fixip.py`)
 The TV's IP is a Starlink DHCP lease and has moved twice (2026-10-28, 2026-11-03). Wake-on-LAN goes by MAC, so Power on
 (and BatBoard) still work, but status, volume and Power off connect by IP and time out. Symptom: the TV wakes and the

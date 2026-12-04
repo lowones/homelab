@@ -188,3 +188,7 @@ html.board .map-canvas.leaflet-container { cursor: grab; touch-action: none; }
 .map-tvview { position: absolute; top: .8rem; right: .8rem; z-index: 1000; font: 600 15px/1 system-ui, sans-serif;
   padding: 8px 12px; border: 1px solid rgba(255, 255, 255, .6); border-radius: 8px;
   background: rgba(0, 0, 0, .6); color: #fff; }
+
+/* Starlink UPS on battery (widgets/tv.js) */
+.widget-tv .ups-badge { padding: .2rem .9rem; border-radius: .4rem; background: #ffb02e; color: #111; font-weight: 600; }
+.widget-tv .ups-badge.low { background: #e5322d; color: #fff; }

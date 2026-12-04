@@ -128,7 +128,7 @@ with TestClient(tv.app) as c:
     r = c.post("/push/register", headers=B, json={"token": GOOD.upper(), "env": "sandbox"})
     devs = json.loads(tv.PUSH_FILE.read_text())["devices"]
     check("BatBelt registers (token stored lower case, with env and name)", r.status_code == 200
-          and devs == {GOOD: {"env": "sandbox", "name": "batbelt", "at": devs[GOOD]["at"]}}, (r.text, devs))
+          and devs == {GOOD: {"env": "sandbox", "name": "batbelt", "at": devs[GOOD]["at"], "topic": "com.lowone.BatBelt"}}, (r.text, devs))
     c.post("/push/register", headers=B, json={"token": "dead" + "0" * 60, "env": "sandbox"})
     pm.send = stub_send
     r = c.post("/push/test", headers=B)

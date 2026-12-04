@@ -132,6 +132,10 @@ def stop_agents():
 
 def resume_agents():
     done = []
+    # changed your mind: the Starlink UPS move power-down (upswatch.py, armed by the prep) is cancelled too
+    rc, _, _ = sh(["launchctl", "bootout", "gui/%d/com.lowone.upswatch" % uid()])
+    if rc == 0:
+        log("com.lowone.upswatch: stopped (Starlink stays on)")
     for label in reversed(AGENTS):        # tvserver first
         plist = Path.home() / "Library" / "LaunchAgents" / (label + ".plist")
         if not plist.exists():
