@@ -17,6 +17,7 @@ os.environ.update(TV_TOKEN="t", TV_ENV_FILE=str(TMP / "none.env"), TV_TOKENS_FIL
 spec = importlib.util.spec_from_file_location("tvserver", ROOT / "tvserver.py")
 tv = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tv)
+tv.RUN_DIR = TMP                                        # never the live .run (poi.json)
 
 fails = []
 

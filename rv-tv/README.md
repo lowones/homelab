@@ -73,7 +73,7 @@ browser window on the Mac pointed at `/display`. `POST /display/close` closes it
 
 - **Map pins for post offices, libraries, Costco and Regal cinemas:** blue envelope, purple book, green cart, bright orange
   with a black star (Regal: `amenity=cinema` with a Regal brand or name, within `TV_POI_REGAL_MILES`, default 50). The server asks OpenStreetMap
-  (Overpass) once for everything near the Mac (cached 24 h, last good answer kept when the link drops); the map shows only the
+  (Overpass) once for everything near the Mac (cached 24 h, last good answer kept when the link drops and saved in `.run/poi.json` for 30 days, so a restart during an Overpass outage still shows the pins); the map shows only the
   nearest `TV_POI_COUNT` (default 5) of each kind that are inside the picture, no labels. `TV_POI=off` hides them,
   `TV_OVERPASS_URL` takes one URL or a comma-separated list (default: overpass.openstreetmap.fr, then
   overpass-api.de); a server that fails or times out is skipped for the next one. Highways use the same
