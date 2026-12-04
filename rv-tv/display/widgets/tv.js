@@ -33,5 +33,16 @@ export default {
     }
     // the light relays (RV_LIGHTS): a lit dot when on, no dot when the relay did not answer
     for (const l of tv.lights || []) item(el, l.label + (l.on == null ? ' ?' : ''), l.on == null ? undefined : l.on);
+    // the Starlink UPS (TV_UPS_HOST): a lit dot on park power; amber "on battery", red when low
+    const u = data.ups;
+    if (u) {
+      if (u.stale) item(el, 'Starlink UPS ?');
+      else if (u.on_battery) {
+        const b = document.createElement('span');
+        b.className = 'ups-badge' + (u.low ? ' low' : '');
+        b.textContent = 'Starlink on battery ' + u.charge + '% · ' + u.runtime_min + ' min';
+        el.appendChild(b);
+      } else item(el, 'Starlink UPS ' + u.charge + '%', true);
+    }
   },
 };

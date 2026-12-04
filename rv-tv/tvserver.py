@@ -337,8 +337,12 @@ def need(action):
 @asynccontextmanager
 async def lifespan(_app):
     _away["task"] = asyncio.get_running_loop().create_task(away_loop())
+    if UPS_HOST:
+        _ups["task"] = asyncio.get_running_loop().create_task(ups_loop())
     yield
     _away["task"].cancel()
+    if _ups.get("task"):
+        _ups["task"].cancel()
     kiosk_stop()          # closing the service also closes the dashboard it opened
 
 
@@ -2842,6 +2846,7 @@ async def board_payload(who):
     out["roads"] = await _soft(get_roads(), "roads")
     out["camps"] = await _soft(get_camps(), "camps")
     out["stops"] = await _soft(get_stops(), "stops")
+    out["ups"] = ups_view()
     # why a layer is empty or stale, so a failure shows here and not only in the log
     errs = dict(_layer_errors)
     errs["camps"] = (out["camps"] or {}).get("error")
@@ -3606,8 +3611,13 @@ def prep_spawn(plan):
     with os.fdopen(fd, "w") as f:
         json.dump(plan, f)
     args = [sys.executable, str(BASE / "prepmove.py"), "--plan", str(plan_file)]
-    logf = str(RUN_DIR / "prepmove.log")
-    plist = RUN_DIR / (PREP_JOB + ".plist")
+    return oneshot_job(PREP_JOB, args, str(RUN_DIR / "prepmove.log"))
+
+
+def oneshot_job(label, args, logf):
+    """Blocking. Runs `args` as a one-shot launchd job `label` (it outlives tvserver); where launchd refuses (not a
+    login session), as a detached process. Returns "launchd" or "detached"."""
+    plist = RUN_DIR / (label + ".plist")
     plist.write_text("""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -3618,14 +3628,14 @@ def prep_spawn(plan):
 <key>StandardOutPath</key><string>%s</string>
 <key>StandardErrorPath</key><string>%s</string>
 </dict></plist>
-""" % (PREP_JOB, "".join("<string>%s</string>" % a.replace("&", "&amp;").replace("<", "&lt;") for a in args),
+""" % (label, "".join("<string>%s</string>" % a.replace("&", "&amp;").replace("<", "&lt;") for a in args),
        BASE, logf, logf))
     dom = "gui/%d" % os.getuid()
-    subprocess.run(["launchctl", "bootout", "%s/%s" % (dom, PREP_JOB)], capture_output=True, timeout=15)
+    subprocess.run(["launchctl", "bootout", "%s/%s" % (dom, label)], capture_output=True, timeout=15)
     r = subprocess.run(["launchctl", "bootstrap", dom, str(plist)], capture_output=True, text=True, timeout=15)
     if r.returncode == 0:
         return "launchd"
-    log.warning("prepmove: launchctl bootstrap failed (%s); starting it detached instead", (r.stderr or "").strip()[:100])
+    log.warning("%s: launchctl bootstrap failed (%s); starting it detached instead", label, (r.stderr or "").strip()[:100])
     with open(logf, "ab") as lf:
         subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=lf, stderr=lf, cwd=str(BASE), start_new_session=True)
     return "detached"
@@ -3658,6 +3668,10 @@ async def prep_flow(dry_run):
             await loop.run_in_executor(None, kiosk_stop)
             if friend and friend.get("sent"):
                 await asyncio.sleep(10)                  # let iMessage hand the text over before apps start closing
+        if not dry_run and UPS_HOST:
+            note = await loop.run_in_executor(None, ups_arm)
+            if note:
+                warnings.append(note)
         plan = {"dry_run": dry_run, "self_to": TEXT_SELF, "destination_text": body, "warnings": warnings,
                 "imessage_script": IMESSAGE_SCRIPT, "keep_extra": PREP_KEEP}
         how = await loop.run_in_executor(None, prep_spawn, plan)
@@ -4240,6 +4254,9 @@ APNS_KEY_FILE = os.path.expanduser(os.environ.get("APNS_KEY_FILE", "").strip()
                                    or ("~/.config/rv-tv/AuthKey_%s.p8" % APNS_KEY_ID if APNS_KEY_ID else ""))
 APNS_TEAM_ID = os.environ.get("APNS_TEAM_ID", "4N5BQ5N43B").strip()
 APNS_TOPIC = os.environ.get("APNS_TOPIC", "com.lowone.BatBelt").strip()
+# apps that may register for pushes (each push goes out under the app's own bundle id; one team key signs them all)
+APNS_TOPICS = {APNS_TOPIC, "com.lowone.GoatOverlord"} | {
+    x.strip() for x in os.environ.get("TV_APNS_TOPICS", "").split(",") if x.strip()}
 PUSH_FILE = RUN_DIR / "push.json"
 JWT_MAX_AGE = 45 * 60           # Apple: renew within the hour, but not more than every 20 minutes
 _jwt = {"jwt": None, "at": 0.0}
@@ -4296,9 +4313,10 @@ def push_all_blocking(title, body):
     sent, failed = 0, []
     for dev, info in list(devs.items()):
         try:
-            code, reason = pm.send(dev, data, _push_jwt(), APNS_TOPIC, info.get("env", "sandbox"))
+            topic = info.get("topic") or APNS_TOPIC
+            code, reason = pm.send(dev, data, _push_jwt(), topic, info.get("env", "sandbox"))
             if code == 403 and reason in ("ExpiredProviderToken", "InvalidProviderToken"):
-                code, reason = pm.send(dev, data, _push_jwt(fresh=True), APNS_TOPIC, info.get("env", "sandbox"))
+                code, reason = pm.send(dev, data, _push_jwt(fresh=True), topic, info.get("env", "sandbox"))
         except pm.PushError as e:
             failed.append(str(e))
             continue
@@ -4326,18 +4344,21 @@ async def push_all(title, body):
 
 @app.post("/push/register")
 async def push_register(request: Request, who: Who = Depends(need("location"))):
-    """BatBelt: {"token": "<hex device token>", "env": "sandbox" | "production"}."""
+    """BatBelt / GoatOverlord: {"token": "<hex device token>", "env": "sandbox" | "production"[, "topic": bundle id]}."""
     try:
         b = await request.json()
     except ValueError:
         raise HTTPException(400, "send JSON {token, env}")
     tok, env = str((b or {}).get("token") or "").lower(), str((b or {}).get("env") or "sandbox")
+    topic = str((b or {}).get("topic") or APNS_TOPIC)
     if not push_mod().DEVICE_RE.match(tok) or env not in push_mod().HOSTS:
         raise HTTPException(400, "token must be the hex device token and env sandbox or production")
+    if topic not in APNS_TOPICS:
+        raise HTTPException(400, "unknown app for pushes: %s" % topic[:60])
     d = push_read()
     devs = d.setdefault("devices", {})
     new = tok not in devs
-    devs[tok] = {"env": env, "name": who.name, "at": time.time()}
+    devs[tok] = {"env": env, "name": who.name, "at": time.time(), "topic": topic}
     push_write(d)
     if new:
         log.info("push: %s registered a %s device", who.name, env)
@@ -4347,7 +4368,8 @@ async def push_register(request: Request, who: Who = Depends(need("location"))):
 @app.get("/push")
 async def push_status(who: Who = Depends(need("status"))):
     d = push_read()
-    return {"configured": push_configured(), "devices": [{"name": v.get("name"), "env": v.get("env"), "at": v.get("at")}
+    return {"configured": push_configured(), "devices": [{"name": v.get("name"), "env": v.get("env"), "at": v.get("at"),
+                                                          "app": v.get("topic") or APNS_TOPIC}
                                                          for v in (d.get("devices") or {}).values()],
             "last": d.get("last")}
 
@@ -4356,6 +4378,201 @@ async def push_status(who: Who = Depends(need("status"))):
 async def push_test(who: Who = Depends(need("display"))):
     res = await push_all("RV TV test", "Push notifications work. Sent by %s at %s." % (who.name, time.strftime("%H:%M")))
     return res
+
+
+# ---- Starlink UPS: the CyberPower behind Starlink, read through an ESP32 NUT bridge (nut.py) ----------------------
+# ups_loop reads it every UPS_POLL s for BatBoard and pushes "Park power lost" (on battery UPS_PUSH_AFTER s), "Starlink
+# UPS low" and "Power back". Prep for move arms upswatch.py (a one-shot launchd job that outlives this service): once the
+# pedestal breaker is cut it sends shutdown.return, so Starlink goes dark for the drive and comes back on shore power.
+UPS_HOST = os.environ.get("TV_UPS_HOST", "").strip()
+UPS_NAME = os.environ.get("TV_UPS_NAME", "ups").strip() or "ups"
+UPS_PORT = int(os.environ.get("TV_UPS_PORT", "3493") or 3493)
+UPS_USER = os.environ.get("TV_UPS_USER", "").strip()
+UPS_PASSWORD = os.environ.get("TV_UPS_PASSWORD", "").strip()
+UPS_POLL = 10.0
+UPS_PUSH_AFTER = float(os.environ.get("TV_UPS_PUSH_AFTER", "60") or 60)       # s on battery before "Park power lost"
+UPS_LOW_RUNTIME = float(os.environ.get("TV_UPS_LOW_RUNTIME", "600") or 600)   # s of runtime left = "Starlink UPS low"
+UPS_MOVE_TRIGGER = float(os.environ.get("TV_UPS_MOVE_TRIGGER", "30") or 30)   # s on battery before the move power-down
+UPS_DELAY_OFF = int(os.environ.get("TV_UPS_DELAY_OFF", "20") or 20)           # UPS: outlets off this long after the command
+UPS_DELAY_ON = int(os.environ.get("TV_UPS_DELAY_ON", "30") or 30)             # UPS: back on this long after power returns
+UPS_ARM_HOURS = float(os.environ.get("TV_UPS_ARM_HOURS", "24") or 24)
+UPS_JOB = "com.lowone.upswatch"
+UPS_WATCH_FILE = RUN_DIR / "upswatch.json"
+_ups = {"vars": None, "at": 0.0, "error": None, "ob_since": None, "alerted": False, "low_alerted": False, "task": None}
+
+
+def nut_mod():
+    if str(BASE) not in sys.path:
+        sys.path.insert(0, str(BASE))
+    import nut
+    return nut
+
+
+def ups_creds():
+    """The NUT login is set (tv.env still holding the CHANGE_ME placeholders counts as not set)."""
+    return bool(UPS_USER and UPS_PASSWORD and "CHANGE_ME" not in (UPS_USER, UPS_PASSWORD))
+
+
+def ups_watch(now=None):
+    """The move power-down watcher's state: {"state": armed | fired | expired | error | cancelled, "until", ...};
+    "armed" only while its process still runs and its time has not run out."""
+    now = time.time() if now is None else now
+    try:
+        d = json.loads(UPS_WATCH_FILE.read_text())
+    except (OSError, ValueError):
+        return {"state": None}
+    if d.get("state") == "armed":
+        alive = True
+        try:
+            os.kill(int(d.get("pid") or 0), 0)
+        except (OSError, ValueError):
+            alive = False
+        if not alive or now > float(d.get("until") or 0):
+            d["state"] = "stopped"
+    return d
+
+
+def ups_view(now=None):
+    """For BatBoard: None when no UPS is set up."""
+    if not UPS_HOST:
+        return None
+    now = time.time() if now is None else now
+    v, w = _ups["vars"] or {}, ups_watch(now)
+    st = nut_mod().flags(v.get("ups.status"))
+    def num(k):
+        x = _num(v.get(k))
+        return None if x is None else int(round(x))
+    rt = num("battery.runtime")
+    stale = not _ups["at"] or now - _ups["at"] > 3 * UPS_POLL + 5
+    return {"status": " ".join(sorted(st)) or None, "on_battery": "OB" in st and not stale,
+            "low": ("LB" in st or (rt is not None and "OB" in st and rt <= UPS_LOW_RUNTIME)) and not stale,
+            "charge": num("battery.charge"), "runtime_min": None if rt is None else rt // 60, "load": num("ups.load"),
+            "stale": stale, "error": _ups["error"] if stale else None,
+            "on_battery_for": int(now - _ups["ob_since"]) if _ups["ob_since"] and not stale else None,
+            "move_armed": w.get("state") == "armed", "move_until": w.get("until") if w.get("state") == "armed" else None}
+
+
+def ups_step(vars_, now, armed=False):
+    """Advances the alert state with a fresh reading; returns the pushes to send [(title, body)].
+    While the move power-down is armed the breaker is cut on purpose, so no outage pushes."""
+    fl = nut_mod().flags((vars_ or {}).get("ups.status"))
+    out = []
+    charge, rt = _num((vars_ or {}).get("battery.charge")), _num((vars_ or {}).get("battery.runtime"))
+    left = ("about %d min left" % (rt // 60)) if rt is not None else "runtime unknown"
+    if "OB" in fl:
+        _ups["ob_since"] = _ups["ob_since"] or now
+        if armed:
+            return out
+        if not _ups["alerted"] and now - _ups["ob_since"] >= UPS_PUSH_AFTER:
+            _ups["alerted"] = True
+            out.append(("Park power lost", "Starlink is on battery: %s%%, %s." % (
+                "?" if charge is None else int(charge), left)))
+        if not _ups["low_alerted"] and ("LB" in fl or (rt is not None and rt <= UPS_LOW_RUNTIME)):
+            _ups["low_alerted"] = True
+            out.append(("Starlink UPS low", "On battery with %s. Starlink goes dark when it runs out." % left))
+    elif "OL" in fl:
+        if _ups["alerted"] and not armed:
+            mins = max(1, int((now - _ups["ob_since"]) // 60))
+            out.append(("Power back", "Park power is back after %d min. Starlink UPS charging (%s%%)." % (
+                mins, "?" if charge is None else int(charge))))
+        _ups.update(ob_since=None, alerted=False, low_alerted=False)
+    return out
+
+
+async def ups_poll_once():
+    loop = asyncio.get_running_loop()
+    try:
+        v = await loop.run_in_executor(None, lambda: nut_mod().read_vars(UPS_HOST, UPS_NAME, UPS_PORT))
+    except Exception as e:
+        if not _ups["error"]:
+            log.warning("ups: %s", e)
+        _ups["error"] = str(e)[:120]
+        return
+    if _ups["error"]:
+        log.info("ups: answering again")
+    now = time.time()
+    _ups.update(vars=v, at=now, error=None)
+    for title, body in ups_step(v, now, armed=ups_watch(now).get("state") == "armed"):
+        log.info("ups: %s: %s", title, body)
+        await push_all(title, body)
+
+
+async def ups_loop():
+    while True:
+        try:
+            await ups_poll_once()
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            log.warning("ups: %s", e)
+        await asyncio.sleep(UPS_POLL)
+
+
+def ups_arm(now=None):
+    """Blocking. Starts upswatch.py as a one-shot launchd job. Returns None when armed, else why not (for the prep
+    report)."""
+    if not UPS_HOST:
+        return "No TV_UPS_HOST: Starlink will not be switched off for the move."
+    if not ups_creds():
+        return "Starlink UPS: set TV_UPS_USER and TV_UPS_PASSWORD in tv.env (the bridge's NUT login) to switch it off for the move."
+    now = time.time() if now is None else now
+    plan = {"host": UPS_HOST, "ups": UPS_NAME, "user": UPS_USER, "password": UPS_PASSWORD, "port": UPS_PORT,
+            "until": now + UPS_ARM_HOURS * 3600, "trigger_s": UPS_MOVE_TRIGGER, "delay_off": UPS_DELAY_OFF,
+            "delay_on": UPS_DELAY_ON, "job": UPS_JOB,
+            "push": {"key_file": APNS_KEY_FILE, "key_id": APNS_KEY_ID, "team_id": APNS_TEAM_ID, "topic": APNS_TOPIC}
+            if push_configured() else {}}
+    RUN_DIR.mkdir(parents=True, exist_ok=True)
+    plan_file = RUN_DIR / "upswatch-plan.json"          # holds the NUT password: 0600, and upswatch.py deletes it
+    fd = os.open(str(plan_file), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(plan, f)
+    try:
+        how = oneshot_job(UPS_JOB, [sys.executable, str(BASE / "upswatch.py"), "--plan", str(plan_file)],
+                          str(RUN_DIR / "upswatch.log"))
+    except Exception as e:
+        return "Starlink UPS power-down not armed: %s" % str(e)[:100]
+    log.info("ups: move power-down armed (%s) for %g h", how, UPS_ARM_HOURS)
+    return None
+
+
+def ups_disarm():
+    """Blocking. Stops the watcher and marks it cancelled."""
+    subprocess.run(["launchctl", "bootout", "gui/%d/%s" % (os.getuid(), UPS_JOB)], capture_output=True, timeout=15)
+    d = ups_watch()
+    pid = d.get("pid")
+    if d.get("state") in ("armed",) and pid:
+        try:
+            os.kill(int(pid), signal.SIGTERM)          # the detached case (no launchd job)
+        except (OSError, ValueError):
+            pass
+    if d.get("state"):
+        d.update(state="cancelled", cancelled_at=time.time())
+        UPS_WATCH_FILE.write_text(json.dumps(d, indent=1))
+
+
+@app.get("/ups")
+async def ups_get(who: Who = Depends(need("status"))):
+    return {"configured": bool(UPS_HOST), "login_set": ups_creds(), "host": UPS_HOST, "view": ups_view(),
+            "watch": {k: v for k, v in ups_watch().items() if k in ("state", "until", "armed_at", "fired_at", "note")},
+            "now": time.time()}
+
+
+@app.post("/ups/arm")
+async def ups_arm_route(who: Who = Depends(need("display"))):
+    """Arms the move power-down without the rest of the prep (to test it: arm, unplug the UPS from the wall, watch
+    Starlink go dark, plug it back in)."""
+    why = await asyncio.get_running_loop().run_in_executor(None, ups_arm)
+    if why:
+        raise HTTPException(409, why)
+    log.info("%s: armed the Starlink UPS power-down", who.name)
+    return await ups_get(who)
+
+
+@app.post("/ups/disarm")
+async def ups_disarm_route(who: Who = Depends(need("display"))):
+    await asyncio.get_running_loop().run_in_executor(None, ups_disarm)
+    log.info("%s: cancelled the Starlink UPS power-down", who.name)
+    return await ups_get(who)
 
 
 @app.get("/tools/cams")
@@ -4619,6 +4836,7 @@ form button{padding:12px 14px}
  <div class="sub" id="tl-stops"></div>
  <div class="sub" id="tl-cmp"></div>
  <div class="sub" id="tl-prep"></div>
+ <div class="sub" id="tl-ups"></div>
 </div>
 </div>
 <div class="grid">
@@ -4633,6 +4851,8 @@ form button{padding:12px 14px}
  <button id="cc-go" data-act="status" onclick="camsCheck()">Check cameras</button>
  <button id="pt-go" data-act="display" onclick="pushTest()">Send test push</button>
  <button data-act="display" onclick="pmRun(true)">Test the prep</button>
+ <button id="ua-go" data-act="display" onclick="upsArmTap()">Arm UPS power-down</button>
+ <button data-act="display" onclick="upsDisarm()">Cancel UPS power-down</button>
  <button onclick="view('tools')">Back</button>
 </div>
 <div id="tl-slot"></div>
@@ -4839,7 +5059,43 @@ async function toolsInfo(){
       }
       b.textContent=u.join(' ');
     }
+    upsInfo();
   }catch(e){}
+}
+function upsLine(j){
+  if(!j.configured)return '';
+  var v=j.view||{},w=j.watch||{},t;
+  if(v.stale)t='Starlink UPS: not answering'+(v.error?' ('+v.error+')':'')+'.';
+  else t='Starlink UPS: '+(v.on_battery?'ON BATTERY':'on park power')+', '+v.charge+'%, about '+v.runtime_min+' min, load '+v.load+'%.';
+  if(w.state==='armed')t+=' Move power-down armed until '+new Date(w.until*1000).toLocaleTimeString([],{weekday:'short',hour:'numeric',minute:'2-digit'})+'.';
+  else if(w.state==='fired')t+=' Last move power-down: fired '+ago(w.fired_at,j.now)+'.';
+  if(!j.login_set)t+=' No NUT login in tv.env, so it cannot switch Starlink off for a move.';
+  return t;
+}
+async function upsInfo(){
+  var o=document.getElementById('tl-ups');o.textContent='';
+  try{var r=await api('GET','/ups');if(r.ok)o.textContent=upsLine(r.j)}catch(e){}
+}
+var UA={armed:false,timer:null};
+function upsArmTap(){
+  var b=document.getElementById('ua-go');
+  if(!UA.armed){
+    UA.armed=true;b.classList.add('on');b.textContent='Tap again to arm';
+    UA.timer=setTimeout(function(){UA.armed=false;b.classList.remove('on');b.textContent='Arm UPS power-down'},6000);
+    show('Arms the move power-down: after 30 s on battery the UPS switches Starlink off, and back on when power returns.');
+    return;
+  }
+  clearTimeout(UA.timer);UA.armed=false;b.classList.remove('on');b.textContent='Arm UPS power-down';
+  upsCall('/ups/arm','Armed for 24 h. To test: unplug the UPS from the wall, wait for Starlink to go dark, plug it back in.');
+}
+function upsDisarm(){upsCall('/ups/disarm','UPS power-down cancelled.')}
+async function upsCall(path,ok){
+  try{
+    var r=await api('POST',path);
+    if(r.status==403){show('Not allowed for your link.');return}
+    if(!r.ok){show(r.j.detail||('Failed: '+r.status));return}
+    show(ok+' '+upsLine(r.j));
+  }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
 }
 async function fixIp(){
   var b=document.getElementById('fx-go'),o=document.getElementById('tl-fix');
