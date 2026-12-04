@@ -102,5 +102,35 @@ check("Regal: parsed as kind 'regal'", parsed == [{"t": "regal", "lat": 37.7, "l
 check("Regal: drawn within 50 mi", r["max_miles_by_kind"].get("regal") == 50.0, r)
 check("Regal: the map has a pin for it (bright orange)", "regal:" in m and "#ff7a00" in m)
 
+# the phone: the board centres on BatBelt's last position when it is over 5 mi from the RV and under 24 h old
+NOW = 1_800_000_000
+RV = {"lat": 37.65, "lon": -122.49}
+def phone_at(lat, lon, age):
+    tv.away_write({"phone": {"lat": lat, "lon": lon, "at": NOW - age}})
+tv.AWAY_FILE = TMP / "away.json"
+phone_at(37.75, -122.49, 600)                       # ~6.9 mi north, 10 min old
+ph = tv.board_phone(RV, NOW)
+check("phone 7 mi away, fresh: sent", ph and ph["lat"] == 37.75 and 6.5 < ph["miles"] < 7.5, ph)
+phone_at(37.69, -122.49, 600)                       # ~2.8 mi
+check("phone within 5 mi: not sent", tv.board_phone(RV, NOW) is None)
+phone_at(37.75, -122.49, 25 * 3600)
+check("phone fix over 24 h old: not sent", tv.board_phone(RV, NOW) is None)
+tv.AWAY_FILE.unlink()
+check("no phone fix yet: not sent", tv.board_phone(RV, NOW) is None)
+check("no RV fix: not sent", tv.board_phone(None, NOW) is None)
+phone_at(37.75, -122.49, 0)
+tv.board_payload = lambda who: asyncio.sleep(0, {"nav": {"here": RV}})
+with TestClient(tv.app) as c:
+    _t0 = tv.time.time
+    tv.time.time = lambda: NOW
+    try:
+        r = c.get("/board/data", headers={"Authorization": "Bearer t"}).json()
+    finally:
+        tv.time.time = _t0
+check("/board/data carries the phone", (r.get("phone") or {}).get("lat") == 37.75, r)
+check("the kiosk route does not add it", "phone" not in __import__("inspect").getsource(tv.display_data))
+check("map: white star centred on the phone, board only", "PHONE_STAR" in m and "BOARD && data.phone" in m
+      and "const c = ph || h" in m)
+
 print("\n%d failed" % len(fails) if fails else "\nall passed")
 sys.exit(1 if fails else 0)
