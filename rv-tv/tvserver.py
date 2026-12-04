@@ -339,7 +339,10 @@ async def lifespan(_app):
     _away["task"] = asyncio.get_running_loop().create_task(away_loop())
     if UPS_HOST:
         _ups["task"] = asyncio.get_running_loop().create_task(ups_loop())
+        await ups_log_start()
     yield
+    if _ups_log["transport"]:
+        _ups_log["transport"].close()
     _away["task"].cancel()
     if _ups.get("task"):
         _ups["task"].cancel()
@@ -4402,11 +4405,100 @@ UPS_VOLT_BAD_S, UPS_VOLT_OK_S = 120, 300                                     # o
 UPS_TEST_AT = os.environ.get("TV_UPS_TEST_AT", "14:15").strip()              # monthly quick battery test, local time
 UPS_TEST_DAYS = float(os.environ.get("TV_UPS_TEST_DAYS", "30") or 30)
 UPS_TEST_WAIT = 120                                                          # s before reading the result
+UPS_LOG_PORT = int(os.environ.get("TV_UPS_LOG_PORT", "5514") or 0)              # UDP syslog from the bridge; 0 = off
+UPS_LOG_MAX = 1_000_000                                                       # bytes, then one .1 copy
+UPS_LOG_QUIET = 24 * 3600                                                     # no line this long = "not arriving" in Check/Debug
 UPS_JOB = "com.lowone.upswatch"
 UPS_WATCH_FILE = RUN_DIR / "upswatch.json"
 UPS_TEST_FILE = RUN_DIR / "ups_test.json"
 _ups = {"vars": None, "at": 0.0, "error": None, "ob_since": None, "alerted": False, "low_alerted": False, "task": None,
         "volt_bad_since": None, "volt_ok_since": None, "volt_alerted": None}
+
+
+_ups_log = {"transport": None, "ip": None, "ip_at": 0.0, "last_at": None, "dropped": 0, "error": None}
+_SYSLOG_PRI = re.compile(rb"^<\d{1,3}>")
+_CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+
+
+def ups_log_file():
+    return RUN_DIR / "ups-bridge.log"
+
+
+def ups_log_line(data, now):
+    """One syslog datagram -> one log line: '<PRI>' dropped, control characters removed, at most 1000 characters,
+    prefixed with neverland's time (the bridge's own clock may be unset)."""
+    text = _CTRL.sub(" ", _SYSLOG_PRI.sub(b"", data.strip()).decode("utf-8", "replace")).strip()[:1000]
+    return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)) + "  " + text
+
+
+def ups_log_write(line):
+    f = ups_log_file()
+    try:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        if f.exists() and f.stat().st_size > UPS_LOG_MAX:
+            os.replace(f, f.with_name(f.name + ".1"))
+        with open(f, "a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+    except OSError as e:
+        _ups_log["error"] = str(e)[:120]
+
+
+def ups_log_receive(data, addr, now=None):
+    """Keeps only datagrams from the bridge's address (resolved from TV_UPS_HOST every few minutes)."""
+    if not _ups_log["ip"] or addr[0] != _ups_log["ip"]:
+        _ups_log["dropped"] += 1
+        return False
+    now = time.time() if now is None else now
+    ups_log_write(ups_log_line(data, now))
+    _ups_log["last_at"] = now
+    return True
+
+
+class UpsLogProtocol(asyncio.DatagramProtocol):
+    def datagram_received(self, data, addr):
+        ups_log_receive(data, addr)
+
+
+async def ups_log_resolve(now):
+    """Refresh the bridge's IP for the log filter; keeps the old one when DNS fails."""
+    if now - _ups_log["ip_at"] < 300 and _ups_log["ip"]:
+        return
+    _ups_log["ip_at"] = now
+    import socket
+    try:
+        _ups_log["ip"] = await asyncio.get_running_loop().run_in_executor(None, socket.gethostbyname, UPS_HOST)
+    except OSError as e:
+        log.warning("ups log: cannot resolve %s: %s", UPS_HOST, e)
+
+
+async def ups_log_start():
+    """Listen for the bridge's syslog on every interface (it is on the Starlink LAN, not Tailscale);
+    only lines from the bridge's address are written."""
+    if not (UPS_HOST and UPS_LOG_PORT):
+        return
+    await ups_log_resolve(time.time())
+    try:
+        tr, _ = await asyncio.get_running_loop().create_datagram_endpoint(UpsLogProtocol, local_addr=("0.0.0.0", UPS_LOG_PORT))
+        _ups_log["transport"] = tr
+        log.info("ups log: listening on udp %d for %s", UPS_LOG_PORT, _ups_log["ip"] or UPS_HOST)
+    except OSError as e:
+        _ups_log["error"] = str(e)[:120]
+        log.warning("ups log: cannot listen on udp %d: %s", UPS_LOG_PORT, e)
+
+
+def ups_log_tail(n=40):
+    f = ups_log_file()
+    try:
+        with open(f, "rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            start = max(0, fh.tell() - 300 * n)
+            fh.seek(start)
+            lines = fh.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return []
+    if start and lines:
+        lines = lines[1:]                              # the first one is cut
+    return lines[-n:]
 
 
 def nut_mod():
@@ -4591,6 +4683,8 @@ def ups_test_check(vars_, now):
 
 async def ups_poll_once():
     loop = asyncio.get_running_loop()
+    if _ups_log["transport"]:
+        await ups_log_resolve(time.time())
     try:
         v = await loop.run_in_executor(None, lambda: nut_mod().read_vars(UPS_HOST, UPS_NAME, UPS_PORT))
     except Exception as e:
@@ -4675,6 +4769,21 @@ async def ups_get(who: Who = Depends(need("status"))):
             "watch": {k: v for k, v in ups_watch().items() if k in ("state", "until", "armed_at", "fired_at", "note")},
             "test": {k: v for k, v in ups_test_read().items() if k in ("last_run", "result", "result_at", "by")},
             "test_at": UPS_TEST_AT, "volt_range": [UPS_VOLT_LOW, UPS_VOLT_HIGH], "now": time.time()}
+
+
+@app.get("/ups/log")
+async def ups_log_get(n: int = Query(40, ge=1, le=500), who: Who = Depends(need("status"))):
+    """Check/Debug > UPS bridge log: the last lines the ESP32 sent by syslog."""
+    now = time.time()
+    last = _ups_log["last_at"]
+    if last is None:
+        try:
+            last = ups_log_file().stat().st_mtime
+        except OSError:
+            last = None
+    return {"listening": bool(_ups_log["transport"]), "port": UPS_LOG_PORT, "bridge_ip": _ups_log["ip"],
+            "last_at": last, "quiet": last is None or now - last > UPS_LOG_QUIET, "dropped": _ups_log["dropped"],
+            "error": _ups_log["error"], "lines": ups_log_tail(n), "now": now}
 
 
 @app.post("/ups/arm")
@@ -5004,6 +5113,7 @@ form button{padding:12px 14px}
  <button data-act="display" onclick="pmRun(true)">Test the prep</button>
  <button id="ua-go" data-act="display" onclick="upsArmTap()">Arm UPS power-down</button>
  <button data-act="display" onclick="upsDisarm()">Cancel UPS power-down</button>
+ <button id="ul-go" data-act="status" onclick="upsLog()">UPS bridge log</button>
  <button data-act="display" onclick="upsCall('/ups/test','Battery test started: about 10 s on battery. The result shows here in about 2 minutes.');setTimeout(toolsInfo,130000)">Test UPS battery</button>
  <button onclick="view('tools')">Back</button>
 </div>
@@ -5405,6 +5515,24 @@ async function lightsCheck(){
     if(!r.ok){show(r.j.detail||('Could not check: '+r.status));return}
     show(r.j.result=='ok'?'Lights are fine.':(r.j.result=='warn'?'Lights answer, but check the notes below.':'A light did not answer.'));
     o.textContent=(r.j.lines||[]).join('\\n');
+  }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
+  finally{b.disabled=false}
+}
+async function upsLog(){
+  var b=document.getElementById('ul-go'),o=document.getElementById('tl-cams');
+  b.disabled=true;o.textContent='';o.style.whiteSpace='pre-wrap';
+  show('Reading the UPS bridge log...');
+  try{
+    var r=await api('GET','/ups/log?n=40');
+    if(r.status==401){show('This link is not valid any more. Ask Devon for a new one.');return}
+    if(r.status==403){show('Not allowed for your link.');return}
+    if(!r.ok){show(r.j.detail||('Could not read: '+r.status));return}
+    var j=r.j,head;
+    if(!j.listening)head='Not listening for the bridge log'+(j.error?' ('+j.error+')':'')+'.';
+    else if(!j.last_at)head='Listening on UDP '+j.port+'; nothing from the bridge yet. Its syslog setting must point at the Starlink address of neverland.';
+    else head='Last line '+ago(j.last_at,j.now)+(j.quiet?': nothing for a day. Has the Starlink address of neverland changed?':'.');
+    show(head);
+    o.textContent=(j.lines||[]).slice().reverse().join('\\n');
   }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
   finally{b.disabled=false}
 }

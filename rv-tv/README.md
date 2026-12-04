@@ -221,6 +221,10 @@ the bridge's NUT Server login (needed only for commands; reads need none).
 - tvserver reads it every 10 s: BatBoard's bottom row shows `Starlink UPS 100%`, an amber badge on battery, red when low.
 - Pushes to every registered phone: "Park power lost" after `TV_UPS_PUSH_AFTER` (60) s on battery, "Starlink UPS low"
   at `TV_UPS_LOW_RUNTIME` (600) s left, "Power back" when it returns (only after a "lost").
+- Bridge log: tvserver listens on UDP `TV_UPS_LOG_PORT` (5514, 0 = off) on every interface (the bridge is on the
+  Starlink LAN, not Tailscale) and keeps only lines from the bridge's address in `.run/ups-bridge.log` (1 MB, one
+  `.1` copy). Check/Debug > UPS bridge log shows the last 40. Bridge web UI > System Logs > syslog: server =
+  neverland's Starlink IP (no `.lan` name for it, so it breaks if that address changes), port 5514, RFC 3164.
 - Move power-down: a real Prep for move arms `upswatch.py` (one-shot launchd job `com.lowone.upswatch`, outlives
   tvserver). It sets the UPS delays (off `TV_UPS_DELAY_OFF` 20 s, on `TV_UPS_DELAY_ON` 30 s); once the UPS has been on
   battery `TV_UPS_MOVE_TRIGGER` (30) s (the pedestal breaker is cut) it sends `shutdown.return`: Starlink goes dark and

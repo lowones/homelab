@@ -9,6 +9,7 @@ import socketserver
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -148,6 +149,7 @@ spec.loader.exec_module(tv)
 tv.RUN_DIR = TMP / "run"
 tv.PUSH_FILE = tv.RUN_DIR / "push.json"
 tv.UPS_WATCH_FILE = tv.RUN_DIR / "upswatch.json"
+tv.UPS_LOG_PORT = 0                                     # never bind the live server's syslog port
 check("CHANGE_ME placeholders count as no login", tv.ups_creds() is False)
 tv.UPS_HOST = ""
 check("no TV_UPS_HOST: nothing on the board", tv.ups_view() is None)
@@ -287,5 +289,29 @@ check("prep arms it (real runs only)", "if not dry_run and UPS_HOST:" in (ROOT /
 j = (ROOT / "display" / "widgets" / "tv.js").read_text()
 check("BatBoard: Starlink badge when on battery", "ups-badge" in j and "data.ups" in j)
 
+# ---- bridge syslog ------------------------------------------------------------------------
+tv._ups_log.update(ip="192.168.1.172", dropped=0, last_at=None)
+check("log: line from another host is dropped", tv.ups_log_receive(b"<134>hi", ("192.168.1.50", 514), 1000) is False
+      and tv._ups_log["dropped"] == 1 and not tv.ups_log_file().exists())
+ok = tv.ups_log_receive(b"<134>Dec  4 06:30:01 starlink-ups esp32-nut: [MAIN] Restart #1\x1b[0m\n", ("192.168.1.172", 4000), 1000)
+lines = tv.ups_log_file().read_text().splitlines()
+check("log: bridge line written without <PRI> or control chars", ok and len(lines) == 1 and "<134>" not in lines[0]
+      and "\x1b" not in lines[0] and lines[0].endswith("[MAIN] Restart #1 [0m"), lines)
+check("log: stamped with neverland's time", lines[0].startswith(time.strftime("%Y-%m-%d", time.localtime(1000))), lines)
+check("log: a long line is capped", len(tv.ups_log_line(b"x" * 5000, 1000)) < 1100)
+for i in range(60):
+    tv.ups_log_receive(b"line %d" % i, ("192.168.1.172", 4000), 1001 + i)
+t40 = tv.ups_log_tail(40)
+check("log: tail gives the last 40", len(t40) == 40 and t40[-1].endswith("line 59") and t40[0].endswith("line 20"), t40[:2])
+tv.UPS_LOG_MAX = 500
+tv.ups_log_receive(b"after rotate", ("192.168.1.172", 4000), 2000)
+check("log: rotates past the size cap", tv.ups_log_file().with_name("ups-bridge.log.1").exists()
+      and tv.ups_log_file().read_text().strip().endswith("after rotate"))
+(TMP / "tokens.json").write_text(json.dumps({"ph": {"token": "ph", "actions": ["status", "display"]}}))
+with TestClient(tv.app) as c:
+    r = c.get("/ups/log?n=5", headers={"Authorization": "Bearer ph"})
+j = r.json()
+check("route /ups/log: last lines, not listening in tests", r.status_code == 200 and len(j["lines"]) == 1
+      and not j["listening"] and j["lines"][-1].endswith("after rotate"), r.text[:300])
 print("\n%d failed" % len(fails) if fails else "\nall passed")
 sys.exit(1 if fails else 0)
