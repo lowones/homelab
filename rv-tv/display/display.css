@@ -192,3 +192,4 @@ html.board .map-canvas.leaflet-container { cursor: grab; touch-action: none; }
 /* Starlink UPS on battery (widgets/tv.js) */
 .widget-tv .ups-badge { padding: .2rem .9rem; border-radius: .4rem; background: #ffb02e; color: #111; font-weight: 600; }
 .widget-tv .ups-badge.low { background: #e5322d; color: #fff; }
+.widget-tv .ups-warn { color: #ffb02e; }

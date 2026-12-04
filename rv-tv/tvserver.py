@@ -4396,9 +4396,17 @@ UPS_MOVE_TRIGGER = float(os.environ.get("TV_UPS_MOVE_TRIGGER", "30") or 30)   # 
 UPS_DELAY_OFF = int(os.environ.get("TV_UPS_DELAY_OFF", "20") or 20)           # UPS: outlets off this long after the command
 UPS_DELAY_ON = int(os.environ.get("TV_UPS_DELAY_ON", "30") or 30)             # UPS: back on this long after power returns
 UPS_ARM_HOURS = float(os.environ.get("TV_UPS_ARM_HOURS", "24") or 24)
+UPS_VOLT_LOW = float(os.environ.get("TV_UPS_VOLT_LOW", "108") or 108)        # pedestal voltage warning limits; the UPS
+UPS_VOLT_HIGH = float(os.environ.get("TV_UPS_VOLT_HIGH", "130") or 130)      # itself goes to battery at 100 / 139 V
+UPS_VOLT_BAD_S, UPS_VOLT_OK_S = 120, 300                                     # out of range 2 min = push; 5 min back = clear
+UPS_TEST_AT = os.environ.get("TV_UPS_TEST_AT", "14:15").strip()              # monthly quick battery test, local time
+UPS_TEST_DAYS = float(os.environ.get("TV_UPS_TEST_DAYS", "30") or 30)
+UPS_TEST_WAIT = 120                                                          # s before reading the result
 UPS_JOB = "com.lowone.upswatch"
 UPS_WATCH_FILE = RUN_DIR / "upswatch.json"
-_ups = {"vars": None, "at": 0.0, "error": None, "ob_since": None, "alerted": False, "low_alerted": False, "task": None}
+UPS_TEST_FILE = RUN_DIR / "ups_test.json"
+_ups = {"vars": None, "at": 0.0, "error": None, "ob_since": None, "alerted": False, "low_alerted": False, "task": None,
+        "volt_bad_since": None, "volt_ok_since": None, "volt_alerted": None}
 
 
 def nut_mod():
@@ -4444,7 +4452,12 @@ def ups_view(now=None):
         return None if x is None else int(round(x))
     rt = num("battery.runtime")
     stale = not _ups["at"] or now - _ups["at"] > 3 * UPS_POLL + 5
-    return {"status": " ".join(sorted(st)) or None, "on_battery": "OB" in st and not stale,
+    testing = ups_testing(now)
+    vin = _num(v.get("input.voltage"))
+    return {"status": " ".join(sorted(st)) or None, "on_battery": "OB" in st and not stale and not testing,
+            "testing": testing, "input_v": None if vin is None or "OB" in st else round(vin),
+            "volt_bad": vin is not None and "OB" not in st and not stale and not (UPS_VOLT_LOW <= vin <= UPS_VOLT_HIGH),
+            "beeper": v.get("ups.beeper.status"),
             "low": ("LB" in st or (rt is not None and "OB" in st and rt <= UPS_LOW_RUNTIME)) and not stale,
             "charge": num("battery.charge"), "runtime_min": None if rt is None else rt // 60, "load": num("ups.load"),
             "stale": stale, "error": _ups["error"] if stale else None,
@@ -4461,7 +4474,7 @@ def ups_step(vars_, now, armed=False):
     left = ("about %d min left" % (rt // 60)) if rt is not None else "runtime unknown"
     if "OB" in fl:
         _ups["ob_since"] = _ups["ob_since"] or now
-        if armed:
+        if armed or ups_testing(now):            # cut on purpose, or the battery self-test's few seconds on battery
             return out
         if not _ups["alerted"] and now - _ups["ob_since"] >= UPS_PUSH_AFTER:
             _ups["alerted"] = True
@@ -4476,7 +4489,104 @@ def ups_step(vars_, now, armed=False):
             out.append(("Power back", "Park power is back after %d min. Starlink UPS charging (%s%%)." % (
                 mins, "?" if charge is None else int(charge))))
         _ups.update(ob_since=None, alerted=False, low_alerted=False)
+        out += ups_volt_step(_num((vars_ or {}).get("input.voltage")), now)
     return out
+
+
+def ups_volt_step(vin, now):
+    """Pedestal voltage on park power: a push after UPS_VOLT_BAD_S out of range, and one when it has been back in range
+    UPS_VOLT_OK_S. Ignores missing readings."""
+    if vin is None or vin < 50:
+        return []
+    if vin < UPS_VOLT_LOW or vin > UPS_VOLT_HIGH:
+        kind = "low" if vin < UPS_VOLT_LOW else "high"
+        _ups["volt_ok_since"] = None
+        _ups["volt_bad_since"] = _ups["volt_bad_since"] or now
+        if not _ups["volt_alerted"] and now - _ups["volt_bad_since"] >= UPS_VOLT_BAD_S:
+            _ups["volt_alerted"] = kind
+            return [("Pedestal voltage %s: %d V" % (kind, round(vin)),
+                     "Park power has been %s for %d min (normal %d-%d V). The UPS goes to battery at %s V." % (
+                         "low" if kind == "low" else "high", UPS_VOLT_BAD_S // 60, UPS_VOLT_LOW, UPS_VOLT_HIGH,
+                         "100" if kind == "low" else "139"))]
+        return []
+    _ups["volt_bad_since"] = None
+    if _ups["volt_alerted"]:
+        _ups["volt_ok_since"] = _ups["volt_ok_since"] or now
+        if now - _ups["volt_ok_since"] >= UPS_VOLT_OK_S:
+            _ups.update(volt_alerted=None, volt_ok_since=None)
+            return [("Pedestal voltage normal again", "Park power is %d V." % round(vin))]
+    return []
+
+
+def ups_test_read():
+    try:
+        d = json.loads(UPS_TEST_FILE.read_text())
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def ups_test_write(d):
+    RUN_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = UPS_TEST_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, indent=1))
+    tmp.replace(UPS_TEST_FILE)
+
+
+def ups_testing(now=None):
+    now = time.time() if now is None else now
+    return now < float(ups_test_read().get("pending_until") or 0)
+
+
+def ups_test_due(vars_, now, armed=False):
+    """The monthly quick test: due at UPS_TEST_AT (until 18:00) once UPS_TEST_DAYS have passed since the last one,
+    only on park power, 95 %+ charged, not armed for a move, with a NUT login."""
+    d = ups_test_read()
+    if ups_testing(now) or armed or not ups_creds():
+        return False
+    fl = nut_mod().flags((vars_ or {}).get("ups.status"))
+    if "OL" not in fl or "OB" in fl or (_num((vars_ or {}).get("battery.charge")) or 0) < 95:
+        return False
+    if now - float(d.get("last_run") or 0) < (UPS_TEST_DAYS - 0.5) * 86400:
+        return False
+    try:
+        hh, mm = (int(x) for x in UPS_TEST_AT.split(":"))
+    except ValueError:
+        hh, mm = 14, 15
+    lt = time.localtime(now)
+    return (hh, mm) <= (lt.tm_hour, lt.tm_min) and lt.tm_hour < 18
+
+
+def ups_test_start(now, by="schedule"):
+    """Blocking. Sends test.battery.start.quick. Returns None or why not."""
+    if not ups_creds():
+        return "No NUT login in tv.env (TV_UPS_USER / TV_UPS_PASSWORD)."
+    try:
+        nut_mod().command(UPS_HOST, "test.battery.start.quick", UPS_USER, UPS_PASSWORD, UPS_NAME, UPS_PORT)
+    except Exception as e:
+        return "The UPS refused the test: %s" % str(e)[:100]
+    d = ups_test_read()
+    d.update(last_run=now, pending_until=now + UPS_TEST_WAIT, by=by, result=None, result_at=None)
+    ups_test_write(d)
+    log.info("ups: quick battery test started (%s)", by)
+    return None
+
+
+def ups_test_check(vars_, now):
+    """After UPS_TEST_WAIT: stores the UPS's result; a push only when it did not pass."""
+    d = ups_test_read()
+    if not d.get("pending_until") or d.get("result_at") or now < float(d["pending_until"]):
+        return []
+    res = str((vars_ or {}).get("ups.test.result") or "unknown")
+    if "progress" in res.lower() and now < float(d["pending_until"]) + 180:
+        return []                                   # still running: look again next poll
+    d.update(result=res, result_at=now, pending_until=0)
+    ups_test_write(d)
+    log.info("ups: battery test result: %s", res)
+    low = res.lower()
+    if any(w in low for w in ("error", "warning", "fail", "abort")):
+        return [("UPS battery test failed", "The Starlink UPS reports \"%s\". The battery may need replacing soon." % res)]
+    return []
 
 
 async def ups_poll_once():
@@ -4492,7 +4602,16 @@ async def ups_poll_once():
         log.info("ups: answering again")
     now = time.time()
     _ups.update(vars=v, at=now, error=None)
-    for title, body in ups_step(v, now, armed=ups_watch(now).get("state") == "armed"):
+    armed = ups_watch(now).get("state") == "armed"
+    pushes = ups_step(v, now, armed=armed) + ups_test_check(v, now)
+    if ups_test_due(v, now, armed):
+        why = await loop.run_in_executor(None, ups_test_start, now)
+        if why:
+            log.warning("ups: monthly test not started: %s", why)
+            d = ups_test_read()
+            d.update(last_run=now, result=why, result_at=now, pending_until=0)   # try again next month, not every poll
+            ups_test_write(d)
+    for title, body in pushes:
         log.info("ups: %s: %s", title, body)
         await push_all(title, body)
 
@@ -4554,7 +4673,8 @@ def ups_disarm():
 async def ups_get(who: Who = Depends(need("status"))):
     return {"configured": bool(UPS_HOST), "login_set": ups_creds(), "host": UPS_HOST, "view": ups_view(),
             "watch": {k: v for k, v in ups_watch().items() if k in ("state", "until", "armed_at", "fired_at", "note")},
-            "now": time.time()}
+            "test": {k: v for k, v in ups_test_read().items() if k in ("last_run", "result", "result_at", "by")},
+            "test_at": UPS_TEST_AT, "volt_range": [UPS_VOLT_LOW, UPS_VOLT_HIGH], "now": time.time()}
 
 
 @app.post("/ups/arm")
@@ -4565,6 +4685,36 @@ async def ups_arm_route(who: Who = Depends(need("display"))):
     if why:
         raise HTTPException(409, why)
     log.info("%s: armed the Starlink UPS power-down", who.name)
+    return await ups_get(who)
+
+
+@app.post("/ups/test")
+async def ups_test_route(who: Who = Depends(need("display"))):
+    """A quick battery test now (about 10 s on battery); the result shows in Tools about 2 minutes later."""
+    v = _ups["vars"] or {}
+    fl = nut_mod().flags(v.get("ups.status"))
+    if "OL" not in fl or "OB" in fl:
+        raise HTTPException(409, "Only on park power.")
+    if ups_testing():
+        raise HTTPException(409, "A test is already running.")
+    why = await asyncio.get_running_loop().run_in_executor(None, ups_test_start, time.time(), who.name)
+    if why:
+        raise HTTPException(409, why)
+    return await ups_get(who)
+
+
+@app.post("/ups/beeper/{state}")
+async def ups_beeper(state: str = PathParam(..., pattern=r"^(on|off)$"), who: Who = Depends(need("display"))):
+    if not ups_creds():
+        raise HTTPException(409, "No NUT login in tv.env (TV_UPS_USER / TV_UPS_PASSWORD).")
+    cmd = "beeper.enable" if state == "on" else "beeper.disable"
+    try:
+        await asyncio.get_running_loop().run_in_executor(
+            None, lambda: nut_mod().command(UPS_HOST, cmd, UPS_USER, UPS_PASSWORD, UPS_NAME, UPS_PORT))
+    except Exception as e:
+        raise HTTPException(502, "The UPS refused: %s" % str(e)[:100])
+    log.info("%s: UPS beeper %s", who.name, state)
+    await ups_poll_once()                            # show the new state right away
     return await ups_get(who)
 
 
@@ -4819,6 +4969,7 @@ form button{padding:12px 14px}
  <button id="pm-go" data-act="display" onclick="pmTap()">Prep for move</button>
  <button data-act="power_off" onclick="view('lights')">Lights</button>
  <button id="aw-tool" data-act="status" onclick="view('away')">Away</button>
+ <button id="ub-go" data-act="display" onclick="upsBeeper()">UPS beeper</button>
  <button class="wide" data-act="display" onclick="location.href='/board?from=guest#'+T">Remote BatBoard</button>
 </div>
 <div id="tl-box">
@@ -4853,6 +5004,7 @@ form button{padding:12px 14px}
  <button data-act="display" onclick="pmRun(true)">Test the prep</button>
  <button id="ua-go" data-act="display" onclick="upsArmTap()">Arm UPS power-down</button>
  <button data-act="display" onclick="upsDisarm()">Cancel UPS power-down</button>
+ <button data-act="display" onclick="upsCall('/ups/test','Battery test started: about 10 s on battery. The result shows here in about 2 minutes.');setTimeout(toolsInfo,130000)">Test UPS battery</button>
  <button onclick="view('tools')">Back</button>
 </div>
 <div id="tl-slot"></div>
@@ -5066,7 +5218,9 @@ function upsLine(j){
   if(!j.configured)return '';
   var v=j.view||{},w=j.watch||{},t;
   if(v.stale)t='Starlink UPS: not answering'+(v.error?' ('+v.error+')':'')+'.';
-  else t='Starlink UPS: '+(v.on_battery?'ON BATTERY':'on park power')+', '+v.charge+'%, about '+v.runtime_min+' min, load '+v.load+'%.';
+  else t='Starlink UPS: '+(v.on_battery?'ON BATTERY':v.testing?'battery test running':'on park power'+(v.input_v?' ('+v.input_v+' V'+(v.volt_bad?', out of range':'')+')':''))+', '+v.charge+'%, about '+v.runtime_min+' min, load '+v.load+'%. Beeper '+(v.beeper||'?')+'.';
+  var b=document.getElementById('ub-go');if(b&&v.beeper)b.textContent='UPS beeper: '+(v.beeper==='disabled'?'Off':'On');
+  var ts=j.test||{};t+=ts.result_at?' Battery test '+ago(ts.result_at,j.now)+': '+ts.result+'.':' No battery test yet (monthly at '+j.test_at+').';
   if(w.state==='armed')t+=' Move power-down armed until '+new Date(w.until*1000).toLocaleTimeString([],{weekday:'short',hour:'numeric',minute:'2-digit'})+'.';
   else if(w.state==='fired')t+=' Last move power-down: fired '+ago(w.fired_at,j.now)+'.';
   if(!j.login_set)t+=' No NUT login in tv.env, so it cannot switch Starlink off for a move.';
@@ -5089,6 +5243,10 @@ function upsArmTap(){
   upsCall('/ups/arm','Armed for 24 h. To test: unplug the UPS from the wall, wait for Starlink to go dark, plug it back in.');
 }
 function upsDisarm(){upsCall('/ups/disarm','UPS power-down cancelled.')}
+async function upsBeeper(){
+  try{var r=await api('GET','/ups');var on=!(r.ok&&r.j.view&&r.j.view.beeper==='disabled');
+    upsCall('/ups/beeper/'+(on?'off':'on'),'UPS beeper '+(on?'off':'on')+'.')}catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
+}
 async function upsCall(path,ok){
   try{
     var r=await api('POST',path);

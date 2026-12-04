@@ -215,6 +215,73 @@ tv._push_jwt = lambda fresh=False: "jwt"
 tv.push_all_blocking("t", "b")
 check("each push uses its device's app", ("a", "com.lowone.GoatOverlord") in sent and ("c", "com.lowone.BatBelt") in sent, sent)
 
+# ---- pedestal voltage ----
+reset()
+tv._ups.update(volt_bad_since=None, volt_ok_since=None, volt_alerted=None)
+LOWV = dict(OL, **{"input.voltage": "104.0"})
+check("voltage low 1 min: nothing yet", tv.ups_step(LOWV, 5000) == [] and tv.ups_step(LOWV, 5060) == [])
+p = tv.ups_step(LOWV, 5121)
+check("voltage low 2 min: one push", len(p) == 1 and p[0][0] == "Pedestal voltage low: 104 V", p)
+check("not repeated", tv.ups_step(LOWV, 5300) == [])
+GOODV = dict(OL, **{"input.voltage": "118.0"})
+check("back in range under 5 min: still quiet", tv.ups_step(GOODV, 5400) == [] and tv.ups_step(GOODV, 5600) == [])
+p = tv.ups_step(GOODV, 5701)
+check("back in range 5 min: 'normal again'", [x[0] for x in p] == ["Pedestal voltage normal again"], p)
+tv._ups.update(volt_bad_since=None, volt_ok_since=None, volt_alerted=None)
+HIGHV = dict(OL, **{"input.voltage": "133"})
+tv.ups_step(HIGHV, 6000)
+check("voltage high: push says high", tv.ups_step(HIGHV, 6125)[0][0] == "Pedestal voltage high: 133 V")
+tv._ups.update(vars=dict(OL, **{"input.voltage": "104"}), at=7000.0)
+v = tv.ups_view(7001)
+check("board: park voltage and out-of-range flag", v["input_v"] == 104 and v["volt_bad"], v)
+
+# ---- monthly battery test ----
+tv.UPS_TEST_FILE = tv.RUN_DIR / "ups_test.json"
+import time as _time  # noqa: E402
+def at(h, m, day=10):
+    return _time.mktime((2026, 12, day, h, m, 0, 0, 0, -1))
+FULL = dict(OL, **{"battery.charge": "100"})
+check("test: not before 14:15", not tv.ups_test_due(FULL, at(14, 10)))
+check("test: due at 14:15 the first time", tv.ups_test_due(FULL, at(14, 15)))
+check("test: not after 18:00", not tv.ups_test_due(FULL, at(18, 5)))
+check("test: not on battery / not under 95 % / not armed", not tv.ups_test_due(OB, at(15, 0))
+      and not tv.ups_test_due(dict(OL, **{"battery.charge": "90"}), at(15, 0)) and not tv.ups_test_due(FULL, at(15, 0), armed=True))
+cmds = []
+tv.nut_mod().command = lambda host, cmd, *a, **k: cmds.append(cmd) or "OK"
+t0 = at(14, 15)
+check("test: starts the quick test", tv.ups_test_start(t0) is None and cmds == ["test.battery.start.quick"])
+check("test: not due again the next day", not tv.ups_test_due(FULL, at(14, 15, 11)))
+check("test: due again 30 days later", tv.ups_test_due(FULL, t0 + 30 * 86400))
+reset()
+tv.ups_step(OB, t0 + 5)
+check("test: its seconds on battery send nothing", tv.ups_step(dict(OB, **{"battery.runtime": "100"}), t0 + 70) == [])
+check("test: board does not show 'on battery' during it", (tv._ups.update(vars=OB, at=t0 + 6) or True)
+      and tv.ups_view(t0 + 7)["on_battery"] is False and tv.ups_view(t0 + 7)["testing"])
+reset()
+check("test: result read after 2 min; passed = no push", tv.ups_test_check(dict(OL, **{"ups.test.result": "Done and passed"}), t0 + 60) == []
+      and tv.ups_test_check(dict(OL, **{"ups.test.result": "Done and passed"}), t0 + 121) == []
+      and tv.ups_test_read()["result"] == "Done and passed")
+tv.ups_test_start(t0 + 40 * 86400)
+p = tv.ups_test_check(dict(OL, **{"ups.test.result": "Done and error"}), t0 + 40 * 86400 + 125)
+check("test: failed = push", len(p) == 1 and p[0][0] == "UPS battery test failed", p)
+
+# ---- beeper ----
+tv.ups_creds = lambda: True
+tv.UPS_USER, tv.UPS_PASSWORD = "u", "p"
+(TMP / "tokens.json").write_text(json.dumps({"phone": {"token": "ph", "actions": ["display", "status"]}}))
+async def _nop():
+    return None
+tv.ups_poll_once = _nop
+cmds.clear()
+with TestClient(tv.app) as c:
+    r = c.post("/ups/beeper/off", headers={"Authorization": "Bearer ph"})
+    c.post("/ups/beeper/on", headers={"Authorization": "Bearer ph"})
+    bad = c.post("/ups/beeper/loud", headers={"Authorization": "Bearer ph"})
+check("beeper off / on send the commands", r.status_code == 200 and cmds == ["beeper.disable", "beeper.enable"], (r.text, cmds))
+check("beeper: only on / off", bad.status_code in (404, 422))
+page = tv.GUEST_PAGE
+check("Tools: beeper button, battery test button", 'onclick="upsBeeper()"' in page and "/ups/test" in page)
+
 check("prepmove --resume cancels the move power-down", "com.lowone.upswatch" in (ROOT / "prepmove.py").read_text())
 check("prep arms it (real runs only)", "if not dry_run and UPS_HOST:" in (ROOT / "tvserver.py").read_text())
 j = (ROOT / "display" / "widgets" / "tv.js").read_text()
