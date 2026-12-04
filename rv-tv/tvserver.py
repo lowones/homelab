@@ -964,6 +964,25 @@ def place_for(d):
     return found if found and found["city"] else None
 
 
+def carried_reminders(today, skip=()):
+    """[(note, place, since)] for column G cells on earlier rows that are only a date, still today or later,
+    whose row has a city (column D) but no confirmation yet (column H empty). They keep showing every day
+    until H gets text, the G cell is cleared, or the date passes. `since` is the earliest row that asked;
+    a date in `skip` (already on today's card) is left out. Oldest row first."""
+    first = {}
+    for src in ITIN_SOURCES:
+        for d, note in _itin["reminders"].get(src, {}).items():
+            t = note_date(note) if d < today else None
+            if t and t >= today and t not in skip and (t not in first or d < first[t][0]):
+                first[t] = (d, note.strip())
+    out = []
+    for t, (d, note) in sorted(first.items(), key=lambda kv: kv[1][0]):
+        pl = place_for(t)
+        if pl and not pl["confirmed"]:
+            out.append((note, pl, d))
+    return out
+
+
 def reminder_today(today):
     """Blocking. What today's row puts on the reminder card, or None. Two things can fire it:
     column G (REMINDER), unless the cell is just a date that is already past, and column L (INFO),
@@ -973,7 +992,8 @@ def reminder_today(today):
     A G cell that is only a date is looked up in the trip tab for its year: when that row has a city
     (column D), the card shows the city (and under it, smaller, the date and the campground from column E),
     tone "ok" (green) if column H has text, "bad" (red) if not. Without such a row the date shows as
-    plain text. `lines` is in the result only when a place is shown."""
+    plain text. Earlier rows whose G date is still ahead and not yet confirmed are added (carried_reminders),
+    red, with "since m/d" on the small line. `lines` is in the result only when a place is shown."""
     itinerary_city(today)                       # refreshes the cached sources
     g_parts, i_parts = [], []
     for src in ITIN_SOURCES:
@@ -988,14 +1008,16 @@ def reminder_today(today):
         d = note_date(note)
         pl = place_for(d) if d else None
         if pl:
-            places.append((note, pl))
+            places.append((note, pl, None))
         else:
             plain.append(note)
+    places += carried_reminders(today, {note_date(n) for n, _pl, _s in places})
     lines = []
     if plain:
         lines.append({"t": " / ".join(plain)})
-    for note, pl in places:
-        lines.append({"t": pl["city"], "sub": " \u00b7 ".join(x for x in (note, pl["camp"]) if x),
+    for note, pl, since in places:
+        sub = [note, pl["camp"]] + (["since %d/%d" % (since.month, since.day)] if since else [])
+        lines.append({"t": pl["city"], "sub": " \u00b7 ".join(x for x in sub if x),
                       "tone": "ok" if pl["confirmed"] else "bad", "flat": f"{note} \u00b7 {pl['city']}" + (f" \u00b7 {pl['camp']}" if pl["camp"] else "")})
     if i_parts:
         lines.append({"t": " / ".join(i_parts)})

@@ -223,6 +223,41 @@ r = tv.reminder_today(today)
 check("plain note and place on different tabs: plain first, then place", [x["t"] for x in r["lines"]] ==
       ["Book", "Newport, OR"] and r["lines"][1]["tone"] == "bad", r)
 
+# ---- reminder: an unconfirmed date in G on an earlier row keeps showing until H, cleared, or passed --
+past1, past2 = today - datetime.timedelta(days=30), today - datetime.timedelta(days=10)
+tv._itin["details"] = {"fake-a": d, "fake-b": d27}
+tv._itin["infos"] = {}
+tv._itin["reminders"] = {"fake-a": {past1: "11/4/2026"}}
+r = tv.reminder_today(today)
+check("earlier row, unconfirmed date ahead: carried, red, with since", r and r["lines"] ==
+      [{"t": "Newport, OR", "sub": "11/4/2026 \u00b7 South Beach \u00b7 since 9/22", "tone": "bad"}], r)
+tv._itin["reminders"] = {"fake-a": {past1: "11/3/2026"}}
+check("confirmed (H has text): not carried", tv.reminder_today(today) is None)
+tv._itin["reminders"] = {"fake-a": {past1: "Book Newport"}}
+check("plain text on an earlier row: not carried", tv.reminder_today(today) is None)
+tv._itin["reminders"] = {"fake-a": {past1: "11/5/2026"}}
+check("target row without a city: not carried", tv.reminder_today(today) is None)
+tv._itin["reminders"] = {"fake-a": {past1: "12/25/2026"}}
+check("target date with no row: not carried", tv.reminder_today(today) is None)
+tv._itin["reminders"] = {"fake-a": {past1: "11/4/2026"}}
+check("target date passed: not carried", tv.reminder_today(D(2026, 11, 5)) is None)
+check("target date is today: still carried", tv.reminder_today(D(2026, 11, 4))["lines"][0]["t"] == "Newport, OR")
+tv._itin["reminders"] = {"fake-a": {past1: "11/4/2026", past2: "11/4/2026"}, "fake-b": {past2: "11/4/2026"}}
+r = tv.reminder_today(today)
+check("same date on several rows/tabs: once, earliest since", len(r["lines"]) == 1 and r["lines"][0]["sub"].endswith("since 9/22"), r)
+tv._itin["reminders"] = {"fake-a": {past1: "11/4/2026", today: "11/4/2026"}}
+r = tv.reminder_today(today)
+check("today's own G wins over the carried copy (no since)", r["lines"] == [{"t": "Newport, OR", "sub": "11/4/2026 \u00b7 South Beach", "tone": "bad"}], r)
+tv._itin["details"] = {"fake-a": d, "fake-b": {D(2027, 2, 24): {"city": "Yuma, AZ", "camp": "Hacienda RV", "confirmed": False}}}
+tv._itin["reminders"] = {"fake-a": {past2: "2/24/2027", past1: "11/4/2026", today: "Call Bob"}}
+tv._itin["infos"] = {"fake-a": {today: "Dentist at 9"}}
+r = tv.reminder_today(today)
+check("order: today's text, carried oldest first, then INFO", [x["t"] for x in r["lines"]] ==
+      ["Call Bob", "Newport, OR", "Yuma, AZ", "Dentist at 9"], r)
+tv._itin["reminders"] = {"fake-a": {today + datetime.timedelta(days=1): "11/4/2026"}}
+tv._itin["infos"] = {}
+check("a later row does not carry back", tv.reminder_today(today) is None)
+
 shutil.rmtree(TMP, ignore_errors=True)
 print("\nSOME FAILED" if fails else "\nALL OK")
 sys.exit(1 if fails else 0)
