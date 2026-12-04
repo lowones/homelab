@@ -289,6 +289,25 @@ check("prep arms it (real runs only)", "if not dry_run and UPS_HOST:" in (ROOT /
 j = (ROOT / "display" / "widgets" / "tv.js").read_text()
 check("BatBoard: Starlink badge when on battery", "ups-badge" in j and "data.ups" in j)
 
+# ---- bridge not reporting -------------------------------------------------------------
+tv._ups.update(down_since=None, down_alerted=False)
+check("stale: no push in the first 10 min", tv.ups_stale_step("ERR DATA-STALE", 1000) == []
+      and tv.ups_stale_step("ERR DATA-STALE", 1599) == [])
+p = tv.ups_stale_step("ERR DATA-STALE", 1600)
+check("stale 10 min, no UPS: 'not reporting' says press RST", len(p) == 1 and p[0][0] == "Starlink UPS not reporting"
+      and "RST" in p[0][1] and "lost the UPS" in p[0][1], p)
+check("stale: only once", tv.ups_stale_step("ERR DATA-STALE", 2500) == [])
+p = tv.ups_stale_step(None, 2800)
+check("good reading after an alert: 'reporting again' with minutes", len(p) == 1 and "again" in p[0][0] and "30 min" in p[0][1], p)
+check("then quiet", tv.ups_stale_step(None, 2810) == [] and tv._ups["down_since"] is None)
+p = (tv.ups_stale_step("timed out", 5000), tv.ups_stale_step("timed out", 5700))[1]
+check("bridge not answering: says check power and Wi-Fi", len(p) == 1 and "power and Wi-Fi" in p[0][1] and "timed out" in p[0][1], p)
+tv.ups_stale_step(None, 5710)
+check("a short outage sends nothing", tv.ups_stale_step("x", 6000) == [] and tv.ups_stale_step(None, 6300) == [])
+tv.ups_stale_step("x", 7000, armed=True)
+check("armed for a move: no 'not reporting'", tv.ups_stale_step("x", 9000, armed=True) == []
+      and tv.ups_stale_step(None, 9100, armed=True) == [])
+
 # ---- bridge syslog ------------------------------------------------------------------------
 tv._ups_log.update(ip="192.168.1.172", dropped=0, last_at=None)
 check("log: line from another host is dropped", tv.ups_log_receive(b"<134>hi", ("192.168.1.50", 514), 1000) is False

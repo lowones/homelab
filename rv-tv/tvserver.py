@@ -1582,15 +1582,61 @@ class Partial(Exception):
 
 class BgCache:
     """get(key, fn) returns (value, error, fetched_at) straight away and, when the entry is
-    stale, refreshes it in a daemon thread. Until the first fetch ends the value is None."""
-    def __init__(self, name, ok_ttl, fail_ttl):
+    stale, refreshes it in a daemon thread. Until the first fetch ends the value is None.
+    With `file` (a name in RUN_DIR, looked up on first use) good answers are also kept on disk,
+    up to `keep_s` old, so a restart during an outage still has the last good value. A failed
+    refresh never drops a value it already holds."""
+    def __init__(self, name, ok_ttl, fail_ttl, file=None, keep_s=None):
         self.name, self.ok_ttl, self.fail_ttl = name, ok_ttl, fail_ttl
+        self.file, self.keep_s = file, keep_s
         self._lock = threading.Lock()
         self._items = {}
+        self._loaded = file is None
+
+    def _path(self):
+        return RUN_DIR / self.file
+
+    def _load_locked(self):
+        """Read the saved values once. Old ones (past keep_s) and unreadable files are skipped."""
+        if self._loaded:
+            return
+        self._loaded = True
+        try:
+            rows = json.loads(self._path().read_text())
+        except FileNotFoundError:
+            return
+        except (OSError, ValueError) as ex:
+            log.warning("%s: could not read %s: %s", self.name, self._path(), ex)
+            return
+        now = time.time()
+        for r in rows if isinstance(rows, list) else []:
+            try:
+                key, at, value = tuple(r["key"]), float(r["at"]), r["value"]
+            except (KeyError, TypeError, ValueError):
+                continue
+            if self.keep_s is not None and now - at > self.keep_s:
+                continue
+            self._items[key] = {"value": value, "error": None, "at": at, "next": at + self.ok_ttl,
+                                "busy": False, "touched": at}
+
+    def _save_locked(self):
+        if self.file is None:
+            return
+        rows = [{"key": list(k), "at": e["at"], "value": e["value"]}
+                for k, e in self._items.items() if e["value"] is not None and e["at"] is not None]
+        try:
+            p = self._path()
+            p.parent.mkdir(parents=True, exist_ok=True)
+            tmp = p.with_suffix(".tmp")
+            tmp.write_text(json.dumps(rows))
+            os.replace(tmp, p)
+        except OSError as ex:
+            log.warning("%s: could not save %s: %s", self.name, self.file, ex)
 
     def get(self, key, fn):
         now = time.time()
         with self._lock:
+            self._load_locked()
             e = self._items.get(key)
             if e is None:
                 if len(self._items) >= 40:                    # the RV moves; forget old places
@@ -1609,6 +1655,7 @@ class BgCache:
     def peek(self, key):
         """The value stored for `key`, or None. Never starts a refresh."""
         with self._lock:
+            self._load_locked()
             e = self._items.get(key)
             return e["value"] if e else None
 
@@ -1630,6 +1677,7 @@ class BgCache:
             e["busy"] = False
             if state == "ok":
                 e.update(value=value, error=None, at=now, next=now + self.ok_ttl)
+                self._save_locked()
             elif state == "partial":
                 e.update(value=value, error=error, at=now, next=now + self.fail_ttl)
             else:
@@ -1929,7 +1977,7 @@ _overpass_last_ok = {"i": 0}
 _layer_errors = {}                                   # layer -> last refresh error, shown in /display/data
 POI_KINDS = ("post", "library", "costco", "regal")
 POI_KEEP = 40                       # per kind, nearest to the Mac, sent to the page
-_poi_bg = BgCache("poi", ok_ttl=24 * 3600, fail_ttl=300)
+_poi_bg = BgCache("poi", ok_ttl=24 * 3600, fail_ttl=300, file="poi.json", keep_s=30 * 86400)   # stores rarely move
 
 
 def overpass_json(query, timeout):
@@ -4404,6 +4452,7 @@ UPS_VOLT_HIGH = float(os.environ.get("TV_UPS_VOLT_HIGH", "130") or 130)      # i
 UPS_VOLT_BAD_S, UPS_VOLT_OK_S = 120, 300                                     # out of range 2 min = push; 5 min back = clear
 UPS_TEST_AT = os.environ.get("TV_UPS_TEST_AT", "14:15").strip()              # monthly quick battery test, local time
 UPS_TEST_DAYS = float(os.environ.get("TV_UPS_TEST_DAYS", "30") or 30)
+UPS_STALE_PUSH = float(os.environ.get("TV_UPS_STALE_PUSH", "600") or 600)   # s without a reading = "not reporting" push
 UPS_TEST_WAIT = 120                                                          # s before reading the result
 UPS_LOG_PORT = int(os.environ.get("TV_UPS_LOG_PORT", "5514") or 0)              # UDP syslog from the bridge; 0 = off
 UPS_LOG_MAX = 1_000_000                                                       # bytes, then one .1 copy
@@ -4412,7 +4461,7 @@ UPS_JOB = "com.lowone.upswatch"
 UPS_WATCH_FILE = RUN_DIR / "upswatch.json"
 UPS_TEST_FILE = RUN_DIR / "ups_test.json"
 _ups = {"vars": None, "at": 0.0, "error": None, "ob_since": None, "alerted": False, "low_alerted": False, "task": None,
-        "volt_bad_since": None, "volt_ok_since": None, "volt_alerted": None}
+        "volt_bad_since": None, "volt_ok_since": None, "volt_alerted": None, "down_since": None, "down_alerted": False}
 
 
 _ups_log = {"transport": None, "ip": None, "ip_at": 0.0, "last_at": None, "dropped": 0, "error": None}
@@ -4585,6 +4634,30 @@ def ups_step(vars_, now, armed=False):
     return out
 
 
+def ups_stale_step(error, now, armed=False):
+    """The bridge itself: one push after UPS_STALE_PUSH s without a good reading, one when readings come back.
+    `error` is None for a good reading. Quiet while the move power-down is armed (the bridge goes dark with the UPS).
+    DATA-STALE = the bridge answers but has no UPS (its USB recovery gave up): RST fixes it. A restart from its
+    web UI does not, since the firmware keeps its restart count across a software restart."""
+    if error is None:
+        out = []
+        if _ups["down_alerted"]:
+            mins = max(1, int((now - _ups["down_since"]) // 60))
+            out.append(("Starlink UPS reporting again", "The UPS bridge is answering again after %d min." % mins))
+        _ups.update(down_since=None, down_alerted=False)
+        return out
+    _ups["down_since"] = _ups["down_since"] or now
+    if armed or _ups["down_alerted"] or now - _ups["down_since"] < UPS_STALE_PUSH:
+        return []
+    _ups["down_alerted"] = True
+    mins = int((now - _ups["down_since"]) // 60)
+    if "DATA-STALE" in error.upper():
+        return [("Starlink UPS not reporting", "The bridge is on but has lost the UPS for %d min. "
+                 "Press RST on the ESP32 at the UPS." % mins)]
+    return [("Starlink UPS not reporting", "The UPS bridge has not answered for %d min (%s). "
+             "Check that it has power and Wi-Fi; press RST on the ESP32 if it is lit." % (mins, error[:60]))]
+
+
 def ups_volt_step(vin, now):
     """Pedestal voltage on park power: a push after UPS_VOLT_BAD_S out of range, and one when it has been back in range
     UPS_VOLT_OK_S. Ignores missing readings."""
@@ -4690,14 +4763,18 @@ async def ups_poll_once():
     except Exception as e:
         if not _ups["error"]:
             log.warning("ups: %s", e)
-        _ups["error"] = str(e)[:120]
+        _ups["error"] = str(e)[:120] or type(e).__name__
+        now = time.time()
+        for title, body in ups_stale_step(_ups["error"], now, armed=ups_watch(now).get("state") == "armed"):
+            log.info("ups: %s: %s", title, body)
+            await push_all(title, body)
         return
     if _ups["error"]:
         log.info("ups: answering again")
     now = time.time()
     _ups.update(vars=v, at=now, error=None)
     armed = ups_watch(now).get("state") == "armed"
-    pushes = ups_step(v, now, armed=armed) + ups_test_check(v, now)
+    pushes = ups_stale_step(None, now, armed) + ups_step(v, now, armed=armed) + ups_test_check(v, now)
     if ups_test_due(v, now, armed):
         why = await loop.run_in_executor(None, ups_test_start, now)
         if why:
