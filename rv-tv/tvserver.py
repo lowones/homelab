@@ -2014,14 +2014,15 @@ def poi_query(lat, lon, miles):
     dlat = half_mi / 69.0
     dlon = half_mi / (69.0 * max(0.2, math.cos(math.radians(lat))))
     box = "%.4f,%.4f,%.4f,%.4f" % (lat - dlat, lon - dlon, lat + dlat, lon + dlon)
+    # No name regexes: they make the server read every name in the box, and a 50 mi box then times out
+    # (12-04: 60 s+ vs 18 s). All cinemas and wholesale stores come back; poi_kind picks Regal and Costco by name.
     return ('[out:json][timeout:40];('
             'nwr["amenity"="post_office"](%(b)s);'
             'nwr["amenity"="library"](%(b)s);'
             'nwr["shop"]["brand"="Costco"](%(b)s);'
             'nwr["shop"]["brand:wikidata"="Q715583"](%(b)s);'
-            'nwr["shop"]["name"~"^Costco",i](%(b)s);'
-            'nwr["amenity"="cinema"]["brand"~"^Regal",i](%(b)s);'
-            'nwr["amenity"="cinema"]["name"~"^Regal",i](%(b)s););out center tags qt;' % {"b": box})
+            'nwr["shop"="wholesale"](%(b)s);'
+            'nwr["amenity"="cinema"](%(b)s););out center tags qt;' % {"b": box})
 
 
 def poi_kind(tags):

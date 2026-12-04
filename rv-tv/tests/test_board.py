@@ -98,6 +98,11 @@ check("Regal: a cinema with a Regal brand or name", tv.poi_kind({"amenity": "cin
       and tv.poi_kind({"amenity": "cinema", "name": "AMC Metreon 16"}) is None
       and tv.poi_kind({"shop": "mall", "name": "Regal Plaza"}) is None)
 check("Regal: in the Overpass query", '"amenity"="cinema"' in tv.poi_query(37.6, -122.5, 25))
+q = tv.poi_query(37.6, -122.5, 50)
+check("store query: no name regexes (they time out on a 50 mi box)", "~" not in q, q)
+check("store query: wholesale stores and every cinema, sorted locally", '"shop"="wholesale"' in q and 'nwr["amenity"="cinema"](' in q, q)
+check("Costco by name only, from the wholesale list", tv.poi_kind({"shop": "wholesale", "name": "Costco Wholesale"}) == "costco"
+      and tv.poi_kind({"shop": "wholesale", "name": "Smart Foodservice"}) is None)
 parsed = tv.poi_parse([{"type": "node", "lat": 37.7, "lon": -122.4, "tags": {"amenity": "cinema", "brand": "Regal"}}], 37.6, -122.5)
 check("Regal: parsed as kind 'regal'", parsed == [{"t": "regal", "lat": 37.7, "lon": -122.4}], parsed)
 check("Regal: drawn within 50 mi", r["max_miles_by_kind"].get("regal") == 50.0, r)
