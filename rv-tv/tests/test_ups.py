@@ -337,10 +337,10 @@ tv.ups_log_receive(b"<134>x esp32-nut: [DIAG] Heap: free 99999", ("192.168.1.172
 got = tv.ups_log_file().read_text().splitlines()[n0:]
 check("log: memory lines once an hour, others every time", sum("Heap" in x for x in got) == 2
       and sum("[USB]" in x for x in got) == 5 and got[-1].endswith("free 99999"), got)
-check("log: cap is 5 MB", tv.UPS_LOG_MAX == 5_000_000)
+check("log: cap is 40 MB per stay", tv.UPS_LOG_MAX == 40_000_000)
 tv.UPS_LOG_MAX = 500
 tv.ups_log_receive(b"after rotate", ("192.168.1.172", 4000), 2000)
-check("log: rotates past the size cap", tv.ups_log_file().with_name("ups-bridge.log.1").exists()
+check("log: rotates past the size cap", tv.ups_log_file().with_name("bridge.log.1").exists()
       and tv.ups_log_file().read_text().strip().endswith("after rotate"))
 (TMP / "tokens.json").write_text(json.dumps({"ph": {"token": "ph", "actions": ["status", "display"]}}))
 with TestClient(tv.app) as c:
@@ -348,5 +348,90 @@ with TestClient(tv.app) as c:
 j = r.json()
 check("route /ups/log: last lines, not listening in tests", r.status_code == 200 and len(j["lines"]) == 1
       and not j["listening"] and j["lines"][-1].endswith("after rotate"), r.text[:300])
+
+# ---- stays: one folder per RV stay, closed by Prep for move --------------------------------------------------------
+import gzip, shutil  # noqa: E401,E402
+check("log: the bridge log lives in the open stay", tv.ups_log_file().parent.parent == tv.RUN_DIR / "ups-stays")
+shutil.rmtree(tv.RUN_DIR / "ups-stays", ignore_errors=True)
+tv._stay.update(id=None, meta=None, last_sample=0.0)
+(tv.RUN_DIR / "ups-bridge.log").write_text("old line\n")
+T0 = time.mktime((2026, 12, 4, 9, 0, 0, 0, 0, -1))
+OL = {"ups.status": "OL", "input.voltage": "119", "ups.load": "6", "ups.realpower": "68", "battery.charge": "100",
+      "battery.runtime": "5150", "battery.voltage": "27.4"}
+OB = dict(OL, **{"ups.status": "OB DISCHRG", "input.voltage": "0", "battery.charge": "90"})
+OB2 = dict(OB, **{"battery.charge": "71"})
+tv.ups_stay_record(OL, None, T0)
+sdir, meta = tv.ups_stay_current()
+check("stay: first one starts by itself and takes the old log", (sdir / "bridge.log").read_text() == "old line\n"
+      and not (tv.RUN_DIR / "ups-bridge.log").exists() and meta["started_by"] == "first", list(sdir.iterdir()))
+t = T0
+for k in range(1, 30):
+    t = T0 + 10 * k
+    tv.ups_stay_record(OL, None, t)
+rows = (sdir / "readings.csv").read_text().splitlines()
+check("stay: one reading a minute", rows[0].startswith("t,status,input_v") and len(rows) == 1 + 5
+      and rows[1].split(",")[1:] == ["OL", "119", "6", "68", "100", "5150", "27.4"], rows)
+tv.ups_stay_record(OB, None, T0 + 400)
+tv.ups_stay_record(OB2, None, T0 + 700)
+tv.ups_stay_record(OL, None, T0 + 1000)
+tv.ups_stay_record(OB, None, T0 + 2000, testing=True)
+tv.ups_stay_record(OL, None, T0 + 2010)
+tv.ups_stay_record(None, "timed out", T0 + 3000)
+tv.ups_stay_record(None, "timed out", T0 + 3100)
+tv.ups_stay_record(OL, None, T0 + 3600)
+dict(OL, **{"input.voltage": "104"})
+for k in range(5):
+    tv.ups_stay_record(dict(OL, **{"input.voltage": "104"}), None, T0 + 4000 + 60 * k)
+tv.ups_stay_event("test", T0 + 4500, result="Done and passed", by="schedule")
+ev = [json.loads(x) for x in (sdir / "events.jsonl").read_text().splitlines()]
+kinds = [e["kind"] for e in ev]
+check("stay: events for outage, test, bridge silent", kinds == ["stay_start", "ob_start", "ob_end", "ob_start", "ob_end",
+      "bridge_down", "bridge_up", "test"], kinds)
+check("stay: outage keeps its length and lowest charge", ev[2]["secs"] == 600 and ev[2]["min_charge"] == 71
+      and not ev[2]["armed"] and ev[4]["test"], ev[2])
+tv.ups_stay_record(OL, None, T0 + 4 * 3600, place="Pacifica, CA")
+check("stay: place stored once it is a few hours old", tv.ups_stay_current()[1]["place"] == "Pacifica, CA")
+tv.ups_stay_record(OL, None, T0 + 5 * 3600, place="Somewhere Else")
+check("stay: place not replaced", tv.ups_stay_current()[1]["place"] == "Pacifica, CA")
+rep = tv.ups_stay_summary(now=T0 + 5 * 3600)
+txt = "\n".join(rep["lines"])
+check("summary: title has the place and 'now'", rep["current"] and rep["title"].startswith("Pacifica, CA: ")
+      and rep["title"].endswith("to now"), rep["title"])
+check("summary: one outage (the test is not one), its length and charge", "Park power lost 1 time, 10 min in all; longest 10 min"
+      in txt and "battery down to 71%" in txt, txt)
+check("summary: volts range and time out of range", "Pedestal: 104-119 V" in txt and "outside 108-130 V for about 5 min" in txt, txt)
+check("summary: Starlink draw", "Starlink draw: average 68 W, peak 68 W." in txt, txt)
+check("summary: battery test and bridge gap", "Done and passed" in txt and "Bridge silent 1 time, 10 min in all" in txt, txt)
+check("summary: a line per day", "By day:" in txt and "Fri 12/4 · 104-119 V · peak 68 W · 1 outage 10 min" in txt, txt)
+check("stay: a prep within 6 h keeps the stay", tv.ups_stay_new(T0 + 3 * 3600) is None and tv.ups_stay_current()[0] == sdir)
+tv.ups_stay_record(OB, None, T0 + 6 * 3600)                 # breaker cut while open: carried to the close
+new = tv.ups_stay_new(T0 + 6 * 3600 + 30)
+s2, m2 = tv.ups_stay_current()
+m1 = json.loads((sdir / "meta.json").read_text())
+check("stay: prep closes it and opens the next", new and s2 != sdir and m1["end"] == T0 + 6 * 3600 + 30
+      and m2["started_by"] == "prep", (new, m1.get("end")))
+check("stay: closed files are gzipped", (sdir / "readings.csv.gz").exists() and not (sdir / "readings.csv").exists()
+      and gzip.open(sdir / "events.jsonl.gz", "rt").read().count("stay_end") == 1)
+old = tv.ups_stay_summary(sdir.name, now=T0 + 7 * 3600)
+check("summary: a closed stay reads from the gzip files", not old["current"] and "Park power lost" in "\n".join(old["lines"])
+      and not old["title"].endswith("now"), old)
+check("summary: a bad id is refused", tv.ups_stay_summary("../x") is None and tv.ups_stay_summary("nope") is None)
+tv.ups_stay_record(OB, None, T0 + 6 * 3600 + 60, armed=True)
+tv.ups_stay_record(OL, None, T0 + 7 * 3600, armed=False)
+txt2 = "\n".join(tv.ups_stay_summary(now=T0 + 8 * 3600)["lines"])
+check("summary: the move power-down is not an outage", "Park power never lost." in txt2 and "Move power-down:" in txt2, txt2)
+tv.UPS_STAY_KEEP = 2
+for k in range(4):
+    tv.ups_stay_new(T0 + (8 + 7 * (k + 1)) * 3600)
+check("stay: only the newest closed stays are kept", len([x for x in tv.ups_stay_list() if x["end"]]) == 2
+      and len(tv.ups_stay_list()) == 3, tv.ups_stay_list())
+check("prep starts a new stay (real runs only)", "await loop.run_in_executor(None, ups_stay_new)" in (ROOT / "tvserver.py").read_text())
+tv.UPS_HOST = "starlink-ups.lan"
+with TestClient(tv.app) as c:
+    r = c.get("/ups/stays", headers={"Authorization": "Bearer ph"})
+    r2 = c.get("/ups/stays?id=nope", headers={"Authorization": "Bearer ph"})
+j = r.json()
+check("route /ups/stays: report and list", r.status_code == 200 and j["report"]["current"] and len(j["stays"]) == 3
+      and all("label" in x for x in j["stays"]) and r2.status_code == 404, r.text[:300])
 print("\n%d failed" % len(fails) if fails else "\nall passed")
 sys.exit(1 if fails else 0)

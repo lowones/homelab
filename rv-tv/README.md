@@ -229,10 +229,18 @@ the bridge's NUT Server login (needed only for commands; reads need none).
   Its own USB recovery restarts itself after 0, 1, 5 and 15 min, then gives up; a web UI restart does not reset
   that count, only RST (power-on) or a UPS that reappears does.
 - Bridge log: tvserver listens on UDP `TV_UPS_LOG_PORT` (5514, 0 = off) on every interface (the bridge is on the
-  Starlink LAN, not Tailscale) and keeps only lines from the bridge's address in `.run/ups-bridge.log` (5 MB, one
+  Starlink LAN, not Tailscale) and keeps only lines from the bridge's address in the open stay's `bridge.log` (below; 40 MB, one
   `.1` copy). The `[DIAG] UPS Info` line it repeats every 5 s is kept only when the reading changes; its per-minute
   memory lines (`[DIAG] Stack free`, `[DIAG] Heap`) once an hour. Check/Debug > UPS bridge log shows the last 40. Bridge web UI > System Logs > syslog: server =
   neverland's Starlink IP (no `.lan` name for it, so it breaks if that address changes), port 5514, RFC 3164.
+- Stays: `.run/ups-stays/<start>/` holds one RV stay: `meta.json` (start, end, place), `readings.csv` (one UPS reading
+  a minute: status, pedestal volts, load %, Starlink watts, charge, runtime, battery volts), `events.jsonl` (park power
+  lost/back, bridge silent/back, battery tests) and `bridge.log`. A real Prep for move closes the stay and opens the
+  next (a second prep within 6 h keeps the same stay); the closed stay's files are gzipped and the newest 12 closed
+  stays are kept. The place is read 3 h into the stay. The first stay took the old `.run/ups-bridge.log`.
+  Check/Debug > UPS stay report: this stay so far (outages, pedestal volts, Starlink draw, battery tests, bridge gaps,
+  a line per day) and buttons for earlier stays (`GET /ups/stays[?id=]`). Battery-test and move power-down time on
+  battery is not counted as an outage.
 - Move power-down: a real Prep for move arms `upswatch.py` (one-shot launchd job `com.lowone.upswatch`, outlives
   tvserver). It sets the UPS delays (off `TV_UPS_DELAY_OFF` 20 s, on `TV_UPS_DELAY_ON` 30 s); once the UPS has been on
   battery `TV_UPS_MOVE_TRIGGER` (30) s (the pedestal breaker is cut) it sends `shutdown.return`: Starlink goes dark and
