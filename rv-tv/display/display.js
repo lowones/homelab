@@ -103,7 +103,9 @@ function addBack() {
   if (new URLSearchParams(location.search).get('from') !== 'guest') return;
   const b = document.createElement('button');
   b.id = 'board-back'; b.textContent = '\u2039 RV TV';
-  b.onclick = () => { if (history.length > 1) history.back(); else location.href = '/guest' + location.hash; };
+  // Straight to the menu, never history.back(): after the board was reloaded (pull-to-refresh, or iOS dropping the
+  // page in the background) going back could do nothing at all. replace() keeps the board out of the history.
+  b.onclick = () => location.replace('/guest' + location.hash);
   document.body.appendChild(b);
 }
 
