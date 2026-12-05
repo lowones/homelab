@@ -3743,6 +3743,10 @@ async def prep_flow(dry_run):
             if friend and friend.get("sent"):
                 await asyncio.sleep(10)                  # let iMessage hand the text over before apps start closing
         if not dry_run and UPS_HOST:
+            try:
+                await loop.run_in_executor(None, ups_stay_new)
+            except Exception as e:
+                log.warning("prepmove: new UPS stay not started: %s", e)
             note = await loop.run_in_executor(None, ups_arm)
             if note:
                 warnings.append(note)
@@ -4478,7 +4482,7 @@ UPS_TEST_DAYS = float(os.environ.get("TV_UPS_TEST_DAYS", "30") or 30)
 UPS_STALE_PUSH = float(os.environ.get("TV_UPS_STALE_PUSH", "600") or 600)   # s without a reading = "not reporting" push
 UPS_TEST_WAIT = 120                                                          # s before reading the result
 UPS_LOG_PORT = int(os.environ.get("TV_UPS_LOG_PORT", "5514") or 0)              # UDP syslog from the bridge; 0 = off
-UPS_LOG_MAX = 5_000_000                                                       # bytes, then one .1 copy (~a week)
+UPS_LOG_MAX = 40_000_000                                                      # bytes per stay, then one .1 copy (~8 weeks)
 UPS_LOG_HOURLY = ("[DIAG] Stack free", "[DIAG] Heap:")                         # sent every minute; kept once an hour
 UPS_LOG_QUIET = 24 * 3600                                                     # no line this long = "not arriving" in Check/Debug
 UPS_JOB = "com.lowone.upswatch"
@@ -4496,7 +4500,11 @@ _CTRL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 
 
 def ups_log_file():
-    return RUN_DIR / "ups-bridge.log"
+    """The open stay's bridge.log (the old single file when the stay folder cannot be made)."""
+    try:
+        return ups_stay_current()[0] / "bridge.log"
+    except OSError:
+        return RUN_DIR / "ups-bridge.log"
 
 
 def ups_log_line(data, now):
@@ -4788,10 +4796,367 @@ def ups_test_check(vars_, now):
     d.update(result=res, result_at=now, pending_until=0)
     ups_test_write(d)
     log.info("ups: battery test result: %s", res)
+    ups_stay_event("test", now, result=res[:80], by=d.get("by"))
     low = res.lower()
     if any(w in low for w in ("error", "warning", "fail", "abort")):
         return [("UPS battery test failed", "The Starlink UPS reports \"%s\". The battery may need replacing soon." % res)]
     return []
+
+
+# ---- UPS stays: everything the UPS saw during one RV stay, for Check/Debug > UPS stay report ----------------------
+# A stay runs from one real Prep for move to the next (a second prep within UPS_STAY_MIN keeps the same stay). Each has
+# a folder in .run/ups-stays: meta.json, readings.csv (one UPS reading a minute), events.jsonl (park power lost/back,
+# bridge silent/back, battery tests) and bridge.log (the ESP32's syslog). A closed stay's files are gzipped; the
+# newest UPS_STAY_KEEP closed stays are kept.
+UPS_STAY_KEEP = 12
+UPS_STAY_MIN = 6 * 3600          # a stay younger than this is not split by another prep
+UPS_STAY_PLACE_AFTER = 3 * 3600  # the place is read this long after the stay starts (the RV has arrived by then)
+UPS_STAY_SAMPLE = 60
+UPS_STAY_FILES = ("readings.csv", "events.jsonl", "bridge.log", "bridge.log.1")
+UPS_READING_COLS = ("t", "status", "input_v", "load", "watts", "charge", "runtime", "batt_v")
+_stay = {"id": None, "meta": None, "last_sample": 0.0}
+_stay_lock = threading.Lock()
+
+
+def ups_stays_dir():
+    return RUN_DIR / "ups-stays"
+
+
+def _stay_meta_write(sdir, meta):
+    tmp = sdir / "meta.json.tmp"
+    tmp.write_text(json.dumps(meta, indent=1))
+    tmp.replace(sdir / "meta.json")
+
+
+def _stay_meta_read(sdir):
+    try:
+        d = json.loads((sdir / "meta.json").read_text())
+        return d if isinstance(d, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def ups_stay_current(now=None):
+    """(folder, meta) of the open stay, starting one (and moving an old ups-bridge.log into it) when there is none."""
+    with _stay_lock:
+        root = ups_stays_dir()
+        if _stay["id"]:
+            sdir = root / _stay["id"]
+            if sdir.is_dir():
+                return sdir, _stay["meta"]
+        cur = None
+        try:
+            cur = (root / "current").read_text().strip() or None
+        except OSError:
+            pass
+        meta = _stay_meta_read(root / cur) if cur else None
+        if not meta or meta.get("end"):
+            return _stay_open_locked(time.time() if now is None else now, "first")
+        _stay.update(id=cur, meta=meta)
+        return root / cur, meta
+
+
+def _stay_open_locked(now, why):
+    root = ups_stays_dir()
+    sid = time.strftime("%Y-%m-%d-%H%M", time.localtime(now))
+    n = 2
+    while (root / sid).exists():
+        sid = time.strftime("%Y-%m-%d-%H%M", time.localtime(now)) + "-%d" % n
+        n += 1
+    sdir = root / sid
+    sdir.mkdir(parents=True)
+    meta = {"id": sid, "start": now, "end": None, "place": None, "started_by": why, "ob": None, "down": None}
+    if why == "first":                       # the log from before stays existed
+        old = RUN_DIR / "ups-bridge.log"
+        parts = [p for p in (old.with_name(old.name + ".1"), old) if p.exists()]
+        if parts:
+            with open(sdir / "bridge.log", "ab") as out:
+                for p in parts:
+                    out.write(p.read_bytes())
+            for p in parts:
+                p.unlink()
+    _stay_meta_write(sdir, meta)
+    (root / "current.tmp").write_text(sid)
+    (root / "current.tmp").replace(root / "current")
+    _stay.update(id=sid, meta=meta, last_sample=0.0)
+    _stay_event_locked(sdir, now, "stay_start", by=why)
+    log.info("ups: stay %s started (%s)", sid, why)
+    return sdir, meta
+
+
+def _stay_event_locked(sdir, now, kind, **kw):
+    try:
+        with open(sdir / "events.jsonl", "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(dict(t=round(now, 1), kind=kind, **kw)) + "\n")
+    except OSError as e:
+        log.warning("ups: stay event not written: %s", e)
+
+
+def ups_stay_event(kind, now=None, **kw):
+    try:
+        now = time.time() if now is None else now
+        sdir, _meta = ups_stay_current(now)
+        with _stay_lock:
+            _stay_event_locked(sdir, now, kind, **kw)
+    except OSError as e:
+        log.warning("ups: stay event not written: %s", e)
+
+
+def ups_stay_new(now=None, why="prep"):
+    """Blocking. Closes the open stay and starts the next one (Prep for move). Returns the new stay id, or None when
+    the open stay is younger than UPS_STAY_MIN (a second prep for the same move)."""
+    now = time.time() if now is None else now
+    sdir, meta = ups_stay_current(now)
+    if now - float(meta["start"]) < UPS_STAY_MIN:
+        ups_stay_event("prep_again", now)
+        return None
+    with _stay_lock:
+        _stay_event_locked(sdir, now, "stay_end", by=why)
+        meta["end"] = now
+        _stay_meta_write(sdir, meta)
+        _stay.update(id=None, meta=None)
+        _stay_open_locked(now, why)
+    ups_stay_pack(sdir)
+    ups_stay_prune()
+    return _stay["id"]
+
+
+def ups_stay_pack(sdir):
+    """gzips a closed stay's files (about a tenth of the size)."""
+    import gzip
+    for name in UPS_STAY_FILES:
+        p = sdir / name
+        if not p.exists():
+            continue
+        try:
+            with open(p, "rb") as src, gzip.open(str(p) + ".gz", "wb") as dst:
+                shutil.copyfileobj(src, dst)
+            p.unlink()
+        except OSError as e:
+            log.warning("ups: cannot pack %s: %s", p, e)
+
+
+def ups_stay_prune():
+    closed = [s for s in ups_stay_list() if s["end"]]
+    for s in closed[UPS_STAY_KEEP:]:
+        shutil.rmtree(ups_stays_dir() / s["id"], ignore_errors=True)
+
+
+def ups_stay_list():
+    """Every stay, newest first: [{"id", "start", "end", "place"}]."""
+    out = []
+    try:
+        dirs = [p for p in ups_stays_dir().iterdir() if p.is_dir()]
+    except OSError:
+        return out
+    for p in dirs:
+        m = _stay_meta_read(p)
+        if m:
+            out.append({"id": p.name, "start": m.get("start"), "end": m.get("end"), "place": m.get("place")})
+    return sorted(out, key=lambda s: -float(s["start"] or 0))
+
+
+def ups_stay_record(vars_, error, now, armed=False, testing=False, place=None):
+    """Blocking. Called with every poll: events for park power lost/back and the bridge going silent/back, and one
+    reading a minute in readings.csv. `place` is the RV's place label, stored once the stay is old enough."""
+    sdir, meta = ups_stay_current(now)
+    with _stay_lock:
+        changed = False
+        if error is not None:
+            if not meta.get("down"):
+                meta["down"] = now
+                _stay_event_locked(sdir, now, "bridge_down", error=str(error)[:120])
+                changed = True
+        else:
+            if meta.get("down"):
+                _stay_event_locked(sdir, now, "bridge_up", since=meta["down"], secs=round(now - meta["down"]))
+                meta["down"] = None
+                changed = True
+            fl = nut_mod().flags((vars_ or {}).get("ups.status"))
+            charge = _num((vars_ or {}).get("battery.charge"))
+            ob = meta.get("ob")
+            if "OB" in fl:
+                if not ob:
+                    meta["ob"] = ob = {"t": now, "armed": bool(armed), "test": bool(testing), "min_charge": charge}
+                    _stay_event_locked(sdir, now, "ob_start", armed=bool(armed), test=bool(testing), charge=charge)
+                    changed = True
+                elif charge is not None and (ob.get("min_charge") is None or charge < ob["min_charge"]):
+                    ob["min_charge"] = charge
+                    changed = True
+            elif ob and "OL" in fl:
+                _stay_event_locked(sdir, now, "ob_end", since=ob["t"], secs=round(now - ob["t"]), armed=ob.get("armed"),
+                                   test=ob.get("test"), min_charge=ob.get("min_charge"))
+                meta["ob"] = None
+                changed = True
+            if now - _stay["last_sample"] >= UPS_STAY_SAMPLE - 1:
+                _stay["last_sample"] = now
+                v = vars_ or {}
+                row = [str(int(now)), " ".join(sorted(fl))] + [
+                    "" if _num(v.get(k)) is None else ("%g" % round(_num(v.get(k)), 1))
+                    for k in ("input.voltage", "ups.load", "ups.realpower", "battery.charge", "battery.runtime", "battery.voltage")]
+                new = not (sdir / "readings.csv").exists()
+                with open(sdir / "readings.csv", "a", encoding="utf-8") as fh:
+                    if new:
+                        fh.write(",".join(UPS_READING_COLS) + "\n")
+                    fh.write(",".join(row) + "\n")
+        if place and not meta.get("place") and now - float(meta["start"]) >= UPS_STAY_PLACE_AFTER:
+            meta["place"] = str(place)[:80]
+            changed = True
+        if changed:
+            _stay_meta_write(sdir, meta)
+
+
+def _stay_open_file(sdir, name):
+    import gzip
+    p = sdir / name
+    if p.exists():
+        return open(p, "rt", encoding="utf-8", errors="replace")
+    if (sdir / (name + ".gz")).exists():
+        return gzip.open(str(p) + ".gz", "rt", encoding="utf-8", errors="replace")
+    return None
+
+
+def _fmt_dur(secs):
+    secs = int(max(0, secs))
+    if secs < 60:
+        return "%d s" % secs
+    if secs < 3600:
+        return "%d min" % (secs // 60)
+    if secs < 86400:
+        return "%d h %d min" % (secs // 3600, secs % 3600 // 60)
+    return "%d d %d h" % (secs // 86400, secs % 86400 // 3600)
+
+
+def _fmt_when(t):
+    lt = time.localtime(t)
+    return time.strftime("%a %-m/%-d %-I:%M %p", lt).replace("AM", "am").replace("PM", "pm")
+
+
+def ups_stay_summary(sid=None, now=None):
+    """Blocking. The report for one stay (the open one by default): {"id", "title", "lines"} or None."""
+    now = time.time() if now is None else now
+    if sid is None:
+        sdir, meta = ups_stay_current(now)
+    else:
+        if not re.fullmatch(r"[0-9A-Za-z-]{1,40}", sid or ""):
+            return None
+        sdir = ups_stays_dir() / sid
+        meta = _stay_meta_read(sdir)
+        if not meta:
+            return None
+    start, end = float(meta["start"]), meta.get("end")
+    stop = float(end) if end else now
+    events = []
+    fh = _stay_open_file(sdir, "events.jsonl")
+    if fh:
+        with fh:
+            for ln in fh:
+                try:
+                    events.append(json.loads(ln))
+                except ValueError:
+                    pass
+    rows = []
+    fh = _stay_open_file(sdir, "readings.csv")
+    if fh:
+        with fh:
+            for r in csv.DictReader(fh):
+                rows.append(r)
+    def f(r, k):
+        try:
+            return float(r.get(k) or "")
+        except ValueError:
+            return None
+    nights = (datetime.date.fromtimestamp(stop) - datetime.date.fromtimestamp(start)).days
+    place = meta.get("place") or "place not known yet"
+    title = "%s: %s to %s" % (place, _fmt_when(start), _fmt_when(stop) if end else "now")
+    L = ["%s, %d night%s%s." % (_fmt_dur(stop - start), nights, "" if nights == 1 else "s", "" if end else " so far")]
+    # park power
+    outs, moves, tests = [], [], []
+    for e in events:
+        if e.get("kind") == "ob_end":
+            (moves if e.get("armed") else tests if e.get("test") else outs).append(e)
+    ob = meta.get("ob") if not end else None
+    if ob and not ob.get("armed") and not ob.get("test"):
+        outs.append({"since": ob["t"], "secs": now - ob["t"], "min_charge": ob.get("min_charge"), "open": True})
+    if outs:
+        tot = sum(e["secs"] for e in outs)
+        longest = max(outs, key=lambda e: e["secs"])
+        mc = [e["min_charge"] for e in outs if e.get("min_charge") is not None]
+        L.append("Park power lost %d time%s, %s in all; longest %s (%s)%s." % (
+            len(outs), "" if len(outs) == 1 else "s", _fmt_dur(tot), _fmt_dur(longest["secs"]), _fmt_when(longest["since"]),
+            ("; battery down to %d%%" % min(mc)) if mc else ""))
+        for e in outs[-8:]:
+            L.append("  %s: %s%s" % (_fmt_when(e["since"]), _fmt_dur(e["secs"]), " (still on battery)" if e.get("open") else ""))
+    else:
+        L.append("Park power never lost.")
+    for e in moves:
+        L.append("Move power-down: %s, %s on battery." % (_fmt_when(e["since"]), _fmt_dur(e["secs"])))
+    # pedestal volts, Starlink power
+    ol = [r for r in rows if "OL" in (r.get("status") or "").split() and "OB" not in (r.get("status") or "").split()]
+    vs = sorted(v for v in (f(r, "input_v") for r in ol) if v is not None and v >= 50)
+    if vs:
+        bad = sum(1 for v in vs if not (UPS_VOLT_LOW <= v <= UPS_VOLT_HIGH))
+        L.append("Pedestal: %d-%d V, typical %d V%s." % (round(vs[0]), round(vs[-1]), round(vs[len(vs) // 2]),
+                 (", outside %d-%d V for about %s" % (UPS_VOLT_LOW, UPS_VOLT_HIGH, _fmt_dur(bad * UPS_STAY_SAMPLE))) if bad
+                 else ", always in range"))
+    ws = [w for w in (f(r, "watts") for r in rows) if w is not None]
+    if ws:
+        L.append("Starlink draw: average %d W, peak %d W." % (round(sum(ws) / len(ws)), round(max(ws))))
+    for e in events:
+        if e.get("kind") == "test":
+            L.append("Battery test %s: %s." % (_fmt_when(e["t"]), e.get("result") or "?"))
+    # the bridge
+    gaps = [e for e in events if e.get("kind") == "bridge_up"]
+    if meta.get("down") and not end:
+        gaps.append({"since": meta["down"], "secs": now - meta["down"], "open": True})
+    if gaps:
+        L.append("Bridge silent %d time%s, %s in all%s." % (len(gaps), "" if len(gaps) == 1 else "s",
+                 _fmt_dur(sum(g["secs"] for g in gaps)), "; not answering now" if any(g.get("open") for g in gaps) else ""))
+    else:
+        L.append("Bridge answered the whole time.")
+    # one line a day
+    days = {}
+    for r in rows:
+        t = f(r, "t")
+        if t is None:
+            continue
+        d = days.setdefault(datetime.date.fromtimestamp(t), {"v": [], "w": [], "out": 0, "secs": 0})
+        v, w = f(r, "input_v"), f(r, "watts")
+        if r in ol and v is not None and v >= 50:
+            d["v"].append(v)
+        if w is not None:
+            d["w"].append(w)
+    for e in outs:
+        d = days.setdefault(datetime.date.fromtimestamp(e["since"]), {"v": [], "w": [], "out": 0, "secs": 0})
+        d["out"] += 1
+        d["secs"] += e["secs"]
+    if days:
+        L.append("")
+        L.append("By day:")
+        for day in sorted(days):
+            d = days[day]
+            bits = [day.strftime("%a %-m/%-d")]
+            bits.append(("%d-%d V" % (round(min(d["v"])), round(max(d["v"])))) if d["v"] else "no volts")
+            if d["w"]:
+                bits.append("peak %d W" % round(max(d["w"])))
+            bits.append(("%d outage%s %s" % (d["out"], "" if d["out"] == 1 else "s", _fmt_dur(d["secs"]))) if d["out"] else "no outages")
+            L.append("  " + " · ".join(bits))
+    return {"id": meta["id"], "title": title, "lines": L, "current": not end}
+
+
+async def ups_stay_poll(v, error, now, armed=False):
+    """Records the poll in the open stay; never lets the record break the poll."""
+    try:
+        place, m = None, _stay.get("meta")
+        if m and not m.get("place") and now - float(m["start"]) >= UPS_STAY_PLACE_AFTER:   # once per stay
+            try:
+                place = (await current_location()).get("label")
+            except Exception:
+                place = None
+        testing = ups_testing(now)
+        await asyncio.get_running_loop().run_in_executor(None, lambda: ups_stay_record(v, error, now, armed, testing, place))
+    except Exception as e:
+        log.warning("ups: stay record failed: %s", e)
 
 
 async def ups_poll_once():
@@ -4805,6 +5170,7 @@ async def ups_poll_once():
             log.warning("ups: %s", e)
         _ups["error"] = str(e)[:120] or type(e).__name__
         now = time.time()
+        await ups_stay_poll(None, _ups["error"], now)
         for title, body in ups_stale_step(_ups["error"], now, armed=ups_watch(now).get("state") == "armed"):
             log.info("ups: %s: %s", title, body)
             await push_all(title, body)
@@ -4814,6 +5180,7 @@ async def ups_poll_once():
     now = time.time()
     _ups.update(vars=v, at=now, error=None)
     armed = ups_watch(now).get("state") == "armed"
+    await ups_stay_poll(v, None, now, armed)
     pushes = ups_stale_step(None, now, armed) + ups_step(v, now, armed=armed) + ups_test_check(v, now)
     if ups_test_due(v, now, armed):
         why = await loop.run_in_executor(None, ups_test_start, now)
@@ -4901,6 +5268,22 @@ async def ups_log_get(n: int = Query(40, ge=1, le=500), who: Who = Depends(need(
     return {"listening": bool(_ups_log["transport"]), "port": UPS_LOG_PORT, "bridge_ip": _ups_log["ip"],
             "last_at": last, "quiet": last is None or now - last > UPS_LOG_QUIET, "dropped": _ups_log["dropped"],
             "error": _ups_log["error"], "lines": ups_log_tail(n), "now": now}
+
+
+@app.get("/ups/stays")
+async def ups_stays_get(id: str = Query(None, max_length=40), who: Who = Depends(need("status"))):
+    """Check/Debug > UPS stay report: one stay's summary (the open one by default) and the list of stays."""
+    if not UPS_HOST:
+        raise HTTPException(404, "No Starlink UPS is set up (TV_UPS_HOST).")
+    loop = asyncio.get_running_loop()
+    rep = await loop.run_in_executor(None, ups_stay_summary, id)
+    if rep is None:
+        raise HTTPException(404, "No such stay.")
+    stays = await loop.run_in_executor(None, ups_stay_list)
+    return {"report": rep, "stays": [{"id": x["id"], "place": x["place"], "start": x["start"], "end": x["end"],
+                                      "label": "%s, from %s" % (x["place"] or "place not known yet",
+                                                                time.strftime("%-m/%-d", time.localtime(x["start"])))}
+                                     for x in stays]}
 
 
 @app.post("/ups/arm")
@@ -5231,6 +5614,7 @@ form button{padding:12px 14px}
  <button id="ua-go" data-act="display" onclick="upsArmTap()">Arm UPS power-down</button>
  <button data-act="display" onclick="upsDisarm()">Cancel UPS power-down</button>
  <button id="ul-go" data-act="status" onclick="upsLog()">UPS bridge log</button>
+ <button id="us-go" data-act="status" onclick="upsStays()">UPS stay report</button>
  <button data-act="display" onclick="upsCall('/ups/test','Battery test started: about 10 s on battery. The result shows here in about 2 minutes.');setTimeout(toolsInfo,130000)">Test UPS battery</button>
  <button onclick="view('tools')">Back</button>
 </div>
@@ -5650,6 +6034,30 @@ async function upsLog(){
     else head='Last line '+ago(j.last_at,j.now)+(j.quiet?': nothing for a day. Has the Starlink address of neverland changed?':'.');
     show(head);
     o.textContent=(j.lines||[]).slice().reverse().join('\\n');
+  }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
+  finally{b.disabled=false}
+}
+async function upsStays(id){
+  var b=document.getElementById('us-go'),o=document.getElementById('tl-cams');
+  b.disabled=true;o.textContent='';o.style.whiteSpace='pre-wrap';
+  show('Reading the UPS stay...');
+  try{
+    var r=await api('GET','/ups/stays'+(id?'?id='+encodeURIComponent(id):''));
+    if(r.status==401){show('This link is not valid any more. Ask Devon for a new one.');return}
+    if(r.status==403){show('Not allowed for your link.');return}
+    if(!r.ok){show(r.j.detail||('Could not read: '+r.status));return}
+    var rep=r.j.report;
+    show((rep.current?'This stay: ':'')+rep.title);
+    var t=document.createElement('div');t.textContent=rep.lines.join('\\n');o.appendChild(t);
+    var others=(r.j.stays||[]).filter(function(x){return x.id!=rep.id});
+    if(others.length){
+      var h=document.createElement('div');h.textContent='\\nOther stays:';o.appendChild(h);
+      others.forEach(function(x){
+        var k=document.createElement('button');k.textContent=x.end?x.label:'This stay';
+        k.style.cssText='display:block;width:100%;margin-top:6px;padding:10px 8px';
+        k.onclick=function(){upsStays(x.end?x.id:null)};o.appendChild(k);
+      });
+    }
   }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
   finally{b.disabled=false}
 }
