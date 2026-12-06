@@ -29,7 +29,7 @@ var Calc = (function () {
 
   var DEFAULT_GOALS = {
     goal: 1690, perStep: 0.018, carbPct: 50, fatPct: 30, protPct: 20, netCarbs: true,
-    goalWeight: 0, startDay: "", streakDay: "2026-12-05", streakCount: 1301,
+    goalWeight: 0, startDay: "", streakDay: "2026-12-05", streakCount: 1301, healthCredit: 100,
   };
   var REFERENCE_POUNDS = 170;
 
@@ -95,6 +95,7 @@ var Calc = (function () {
     var a = s.activity[day];
     if (!a) return 0;
     if (a.importedKcal != null) return a.importedKcal;
+    if (a.healthKcal != null) return a.healthKcal * (s.goals.healthCredit == null ? 100 : s.goals.healthCredit) / 100;
     if (a.steps == null) return 0;
     var lb = pounds(s, day) || REFERENCE_POUNDS;
     return a.steps * s.goals.perStep * lb / REFERENCE_POUNDS;
@@ -226,7 +227,7 @@ var Calc = (function () {
     return {
       goal: Math.round(v("goal")), perStep: +v("perStep"), carbPct: Math.round(v("carbPct")), fatPct: Math.round(v("fatPct")),
       protPct: Math.round(v("protPct")), netCarbs: !!v("netCarbs"), goalWeight: +v("goalWeight") || 0, startDay: v("startDay") || "",
-      streakDay: v("streakDay"), streakCount: Math.round(v("streakCount")),
+      streakDay: v("streakDay"), streakCount: Math.round(v("streakCount")), healthCredit: Math.round(v("healthCredit")),
     };
   }
 

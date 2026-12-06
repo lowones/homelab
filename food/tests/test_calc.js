@@ -57,4 +57,13 @@ ok("goal record has every field", gr.goal === 1600 && gr.carbPct === 45 && gr.fa
 s.byDay["2026-12-06"][0].foodID = "usda:1"; s.foods["usda:1"] = f;
 ok("recents", Calc.recents(s, 5).length === 1 && Calc.recents(s, 5)[0].id === "usda:1");
 
+// GoatOverlord: Apple Health's active energy, at the credit percent; MyFitnessPal's import still wins.
+var h = Calc.build([{ kind: "activity", id: "2026-12-07", data: { steps: 9000, healthKcal: 400 } },
+                    { kind: "activity", id: "2026-12-08", data: { importedKcal: 300, healthKcal: 400 } },
+                    { kind: "setting", id: "goals", data: { goal: 2000, healthCredit: 75 } }]);
+ok("health energy at its credit", Calc.activityKcal(h, "2026-12-07") === 300 && Calc.goal(h, "2026-12-07") === 2300);
+ok("import beats health", Calc.activityKcal(h, "2026-12-08") === 300);
+delete h.goals.healthCredit;
+ok("credit defaults to 100", Calc.activityKcal(h, "2026-12-07") === 400);
+
 print(fails ? "\n" + fails + " failed" : "\nall ok");
