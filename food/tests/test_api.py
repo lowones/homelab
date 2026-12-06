@@ -105,6 +105,33 @@ check("scripts served", c.get("/app.js").status_code == 200 and c.get("/calc.js"
 check("other files 404", c.get("/app.py.js").status_code == 404 and c.get("/x.js").status_code == 404)
 check("export needs token", c.get("/v1/export").status_code == 401)
 
+# Export gives the cursor to sync on from.
+ex = c.get("/v1/export", headers=P).json()
+check("export has cursor", ex["cursor"] == sync(P, 0)["cursor"] or ex["cursor"] > 0, ex.get("cursor"))
+
+# Food search: built-in ranking like the app, saved foods first, branded needs a key.
+def names(q):
+    return [f["name"] for f in c.get("/v1/foods/search", headers=P, params={"q": q}).json()["builtin"]]
+check("egg finds eggs, not eggplant", names("egg")[0].lower().startswith("egg,"), names("egg")[:3])
+check("apple first is apples", names("apple")[0].lower().startswith("apples"), names("apple")[:3])
+check("no words, no hits", names("  ") == [])
+r = c.get("/v1/foods/search", headers=P, params={"q": "chicken breast"}).json()
+b = r["builtin"][0]
+check("built-in shape", b["id"].startswith("usda:") and "kcal" in b["per100g"]["values"] and isinstance(b["servings"], list), b)
+check("branded note without key", r["note"] and "USDA_KEY" in r["note"] and r["branded"] == [])
+sync(P, 0, [ch("food", "custom:bar", 500, {"id": "custom:bar", "name": "Protein bar", "brand": "Acme", "servings": [],
+                                            "perServing": {"values": {"kcal": 200}}, "servingLabel": "1 bar"}),
+            ch("favorite", "custom:bar", 500, {})])
+r = c.get("/v1/foods/search", headers=P, params={"q": "acme"}).json()
+check("saved foods found by brand", [f["id"] for f in r["saved"]] == ["custom:bar"], r["saved"])
+check("search needs token", c.get("/v1/foods/search", params={"q": "egg"}).status_code == 401)
+u = api.usda_food({"fdcId": 5, "description": "DIET COKE", "brandName": "BEN & JERRY'S", "gtinUpc": "049000028911",
+                   "servingSize": 360, "servingSizeUnit": "MLT", "householdServingFullText": "12 fl oz",
+                   "foodNutrients": [{"nutrientId": 1008, "value": 0}, {"nutrientId": 1003, "value": 0.5}]})
+check("USDA food mapped like the app", u["name"] == "Diet Coke" and u["brand"] == "Ben & Jerry's" and
+      u["servings"] == [{"label": "12 fl oz (360 ml)", "grams": 360.0}] and u["per100g"]["values"] == {"kcal": 0.0, "prot": 0.5}, u)
+check("USDA food without calories skipped", api.usda_food({"fdcId": 6, "description": "x", "foodNutrients": []}) is None)
+
 # Backups: one a day, 30 kept.
 day = 86400
 base = time.mktime((2026, 1, 1, 12, 0, 0, 0, 0, -1))

@@ -170,7 +170,68 @@ var Calc = (function () {
     });
   }
 
+  function scale(values, f) {
+    var out = {};
+    for (var k in values || {}) out[k] = values[k] * f;
+    return out;
+  }
+
+  /// The ways to measure a food, the label serving first, "g" last (CalorieModels.swift Food.options).
+  /// Each: {label, values} for one of it.
+  function options(food) {
+    var out = [];
+    if (food.perServing) out.push({ label: food.servingLabel || "1 serving", values: food.perServing.values || {} });
+    if (food.per100g) {
+      (food.servings || []).forEach(function (sv) {
+        if (!(sv.grams > 0) || out.some(function (o) { return o.label === sv.label; })) return;
+        out.push({ label: sv.label, values: scale(food.per100g.values, sv.grams / 100) });
+      });
+      out.push({ label: "g", values: scale(food.per100g.values, 0.01) });
+    }
+    return out;
+  }
+
+  function subtitle(food) {
+    var o = options(food)[0], first = null;
+    if (o) first = o.label === "g" ? Math.round((o.values.kcal || 0) * 100) + " cal per 100 g" : Math.round(o.values.kcal || 0) + " cal, " + o.label;
+    return [food.brand, first].filter(Boolean).join(" · ");
+  }
+
+  /// Foods logged lately, newest first, each once.
+  function recents(s, limit) {
+    var seen = {}, out = [], all = [];
+    Object.keys(s.byDay).forEach(function (d) { all = all.concat(s.byDay[d]); });
+    all.sort(function (a, b) { return a.time < b.time ? 1 : a.time > b.time ? -1 : 0; });
+    for (var i = 0; i < all.length && out.length < (limit || 40); i++) {
+      var id = all[i].foodID;
+      if (!id || seen[id] || !s.foods[id]) continue;
+      seen[id] = true;
+      out.push(s.foods[id]);
+    }
+    return out;
+  }
+
+  /// What the phone expects: an upper-case UUID, and ISO 8601 times without fractions.
+  function newId() {
+    if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID().toUpperCase();
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16);
+    }).toUpperCase();
+  }
+  function isoNow() { return new Date().toISOString().replace(/\.\d{3}Z$/, "Z"); }
+
+  /// All goal fields, as the phone's GoalSettings needs every one.
+  function goalRecord(g) {
+    var d = DEFAULT_GOALS, v = function (k) { return g[k] == null ? d[k] : g[k]; };
+    return {
+      goal: Math.round(v("goal")), perStep: +v("perStep"), carbPct: Math.round(v("carbPct")), fatPct: Math.round(v("fatPct")),
+      protPct: Math.round(v("protPct")), netCarbs: !!v("netCarbs"), goalWeight: +v("goalWeight") || 0, startDay: v("startDay") || "",
+      streakDay: v("streakDay"), streakCount: Math.round(v("streakCount")),
+    };
+  }
+
   return {
+    scale: scale, options: options, subtitle: subtitle, recents: recents, newId: newId, isoNow: isoNow, goalRecord: goalRecord,
     INFO: INFO, MEALS: MEALS, DEFAULT_GOALS: DEFAULT_GOALS, dayKey: dayKey, dateOf: dateOf, addDays: addDays,
     today: today, build: build, entries: entries, sum: sum, carbsShown: carbsShown, carbs: carbs, pounds: pounds,
     weighIn: weighIn, activityKcal: activityKcal, goal: goal, macroGoals: macroGoals, logged: logged, streak: streak,
