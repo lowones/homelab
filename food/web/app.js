@@ -150,7 +150,7 @@
     h += '<div class="flame' + (C.logged(S, C.today()) ? "" : " off") + '">🔥<br>' + C.streak(S).toLocaleString() + "</div></div>";
     h += '<div class="row"><b>Calories</b><span class="r big">' + int(food.kcal) + ' <span class="sub">/ ' + int(goal) + "</span></span></div>" + bar(food.kcal, goal);
     h += '<div class="row" style="border:0"><b class="' + (left < 0 ? "bad" : "") + '">' + int(Math.abs(left)) + (left < 0 ? " over" : " remaining") + '</b><span class="sub">Base ' +
-      int(S.goals.goal) + " + " + (a.importedKcal != null ? "exercise" : "steps") + " " + int(act) + (a.steps != null ? " · " + int(a.steps) + " steps" : "") + "</span></div></div>";
+      int(S.goals.goal) + " + " + (a.importedKcal != null ? "exercise" : a.healthKcal != null ? "Apple Health" : "steps") + " " + int(act) + (a.steps != null ? " · " + int(a.steps) + " steps" : "") + "</span></div></div>";
 
     h += '<div class="card macros">' + [[C.carbLabel(S), C.carbs(S, day), mg.carbs], ["Fat", food.fat, mg.fat], ["Protein", food.prot, mg.protein]].map(function (m) {
       return '<div><div class="sub">' + m[0] + '</div><div class="num"><b>' + int(m[1]) + "</b> / " + int(m[2]) + " g</div>" + bar(m[1], m[2], true) + "</div>";
