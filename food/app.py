@@ -22,15 +22,20 @@ import os
 import re
 import secrets
 import sqlite3
+import string
 import sys
 import threading
 import time
+import urllib.parse
+import urllib.request
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
+USDA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "usda_foods.json")
+USDA_KEY = os.environ.get("USDA_KEY", "")
 DB_PATH = os.environ.get("FOOD_DB", "/data/food.db")
 BACKUP_DIR = os.environ.get("FOOD_BACKUPS", os.path.join(os.path.dirname(DB_PATH) or ".", "backups"))
 BACKUP_KEEP = 30
@@ -230,9 +235,154 @@ def sync(body: SyncIn, pid: int = Depends(who)):
 
 @app.get("/v1/export")
 def export(pid: int = Depends(who)):
-    """Everything not deleted, for a download or a fresh client."""
-    rows = db().execute("SELECT * FROM records WHERE person_id = ? AND deleted = 0 ORDER BY kind, id", (pid,))
-    return {"records": [_out(r) for r in rows]}
+    """Everything not deleted, for a download or a fresh client, and the cursor to sync on from."""
+    c = db()
+    cursor = c.execute("SELECT COALESCE(MAX(seq), 0) FROM records WHERE person_id = ?", (pid,)).fetchone()[0]
+    rows = c.execute("SELECT * FROM records WHERE person_id = ? AND deleted = 0 ORDER BY kind, id", (pid,))
+    return {"cursor": cursor, "records": [_out(r) for r in rows]}
+
+
+# ---------- food search (the web page's Add food) ----------
+# Food objects have BatBelt's shape (CalorieModels.swift Food): id, name, brand, barcode, per100g/perServing as
+# {"values": {...}}, servingLabel, servings [{label, grams}] (always present: the phone needs the key).
+
+_builtin = None
+
+
+def _words(s):
+    return [w for w in re.split(r"[^0-9a-z]+", s.lower()) if w]
+
+
+def builtin_foods():
+    """The USDA basics the app has built in (usda_foods.json, ~8k whole foods), loaded once."""
+    global _builtin
+    if _builtin is None:
+        rows = []
+        try:
+            j = json.load(open(USDA_FILE))
+        except OSError:
+            j = {"keys": [], "foods": []}
+        keys = j["keys"]
+        for f in j["foods"]:
+            fid, name, vals, servs = f[0], f[1], f[2], f[3] if len(f) > 3 else []
+            food = {"id": "usda:%d" % fid, "name": name,
+                    "per100g": {"values": {k: v for k, v in zip(keys, vals) if v is not None}},
+                    "servings": [{"label": l, "grams": g} for l, g in servs]}
+            rows.append((food, _words(name)))
+        _builtin = rows
+    return _builtin
+
+
+def _whole(word, w):
+    return word == w or word == w + "s" or word == w + "es"
+
+
+def search_builtin(query, limit=40):
+    """Same ranking as the app (FoodSources.swift BuiltInFoods.search): every query word starts a word of the name;
+    whole words, the first word and short names first; restaurant names (all caps) later; raw a little earlier."""
+    q = _words(query)
+    if not q:
+        return []
+    wants_raw = "raw" in q
+    hits = []
+    for food, words in builtin_foods():
+        if not all(any(x.startswith(w) for x in words) for w in q):
+            continue
+        name = food["name"]
+        score = len(name)
+        for w in q:
+            score += -50 if any(_whole(x, w) for x in words) else 30
+        if words:
+            first = words[0]
+            score -= 200 if _whole(first, q[0]) else 60 if first.startswith(q[0]) else 0
+        if any(len(t) > 3 and t == t.upper() and any(ch.isalpha() for ch in t) for t in name.split(" ")):
+            score += 80
+        if not wants_raw and "raw" in words:
+            score -= 10
+        hits.append((score, name, food))
+    hits.sort(key=lambda h: (h[0], h[1]))
+    return [h[2] for h in hits[:limit]]
+
+
+USDA_IDS = {1008: "kcal", 1004: "fat", 1258: "sat", 1292: "mono", 1293: "poly", 1257: "trans", 1253: "chol",
+            1093: "na", 1092: "k", 1005: "carb", 1079: "fiber", 2000: "sugar", 1003: "prot", 1106: "vitA",
+            1162: "vitC", 1087: "ca", 1089: "fe"}
+
+
+def _num(x):
+    return ("%d" % x) if x == int(x) else ("%g" % x)
+
+
+def _titled(s):
+    return string.capwords(s) if s and s == s.upper() else s
+
+
+def usda_food(f):
+    """A branded food from USDA's search, as the app makes it (FoodSources.swift USDAFoods.food)."""
+    if "fdcId" not in f or "description" not in f:
+        return None
+    vals = {}
+    for x in f.get("foodNutrients") or []:
+        k = USDA_IDS.get(x.get("nutrientId"))
+        if k and isinstance(x.get("value"), (int, float)):
+            vals[k] = float(x["value"])
+    if "kcal" not in vals:
+        return None
+    servings = []
+    size = f.get("servingSize")
+    if isinstance(size, (int, float)) and size > 0:
+        unit = (f.get("servingSizeUnit") or "g").lower()
+        u = "ml" if unit.startswith("ml") or unit == "mlt" else "g"
+        house = (f.get("householdServingFullText") or "").strip()
+        label = ("1 serving (%s %s)" % (_num(size), u)) if not house else house if "(" in house else "%s (%s %s)" % (house, _num(size), u)
+        servings.append({"label": label, "grams": float(size)})
+    brand = f.get("brandName") or f.get("brandOwner")
+    out = {"id": "usda:%d" % f["fdcId"], "name": _titled(f["description"]), "per100g": {"values": vals},
+           "servings": servings}
+    if brand:
+        out["brand"] = _titled(brand)
+    if f.get("gtinUpc"):
+        out["barcode"] = f["gtinUpc"]
+    return out
+
+
+def search_usda(query, size=25):
+    if not USDA_KEY:
+        return None
+    url = "https://api.nal.usda.gov/fdc/v1/foods/search?" + urllib.parse.urlencode(
+        {"api_key": USDA_KEY, "query": query, "dataType": "Branded", "pageSize": size})
+    req = urllib.request.Request(url, headers={"User-Agent": "food-diary"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        j = json.load(r)
+    return [x for x in (usda_food(f) for f in j.get("foods") or []) if x]
+
+
+@app.get("/v1/foods/search")
+def food_search(q: str, branded: int = 1, pid: int = Depends(who)):
+    """Saved foods (favorites first), the built-in USDA basics, and USDA branded foods (with a key)."""
+    q = q.strip()[:100]
+    words = q.lower().split()
+    saved = []
+    if words:
+        favs = {r["id"] for r in db().execute(
+            "SELECT id FROM records WHERE person_id = ? AND kind = 'favorite' AND deleted = 0", (pid,))}
+        for r in db().execute("SELECT id, data FROM records WHERE person_id = ? AND kind = 'food' AND deleted = 0", (pid,)):
+            f = json.loads(r["data"])
+            hay = (f.get("name", "") + " " + (f.get("brand") or "")).lower()
+            if all(w in hay for w in words):
+                saved.append(f)
+        saved.sort(key=lambda f: (f["id"] not in favs, f.get("name", "")))
+    out = {"saved": saved[:30], "builtin": search_builtin(q), "branded": [], "note": None}
+    if branded and q:
+        if not USDA_KEY:
+            out["note"] = "Branded foods need USDA_KEY in food.env on the server."
+        else:
+            try:
+                out["branded"] = search_usda(q)
+            except Exception as e:
+                code = getattr(e, "code", None)
+                out["note"] = "USDA's hourly limit is used up." if code == 429 else "USDA search failed (%s)." % (code or type(e).__name__)
+    return out
 
 
 @app.get("/v1/stats")

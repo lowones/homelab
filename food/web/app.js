@@ -1,10 +1,13 @@
-// Food diary web page: read-only views of the BatBelt Calories records (Diary, Progress, Reports) and a CSV download.
-// Data comes from GET /v1/export with the token kept in this browser. Math lives in calc.js.
+// Food diary web page: the BatBelt Calories records (Diary, Progress, Reports), editing, food search, a CSV download.
+// Loads GET /v1/export once, then saves and pulls with POST /v1/sync from its cursor, like the phone (newest change
+// wins). The token is kept in this browser. Math lives in calc.js.
 (function () {
   "use strict";
   var C = Calc;
   var main = document.getElementById("main");
   var S = null;                     // built state
+  var R = {};                       // "kind/id" -> record, as the server has it
+  var cursor = 0;
   var view = { tab: "diary", day: C.today(), wRange: 1, rRange: 0 };
 
   function store(k, v) {
@@ -36,7 +39,12 @@
     fetch("v1/export", { headers: { Authorization: "Bearer " + tok } }).then(function (r) {
       if (r.status === 401) { store("foodToken", null); return login("That token was not accepted."); }
       if (!r.ok) throw new Error("The server answered " + r.status);
-      return r.json().then(function (j) { S = C.build(j.records); route(); });
+      return r.json().then(function (j) {
+        R = {};
+        j.records.forEach(function (x) { R[x.kind + "/" + x.id] = x; });
+        cursor = j.cursor || 0;
+        rebuild();
+      });
     }).catch(function (e) { main.innerHTML = '<div class="card err">' + esc(e.message) + ' <button class="btn" id="retry">Try again</button></div>'; document.getElementById("retry").onclick = load; });
   }
 
@@ -52,6 +60,42 @@
     };
   }
 
+  function rebuild() { S = C.build(Object.keys(R).map(function (k) { return R[k]; })); route(); }
+
+  function put(x) { if (x.deleted) delete R[x.kind + "/" + x.id]; else R[x.kind + "/" + x.id] = x; }
+
+  /// Saves changes [{kind, id, data}|{kind, id, deleted: true}] and pulls anything newer. Returns a promise.
+  function write(changes) {
+    var now = Date.now() / 1000;
+    changes = changes.map(function (c) { return { kind: c.kind, id: c.id, updated: now, deleted: !!c.deleted, data: c.deleted ? null : c.data }; });
+    return sync(changes).then(function () { closeSheet(); rebuild(); }, function (e) { alert2(e.message); });
+  }
+
+  function sync(changes) {
+    return fetch("v1/sync", {
+      method: "POST", headers: { Authorization: "Bearer " + store("foodToken"), "Content-Type": "application/json" },
+      body: JSON.stringify({ cursor: cursor, changes: changes || [] }),
+    }).then(function (r) {
+      if (r.status === 401) { store("foodToken", null); login("That token was not accepted."); throw new Error("Signed out"); }
+      if (!r.ok) throw new Error("Not saved: the server answered " + r.status);
+      return r.json();
+    }).then(function (j) {
+      (changes || []).forEach(put);
+      j.changes.forEach(put);                       // includes the server's copy of anything it turned down
+      cursor = j.cursor;
+      if (j.more) return sync([]);
+    });
+  }
+
+  function pull() { sync([]).then(rebuild, function (e) { alert2(e.message); }); }
+
+  function alert2(msg) {
+    var el = document.getElementById("sheetErr") || main;
+    var p = document.createElement("p");
+    p.className = "err"; p.textContent = msg;
+    el.prepend(p);
+  }
+
   // ---------- routing ----------
 
   function route() {
@@ -59,6 +103,8 @@
     view.tab = ["diary", "progress", "reports"].indexOf(h[0]) >= 0 ? h[0] : "diary";
     if (view.tab === "diary" && /^\d{4}-\d{2}-\d{2}$/.test(h[1] || "")) view.day = h[1];
     tabs();
+    var gb = document.getElementById("menu");
+    gb.hidden = false; gb.textContent = "Goals"; gb.onclick = goalsSheet;
     if (view.tab === "diary") diary();
     else if (view.tab === "progress") progress();
     else reports();
@@ -78,12 +124,12 @@
   function footer() {
     var f = document.createElement("div");
     f.className = "card";
-    f.innerHTML = '<button class="btn plain" id="csv">Download diary (CSV)</button> <button class="btn plain" id="reload">Reload</button> <button class="btn plain" id="out">Sign out</button>' +
-      '<p class="sub">Read-only for now. Changes on the phone show here after it syncs; Reload to fetch them.</p>';
+    f.innerHTML = '<button class="btn plain" id="csv">Download diary (CSV)</button> <button class="btn plain" id="reload">Get phone changes</button> <button class="btn plain" id="out">Sign out</button>' +
+      '<p class="sub">Changes here reach the phone when it next opens or syncs. Phone changes show here after it syncs.</p>';
     main.appendChild(f);
     document.getElementById("csv").onclick = csv;
-    document.getElementById("reload").onclick = load;
-    document.getElementById("out").onclick = function () { store("foodToken", null); S = null; login(); };
+    document.getElementById("reload").onclick = pull;
+    document.getElementById("out").onclick = function () { store("foodToken", null); S = null; document.getElementById("menu").hidden = true; login(); };
   }
 
   // ---------- diary ----------
@@ -114,17 +160,19 @@
       var list = C.entries(S, day, meal), t = C.sum(list);
       var nc = list.reduce(function (s, e) { return s + C.carbsShown(S, e); }, 0);
       h += '<div class="card meal"><h2><span>' + meal + "</span>" + (list.length ? '<span class="num">' + macroLine(nc, t.fat, t.prot) + " · <b>" + int(t.kcal) + "</b></span>" : "") + "</h2>";
-      if (!list.length) h += '<div class="sub">Nothing logged</div>';
       list.forEach(function (e) {
-        h += '<div class="row"><div class="l"><div class="name">' + esc(e.name) + '</div><div class="sub">' +
+        h += '<div class="row tap" data-e="' + esc(e.id) + '"><div class="l"><div class="name">' + esc(e.name) + '</div><div class="sub">' +
           esc([e.brand, C.amountText(e)].filter(Boolean).join(" · ")) + '</div><div class="sub num">' +
           macroLine(C.carbsShown(S, e), C.n(e, "fat"), C.n(e, "prot")) + '</div></div><div class="r">' + int(C.n(e, "kcal")) + "</div></div>";
       });
-      h += "</div>";
+      var y = C.entries(S, C.addDays(day, -1), meal).length;
+      h += '<div class="acts"><button class="btn plain" data-add="' + meal + '">+ Add food</button><button class="btn plain" data-quick="' + meal + '">Quick add</button>' +
+        (y ? '<button class="btn plain" data-copy="' + meal + '">Copy from yesterday (' + y + ")</button>" : "") + "</div></div>";
     });
 
     var w = C.weighIn(S, day);
-    h += '<div class="card"><h2>Weight</h2>' + (w ? '<div class="num">' + lb(w.pounds) + " lb</div>" : '<div class="sub">No weigh-in this day</div>') + "</div>";
+    h += '<div class="card"><h2>Weight</h2>' + (w ? '<div class="row tap" id="wedit"><span class="num">' + lb(w.pounds) + ' lb</span><span class="sub">Edit</span></div>'
+      : '<button class="btn plain" id="wadd">+ Weigh in</button>') + "</div>";
     h += '<div class="card"><details><summary>All nutrients</summary>' + nutrientTable(food) + "</details></div>";
     main.innerHTML = h;
 
@@ -134,6 +182,14 @@
     document.getElementById("pick").onchange = function (e) { if (e.target.value) to(e.target.value); };
     var t = document.getElementById("tod"); if (t) t.onclick = function () { to(C.today()); };
     main.querySelectorAll(".week button").forEach(function (b) { b.onclick = function () { to(b.dataset.d); }; });
+    var byId = {};
+    (S.byDay[day] || []).forEach(function (e) { byId[e.id] = e; });
+    main.querySelectorAll("[data-e]").forEach(function (r) { r.onclick = function () { entrySheet(byId[r.dataset.e]); }; });
+    main.querySelectorAll("[data-add]").forEach(function (b) { b.onclick = function () { addFoodSheet(day, b.dataset.add); }; });
+    main.querySelectorAll("[data-quick]").forEach(function (b) { b.onclick = function () { quickSheet(null, day, b.dataset.quick); }; });
+    main.querySelectorAll("[data-copy]").forEach(function (b) { b.onclick = function () { copyYesterday(day, b.dataset.copy); }; });
+    var we = document.getElementById("wedit"); if (we) we.onclick = function () { weighSheet(w, day); };
+    var wa = document.getElementById("wadd"); if (wa) wa.onclick = function () { weighSheet(null, day); };
   }
 
   function nutrientTable(n) {
@@ -180,11 +236,14 @@
       '<div class="row"><span>Last 30 days</span><span class="r">' + count(30) + ' of 30</span></div>' +
       '<div class="row"><span>Last year</span><span class="r">' + count(365) + " of 365</span></div></div>";
 
-    h += '<div class="card"><h2>Weigh-ins</h2>' + all.slice().reverse().slice(0, 200).map(function (w) {
-      return '<div class="row"><span>' + esc(title(w.day)) + '</span><span class="r">' + lb(w.pounds) + " lb</span></div>";
+    var recent = all.slice().reverse().slice(0, 200);
+    h += '<div class="card"><h2><span>Weigh-ins</span><button class="btn plain" id="wnew">+ Weigh in</button></h2>' + recent.map(function (w, i) {
+      return '<div class="row tap" data-w="' + i + '"><span>' + esc(title(w.day)) + '</span><span class="r">' + lb(w.pounds) + " lb</span></div>";
     }).join("") + "</div>";
     main.innerHTML = h;
     main.querySelectorAll("#wr button").forEach(function (b) { b.onclick = function () { view.wRange = +b.dataset.i; route(); }; });
+    document.getElementById("wnew").onclick = function () { weighSheet(C.weighIn(S, C.today()), C.today()); };
+    main.querySelectorAll("[data-w]").forEach(function (r) { r.onclick = function () { var w = recent[+r.dataset.w]; weighSheet(w, w.day); }; });
   }
 
   /// Drawn at the width it is shown, so labels stay readable on a phone.
@@ -301,6 +360,255 @@
     a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
     a.download = "food-diary-" + C.today() + ".csv";
     document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  // ---------- editing sheets ----------
+
+  var sheet = null;
+
+  function openSheet(titleText, html) {
+    closeSheet();
+    sheet = document.createElement("div");
+    sheet.className = "veil";
+    sheet.innerHTML = '<div class="sheet" role="dialog" aria-label="' + esc(titleText) + '"><div class="shead"><b>' + esc(titleText) +
+      '</b><button class="btn plain" id="sclose">Close</button></div><div id="sheetErr"></div><div id="sbody">' + html + "</div></div>";
+    document.body.appendChild(sheet);
+    document.body.classList.add("locked");
+    sheet.onclick = function (e) { if (e.target === sheet) closeSheet(); };
+    document.getElementById("sclose").onclick = closeSheet;
+    return document.getElementById("sbody");
+  }
+  function closeSheet() { if (sheet) { sheet.remove(); sheet = null; document.body.classList.remove("locked"); } }
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); });
+
+  function mealSelect(id, meal) {
+    return '<select id="' + id + '">' + C.MEALS.map(function (m) { return "<option" + (m === meal ? " selected" : "") + ">" + m + "</option>"; }).join("") + "</select>";
+  }
+  function field(label, inner) { return '<label class="field"><span>' + label + "</span>" + inner + "</label>"; }
+  function val(id) { return document.getElementById(id).value; }
+  function numVal(id) { var v = parseFloat(String(val(id)).replace(",", ".")); return isFinite(v) ? v : null; }
+
+  /// A delete button that asks for a second tap.
+  function twoTap(btn, label, action) {
+    var armed = false;
+    btn.onclick = function () {
+      if (armed) return action();
+      armed = true; btn.textContent = "Tap again to " + label.toLowerCase();
+      setTimeout(function () { armed = false; btn.textContent = label; }, 4000);
+    };
+  }
+
+  // Goals
+  function goalsSheet() {
+    var g = C.goalRecord(S.goals);
+    var b = openSheet("Goals",
+      field("Base calories", '<input id="gGoal" type="number" step="10" min="800" max="6000" value="' + g.goal + '">') +
+      field("Calories per step", '<input id="gStep" type="number" step="0.001" min="0.005" max="0.06" value="' + g.perStep + '">') +
+      '<p class="sub" id="gToday"></p>' +
+      field(C.carbLabel(S) + " %", '<input id="gC" type="number" step="5" min="0" max="100" value="' + g.carbPct + '">') +
+      field("Fat %", '<input id="gF" type="number" step="5" min="0" max="100" value="' + g.fatPct + '">') +
+      field("Protein %", '<input id="gP" type="number" step="5" min="0" max="100" value="' + g.protPct + '">') +
+      '<label class="field"><span>Net carbs (carbs − fiber)</span><input id="gNet" type="checkbox"' + (g.netCarbs ? " checked" : "") + "></label>" +
+      '<p class="sub" id="gSum"></p>' +
+      field("Goal weight (lb)", '<input id="gW" type="number" step="0.1" placeholder="None" value="' + (g.goalWeight > 0 ? g.goalWeight : "") + '">') +
+      field("Start date", '<input id="gStart" type="date" value="' + esc(g.startDay) + '">') +
+      '<p class="sub">Leave the start date empty for none. Macros are a percent of the day\'s goal, steps included.</p>' +
+      '<div class="acts"><button class="btn primary" id="gSave">Save</button></div>');
+    function upd() {
+      var base = numVal("gGoal") || 0, t = C.today(), goal = base + C.activityKcal(S, t);
+      var c = numVal("gC") || 0, f = numVal("gF") || 0, p = numVal("gP") || 0;
+      document.getElementById("gToday").textContent = "Today: " + int(base) + " + steps " + int(C.activityKcal(S, t)) + " = " + int(goal);
+      document.getElementById("gSum").innerHTML = (c + f + p !== 100 ? '<span class="err">Adds up to ' + (c + f + p) + "%, not 100%.</span> " : "") +
+        "Today: " + int(goal * c / 400) + " / " + int(goal * f / 900) + " / " + int(goal * p / 400) + " g";
+    }
+    b.querySelectorAll("input").forEach(function (i) { i.oninput = upd; });
+    upd();
+    document.getElementById("gSave").onclick = function () {
+      var base = numVal("gGoal");
+      if (!(base >= 800 && base <= 6000)) return alert2("Base calories must be 800 to 6000.");
+      var n = Object.assign({}, g, {
+        goal: Math.round(base), perStep: numVal("gStep") || g.perStep, carbPct: Math.round(numVal("gC") || 0),
+        fatPct: Math.round(numVal("gF") || 0), protPct: Math.round(numVal("gP") || 0), netCarbs: document.getElementById("gNet").checked,
+        goalWeight: numVal("gW") || 0, startDay: val("gStart") || "",
+      });
+      write([{ kind: "setting", id: "goals", data: C.goalRecord(n) }]);
+    };
+  }
+
+  // Weigh-ins: one per day
+  function weighSheet(w, day) {
+    var last = S.weighIns[S.weighIns.length - 1];
+    var b = openSheet(w ? "Edit weigh-in" : "Weigh in",
+      field("Weight (lb)", '<input id="wLb" type="number" step="0.1" inputmode="decimal" placeholder="' + (last ? lb(last.pounds) : "") + '" value="' + (w ? lb(w.pounds) : "") + '">') +
+      field("Date", '<input id="wDay" type="date" max="' + C.today() + '" value="' + (w ? w.day : day) + '">') +
+      '<p class="sub" id="wNote"></p><div class="acts"><button class="btn primary" id="wSave">Save</button>' +
+      (w ? '<button class="btn danger" id="wDel">Delete</button>' : "") + "</div>");
+    function note() {
+      var o = C.weighIn(S, val("wDay"));
+      document.getElementById("wNote").textContent = o && (!w || o.id !== w.id) ? "Replaces " + lb(o.pounds) + " lb on that day." : "";
+    }
+    document.getElementById("wDay").oninput = note; note();
+    setTimeout(function () { document.getElementById("wLb").focus(); }, 50);
+    document.getElementById("wSave").onclick = function () {
+      var p = numVal("wLb"), d = val("wDay");
+      if (!(p > 50 && p < 700) || !d) return alert2("Enter a weight between 50 and 700 lb and a date.");
+      var rec = { id: w ? w.id : C.newId(), day: d, pounds: Math.round(p * 10) / 10 };
+      var ch = S.weighIns.filter(function (o) { return o.day === d && o.id !== rec.id; }).map(function (o) { return { kind: "weighin", id: o.id, deleted: true }; });
+      ch.push({ kind: "weighin", id: rec.id, data: rec });
+      write(ch);
+    };
+    if (w) twoTap(document.getElementById("wDel"), "Delete", function () { write([{ kind: "weighin", id: w.id, deleted: true }]); });
+  }
+
+  // Diary entries
+  function entrySheet(e) {
+    var f = e.kind === "food" && e.foodID ? S.foods[e.foodID] : null;
+    if (f) foodSheet(f, e.day, e.meal, e);
+    else quickSheet(e, e.day, e.meal);
+  }
+
+  function quickSheet(e, day, meal) {
+    var v = (e && e.nutrients && e.nutrients.values) || {};
+    function num(k) { return v[k] == null ? "" : Math.round(v[k]); }
+    var b = openSheet(e ? "Edit entry" : "Quick add",
+      (e && e.kind === "imported" ? '<p class="sub">A MyFitnessPal meal total from the import.</p>' : "") +
+      (e && e.kind !== "quick" && e.kind !== "imported" ? '<p class="sub">' + esc(e.name) + " (its food is not saved, so only the numbers can change).</p>" : "") +
+      field("Calories", '<input id="qK" type="number" inputmode="decimal" value="' + num("kcal") + '">') +
+      field("Protein (g)", '<input id="qP" type="number" inputmode="decimal" value="' + num("prot") + '">') +
+      field("Carbs (g)", '<input id="qC" type="number" inputmode="decimal" value="' + num("carb") + '">') +
+      field("Fat (g)", '<input id="qF" type="number" inputmode="decimal" value="' + num("fat") + '">') +
+      field("Meal", mealSelect("qMeal", meal)) + field("Date", '<input id="qDay" type="date" value="' + (e ? e.day : day) + '">') +
+      '<div class="acts"><button class="btn primary" id="qSave">' + (e ? "Save" : "Add") + "</button>" +
+      (e ? '<button class="btn danger" id="qDel">Delete</button>' : "") + "</div>");
+    setTimeout(function () { document.getElementById("qK").focus(); }, 50);
+    document.getElementById("qSave").onclick = function () {
+      var k = numVal("qK");
+      if (k == null) return alert2("Enter calories.");
+      var vals = Object.assign({}, v, { kcal: k });
+      [["prot", "qP"], ["carb", "qC"], ["fat", "qF"]].forEach(function (p) { var x = numVal(p[1]); if (x == null) delete vals[p[0]]; else vals[p[0]] = x; });
+      var rec = e ? Object.assign({}, e, { meal: val("qMeal"), day: val("qDay") || e.day, nutrients: { values: vals } })
+        : { id: C.newId(), day: val("qDay") || day, meal: val("qMeal"), time: C.isoNow(), kind: "quick", name: "Quick add",
+            servingLabel: "", quantity: 1, nutrients: { values: vals } };
+      write([{ kind: "entry", id: rec.id, data: rec }]);
+    };
+    if (e) twoTap(document.getElementById("qDel"), "Delete", function () { write([{ kind: "entry", id: e.id, deleted: true }]); });
+  }
+
+  function foodSheet(food, day, meal, e) {
+    var opts = C.options(food);
+    if (!opts.length) return alert2("This food has no nutrition values.");
+    var start = (e && opts.find(function (o) { return o.label === e.servingLabel; })) || opts[0];
+    var q = e ? e.quantity : (start.label === "g" ? 100 : 1);
+    var fav = !!S.favorites[food.id];
+    var b = openSheet(e ? "Edit entry" : "Add food",
+      '<div class="fhead"><div><b>' + esc(food.name) + "</b>" + (food.brand ? '<div class="sub">' + esc(food.brand) + "</div>" : "") +
+      (food.barcode ? '<div class="sub">Barcode ' + esc(food.barcode) + "</div>" : "") + '</div><button class="btn plain star" id="fFav">' + (fav ? "★" : "☆") + "</button></div>" +
+      field("Serving", '<select id="fOpt">' + opts.map(function (o, i) { return '<option value="' + i + '"' + (o === start ? " selected" : "") + ">" + esc(o.label) + "</option>"; }).join("") + "</select>") +
+      field('<span id="fQl">Servings</span>', '<input id="fQ" type="number" step="any" min="0" inputmode="decimal" value="' + q + '">') +
+      '<div class="chips" id="fChips"></div>' +
+      field("Meal", mealSelect("fMeal", meal)) + field("Date", '<input id="fDay" type="date" value="' + (e ? e.day : day) + '">') +
+      '<div class="fsum"><span class="big" id="fK"></span> <span class="sub">calories</span><div class="sub num" id="fM"></div></div>' +
+      '<details><summary>Nutrition</summary><div id="fN"></div></details>' +
+      '<div class="acts"><button class="btn primary" id="fSave">' + (e ? "Save" : "Log") + "</button>" +
+      (e ? '<button class="btn danger" id="fDel">Delete</button>' : "") + "</div>");
+    function opt() { return opts[+val("fOpt")]; }
+    function qty() { var x = numVal("fQ"); return x > 0 && x < 100000 ? x : null; }
+    function chips() {
+      var g = opt().label === "g", list = g ? [50, 100, 150, 200, 250] : [0.5, 1, 1.5, 2, 3];
+      document.getElementById("fQl").textContent = g ? "Grams" : "Servings";
+      document.getElementById("fChips").innerHTML = list.map(function (x) { return '<button class="chip" data-q="' + x + '">' + (g ? x + " g" : x) + "</button>"; }).join("");
+      b.querySelectorAll("[data-q]").forEach(function (c) { c.onclick = function () { document.getElementById("fQ").value = c.dataset.q; upd(); }; });
+    }
+    function amount() { return C.scale(opt().values, qty() || 0); }
+    function upd() {
+      var a = amount(), fake = { kind: "food", nutrients: { values: a } };
+      document.getElementById("fK").textContent = int(a.kcal);
+      document.getElementById("fM").textContent = macroLine(C.carbsShown(S, fake), a.fat, a.prot);
+      document.getElementById("fN").innerHTML = nutrientTable(a);
+    }
+    document.getElementById("fOpt").onchange = function () {
+      var g = opt().label === "g", cur = qty();
+      if (g && (cur == null || cur <= 10)) document.getElementById("fQ").value = 100;
+      else if (!g && cur >= 10) document.getElementById("fQ").value = 1;
+      chips(); upd();
+    };
+    document.getElementById("fQ").oninput = upd;
+    chips(); upd();
+    document.getElementById("fFav").onclick = function () {
+      fav = !fav;
+      var ch = [{ kind: "favorite", id: food.id, data: {}, deleted: !fav }];
+      if (fav && !S.foods[food.id]) ch.push({ kind: "food", id: food.id, data: food });
+      sync(ch.map(function (c) { return { kind: c.kind, id: c.id, updated: Date.now() / 1000, deleted: !!c.deleted, data: c.deleted ? null : c.data }; }))
+        .then(function () { document.getElementById("fFav").textContent = fav ? "★" : "☆"; S = C.build(Object.keys(R).map(function (k) { return R[k]; })); },
+              function (err) { alert2(err.message); });
+    };
+    document.getElementById("fSave").onclick = function () {
+      var q2 = qty(), o = opt();
+      if (q2 == null) return alert2("Enter an amount.");
+      var base = { day: val("fDay") || day, meal: val("fMeal"), servingLabel: o.label, quantity: q2, nutrients: { values: C.scale(o.values, q2) } };
+      var rec = e ? Object.assign({}, e, base) : Object.assign({ id: C.newId(), time: C.isoNow(), kind: "food", foodID: food.id, name: food.name, brand: food.brand || null }, base);
+      var ch = [{ kind: "entry", id: rec.id, data: rec }];
+      if (JSON.stringify(S.foods[food.id]) !== JSON.stringify(food)) ch.unshift({ kind: "food", id: food.id, data: food });
+      write(ch);
+    };
+    if (e) twoTap(document.getElementById("fDel"), "Delete", function () { write([{ kind: "entry", id: e.id, deleted: true }]); });
+  }
+
+  // Add food: search saved foods, the built-in basics and USDA branded; recents before typing.
+  function addFoodSheet(day, meal) {
+    var b = openSheet("Add food · " + meal,
+      '<input id="aQ" type="search" placeholder="Search foods" autocomplete="off">' +
+      '<div class="acts"><button class="btn plain" id="aQuick">Quick add calories</button></div><div id="aRes"></div>');
+    var seq = 0, found = [];
+    function list(titleText, foods, note) {
+      if (!foods.length && !note) return "";
+      var start = found.length;
+      found = found.concat(foods);
+      return '<h3 class="sub">' + titleText + "</h3>" + (note ? '<p class="sub">' + esc(note) + "</p>" : "") + foods.map(function (f, i) {
+        return '<div class="row tap" data-f="' + (start + i) + '"><div class="l"><div class="name">' + esc(f.name) + '</div><div class="sub">' + esc(C.subtitle(f)) + "</div></div></div>";
+      }).join("");
+    }
+    function bind() { b.querySelectorAll("[data-f]").forEach(function (r) { r.onclick = function () { foodSheet(found[+r.dataset.f], day, meal); }; }); }
+    function recent() {
+      found = [];
+      var favs = Object.keys(S.favorites).map(function (id) { return S.foods[id]; }).filter(Boolean);
+      document.getElementById("aRes").innerHTML = list("Favorites", favs) + list("Recent", C.recents(S, 30)) ||
+        '<p class="sub">Type to search.</p>';
+      bind();
+    }
+    function search(q) {
+      var my = ++seq;
+      if (!q.trim()) return recent();
+      document.getElementById("aRes").innerHTML = '<p class="sub">Searching…</p>';
+      var get = function (branded) {
+        return fetch("v1/foods/search?branded=" + branded + "&q=" + encodeURIComponent(q), { headers: { Authorization: "Bearer " + store("foodToken") } })
+          .then(function (r) { if (!r.ok) throw new Error("Search failed: " + r.status); return r.json(); });
+      };
+      var first = null;
+      function show(j, branded) {
+        if (my !== seq) return;
+        found = [];
+        var h = list("Saved", j.saved) + list("Basics (USDA)", j.builtin) + (branded ? list("Branded (USDA)", branded.branded, branded.note) : '<p class="sub">Looking up branded foods…</p>');
+        document.getElementById("aRes").innerHTML = h || '<p class="sub">Nothing found.</p>';
+        bind();
+      }
+      get(0).then(function (j) { first = j; show(j, null); }, function (e) { if (my === seq) document.getElementById("aRes").innerHTML = '<p class="err">' + esc(e.message) + "</p>"; });
+      get(1).then(function (j) { show(first || j, j); }, function () { if (first) show(first, { branded: [], note: "Branded search failed." }); });
+    }
+    var t = null;
+    document.getElementById("aQ").oninput = function (e) { clearTimeout(t); t = setTimeout(function () { search(e.target.value); }, 350); };
+    document.getElementById("aQuick").onclick = function () { quickSheet(null, day, meal); };
+    recent();
+    setTimeout(function () { document.getElementById("aQ").focus(); }, 50);
+  }
+
+  function copyYesterday(day, meal) {
+    var from = C.entries(S, C.addDays(day, -1), meal);
+    write(from.map(function (e) {
+      var rec = Object.assign({}, e, { id: C.newId(), day: day, time: C.isoNow() });
+      if (rec.kind === "imported") rec.kind = "quick";        // a copy is not part of the import (re-importing would drop it)
+      return { kind: "entry", id: rec.id, data: rec };
+    }));
   }
 
   load();

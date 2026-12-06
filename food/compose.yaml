@@ -6,6 +6,9 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:8691:8000"
+    env_file:
+      - path: food.env
+        required: false
     volumes:
       - food_data:/data
 volumes:

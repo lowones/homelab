@@ -71,6 +71,27 @@ table { width: 100%; border-collapse: collapse; }
 td { padding: 5px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 td.r { text-align: right; } td.ind { padding-left: 16px; color: var(--muted); }
 a { color: var(--accent); }
+.tap { cursor: pointer; } .tap:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.btn.primary { background: var(--accent); color: #fff; font-weight: 600; }
+.btn.danger { background: none; color: var(--bad); }
+.veil { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+@media (min-width: 600px) { .veil { align-items: center; } }
+.sheet { background: var(--bg); width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; border-radius: 14px 14px 0 0; padding: 12px 16px 24px; }
+@media (min-width: 600px) { .sheet { border-radius: 14px; } }
+.shead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+body.locked { overflow: hidden; }
+.field { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--card); padding: 8px 12px; border-radius: 10px; margin: 6px 0; }
+.field input, .field select { font: inherit; color: var(--text); background: none; border: 0; text-align: right; min-width: 0; max-width: 60%; }
+.field input[type=checkbox] { width: 20px; height: 20px; }
+.sheet input[type=search] { width: 100%; font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+.sheet h3 { margin: 14px 0 4px; font-size: 12px; }
+.sheet .row { background: var(--card); padding: 8px 12px; border: 0; border-radius: 10px; margin: 4px 0; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; }
+.chip { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 16px; padding: 4px 12px; font: inherit; cursor: pointer; }
+.fhead { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.star { font-size: 22px; color: var(--flame); }
+.fsum { background: var(--card); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
 @media (max-width: 520px) {
   .tabs button { padding: 5px 8px; } .bar h1 { display: none; }
   .daynav { flex-wrap: wrap; } .daynav h2 { order: -1; flex-basis: 100%; margin-bottom: 4px; }

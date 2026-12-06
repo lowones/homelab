@@ -6,11 +6,23 @@ container behind Caddy at https://food.low-ones.com. SQLite in the `food_data` v
 
 ## Web page
 
-https://food.low-ones.com/ shows the diary read-only: Diary (a day, its meals, calories and macros against the
+https://food.low-ones.com/ shows and edits the diary: Diary (a day, its meals, calories and macros against the
 goals, week strip, streak), Progress (weight chart, changes, logging) and Reports (week / month / year), plus a CSV
-download of every entry. It signs in with a food token (kept in that browser) and loads `/v1/export`. Files:
+download of every entry. Editing: goals, weigh-ins, entries (amount, serving, meal, date, delete), quick add, Add food
+(search), Copy from yesterday. It signs in with a food token (kept in that browser), loads `/v1/export` once, then
+saves and pulls with `/v1/sync` like the phone. Files:
 `web/index.html`, `web/app.js`, `web/calc.js`. `calc.js` repeats BatBelt's goal, macro, net-carb and streak math
 (CalorieStore.swift); change both together.
+
+## Food search
+
+`GET /v1/foods/search?q=` returns saved foods (favorites first), the built-in USDA basics (`data/usda_foods.json`, a
+copy of BatBelt's, same ranking as the app) and USDA branded foods. Branded needs a free key in `~/food-api/food.env`
+on low-ones (mode 600, not in git), then `docker compose up -d`:
+
+```
+USDA_KEY=...
+```
 
 ## Deploy (on low-ones)
 
