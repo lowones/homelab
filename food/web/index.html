@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Food Diary</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍽</text></svg>">
+<style>
+:root {
+  --bg: #f2f2f7; --card: #ffffff; --text: #1c1c1e; --muted: #6e6e73; --faint: #c7c7cc; --line: #e5e5ea;
+  --accent: #0a84ff; --good: #30a14e; --bad: #d93025; --flame: #ff9500; --track: #e5e5ea; --trend: #0a84ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #000000; --card: #1c1c1e; --text: #f2f2f7; --muted: #98989f; --faint: #48484a; --line: #2c2c2e;
+    --accent: #0a84ff; --good: #32d74b; --bad: #ff453a; --flame: #ff9f0a; --track: #3a3a3c; --trend: #64d2ff;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #000000; --card: #1c1c1e; --text: #f2f2f7; --muted: #98989f; --faint: #48484a; --line: #2c2c2e;
+  --accent: #0a84ff; --good: #32d74b; --bad: #ff453a; --flame: #ff9f0a; --track: #3a3a3c; --trend: #64d2ff;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.bar { max-width: 760px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 12px; align-items: center; }
+.bar h1 { font-size: 17px; margin: 0; flex: 1; }
+.tabs { display: flex; background: var(--track); border-radius: 9px; padding: 2px; }
+.tabs button { border: 0; background: none; color: var(--text); padding: 5px 12px; border-radius: 7px; font: inherit; cursor: pointer; }
+.tabs button.on { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 600; }
+main { max-width: 760px; overflow-x: hidden; margin: 0 auto; padding: 12px 16px 48px; }
+.card { background: var(--card); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+.card h2 { font-size: 13px; text-transform: none; color: var(--muted); font-weight: 600; margin: 0 0 8px; display: flex; justify-content: space-between; gap: 8px; }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); }
+.row:first-of-type { border-top: 0; }
+.row .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sub { color: var(--muted); font-size: 12px; }
+.num { font-variant-numeric: tabular-nums; }
+.big { font-size: 22px; font-weight: 700; }
+.gbar { height: 8px; background: var(--track); border-radius: 4px; overflow: hidden; margin: 6px 0; }
+.gbar > i { display: block; height: 100%; background: var(--good); border-radius: 4px; }
+.gbar.over > i { background: var(--bad); }
+.gbar.thin { height: 5px; }
+.macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.daynav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.daynav h2 { flex: 1; text-align: center; margin: 0; font-size: 17px; }
+button.icon, .btn { border: 0; background: var(--card); color: var(--accent); border-radius: 9px; padding: 7px 12px; font: inherit; cursor: pointer; }
+.btn.plain { background: none; padding: 4px 6px; }
+input[type=date] { font: inherit; color: var(--text); background: var(--card); border: 0; border-radius: 9px; padding: 6px 8px; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr) auto; align-items: end; margin-bottom: 10px; }
+.week button { border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; }
+.week .dot { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--faint); display: grid; place-items: center; font-size: 12px; color: var(--muted); }
+.week .on .dot { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+.week .today .dot { border-color: var(--accent); }
+.week .done .dot { color: var(--good); font-weight: 700; }
+.flame { color: var(--flame); text-align: center; padding-left: 8px; font-weight: 700; font-size: 13px; }
+.flame.off { color: var(--muted); }
+.meal .row .l { min-width: 0; }
+.meal .name { overflow: hidden; text-overflow: ellipsis; }
+.seg { display: flex; gap: 4px; margin-bottom: 10px; flex-wrap: wrap; }
+.seg button { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 8px; padding: 4px 10px; font: inherit; cursor: pointer; }
+.seg button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--muted); font-size: 11px; }
+.good { color: var(--good); } .bad { color: var(--bad); }
+.login { max-width: 420px; margin: 12vh auto; }
+.login input { width: 100%; font: inherit; padding: 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--text); margin: 10px 0; }
+.err { color: var(--bad); }
+details summary { cursor: pointer; color: var(--accent); }
+table { width: 100%; border-collapse: collapse; }
+td { padding: 5px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+td.r { text-align: right; } td.ind { padding-left: 16px; color: var(--muted); }
+a { color: var(--accent); }
+@media (max-width: 520px) {
+  .tabs button { padding: 5px 8px; } .bar h1 { display: none; }
+  .daynav { flex-wrap: wrap; } .daynav h2 { order: -1; flex-basis: 100%; margin-bottom: 4px; }
+  .daynav input[type=date] { flex: 1; min-width: 0; }
+  .macros { gap: 10px; }
+}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <h1>Food diary</h1>
+  <div class="tabs" id="tabs"></div>
+  <button class="btn plain" id="menu" hidden>⋯</button>
+</div></header>
+<main id="main"><p class="sub">Loading…</p></main>
+<script src="calc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -27,8 +27,10 @@ import threading
 import time
 
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 DB_PATH = os.environ.get("FOOD_DB", "/data/food.db")
 BACKUP_DIR = os.environ.get("FOOD_BACKUPS", os.path.join(os.path.dirname(DB_PATH) or ".", "backups"))
 BACKUP_KEEP = 30
@@ -110,10 +112,36 @@ def _backup_loop():
 app = FastAPI(title="Food diary", docs_url=None, redoc_url=None, openapi_url=None)
 
 
-@app.on_event("startup")
-def _start():
-    if os.environ.get("FOOD_BACKUP_THREAD", "1") == "1":
+_backups_started = False
+
+
+@app.middleware("http")
+async def _start_and_headers(request, call_next):
+    global _backups_started
+    if not _backups_started and os.environ.get("FOOD_BACKUP_THREAD", "1") == "1":
+        _backups_started = True
         threading.Thread(target=_backup_loop, daemon=True).start()
+    resp = await call_next(request)
+    if not request.url.path.startswith("/v1/"):
+        resp.headers["Content-Security-Policy"] = ("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+                                                   "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+        resp.headers["Cache-Control"] = "no-cache"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    return resp
+
+
+# The web page (read-only views); the data comes from /v1/export with the token kept in the browser.
+@app.get("/")
+def page():
+    return FileResponse(os.path.join(WEB_DIR, "index.html"), media_type="text/html")
+
+
+@app.get("/{name}.js")
+def script(name: str):
+    if name not in ("app", "calc"):
+        raise HTTPException(404)
+    return FileResponse(os.path.join(WEB_DIR, name + ".js"), media_type="text/javascript")
 
 
 def who(authorization: str = Header(None)) -> int:
