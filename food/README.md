@@ -4,6 +4,14 @@ Backup and sync for BatBelt's Fit > Calories (and later a web app). Runs on the 
 container behind Caddy at https://food.low-ones.com. SQLite in the `food_data` volume; a copy goes to
 `/data/backups` once a day (30 kept). See the docstring in `app.py` for how sync works.
 
+## Web page
+
+https://food.low-ones.com/ shows the diary read-only: Diary (a day, its meals, calories and macros against the
+goals, week strip, streak), Progress (weight chart, changes, logging) and Reports (week / month / year), plus a CSV
+download of every entry. It signs in with a food token (kept in that browser) and loads `/v1/export`. Files:
+`web/index.html`, `web/app.js`, `web/calc.js`. `calc.js` repeats BatBelt's goal, macro, net-carb and streak math
+(CalorieStore.swift); change both together.
+
 ## Deploy (on low-ones)
 
 ```
@@ -40,3 +48,4 @@ another token (the web app, a second phone). Never paste a token into a chat.
 ## Tests
 
 `python3 tests/test_api.py` (needs fastapi + httpx).
+`jsc tests/test_calc.js` from `food/` (macOS: `/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc`).

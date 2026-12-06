@@ -3,6 +3,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py .
+COPY web web
 RUN useradd -u 10001 -m food && mkdir /data && chown food /data
 USER food
 EXPOSE 8000

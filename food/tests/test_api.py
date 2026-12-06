@@ -97,6 +97,14 @@ check("too many changes 413",
       c.post("/v1/sync", headers=P, json={"changes": [ch("food", str(i), 1, {}) for i in range(1001)]}).status_code == 413)
 check("stats", c.get("/v1/stats", headers=P).json()["counts"].get("food") == 12)
 
+# The web page and its scripts, with the security headers.
+r = c.get("/")
+check("page served", r.status_code == 200 and "Food Diary" in r.text and "text/html" in r.headers["content-type"])
+check("page has CSP", "default-src 'self'" in r.headers.get("content-security-policy", ""))
+check("scripts served", c.get("/app.js").status_code == 200 and c.get("/calc.js").status_code == 200)
+check("other files 404", c.get("/app.py.js").status_code == 404 and c.get("/x.js").status_code == 404)
+check("export needs token", c.get("/v1/export").status_code == 401)
+
 # Backups: one a day, 30 kept.
 day = 86400
 base = time.mktime((2026, 1, 1, 12, 0, 0, 0, 0, -1))
