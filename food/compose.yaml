@@ -1,0 +1,12 @@
+services:
+  food_api:
+    build: .
+    image: food_api
+    container_name: food_api
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8691:8000"
+    volumes:
+      - food_data:/data
+volumes:
+  food_data:
