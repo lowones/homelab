@@ -89,7 +89,10 @@ PC_WAIT = 120                # then wait this long for the TV to answer ...
 PC_RETRY_WAIT = 45           # ... and this long again after Check TV address when it did not
 PC_COOLDOWN = 300            # seconds between power cycles: a mashed button must not cycle the TV over and over
 DISPLAY_DIR = BASE / "display"
-RUN_DIR = BASE / ".run"
+RUN_DIR = Path(os.environ.get("TV_RUN_DIR") or BASE / ".run")
+# A test that loads this module without its own folders writes into the live server's files (fake stops did, 12-03).
+if "/tests/" in Path(sys.argv[0]).resolve().as_posix() and not (os.environ.get("TV_RUN_DIR") and os.environ.get("TV_DISPLAY_FILE")):
+    raise SystemExit("tests must set TV_RUN_DIR and TV_DISPLAY_FILE to a temporary folder before loading tvserver")
 STATE_FILE = Path(os.environ.get("TV_DISPLAY_FILE", str(BASE / "display.json")))
 WEATHER_URL = os.environ.get("TV_WEATHER_URL", "https://api.open-meteo.com/v1/forecast")
 GEOCODE_URL = os.environ.get("TV_GEOCODE_URL", "https://geocoding-api.open-meteo.com/v1/search")

@@ -221,6 +221,7 @@ r = subprocess.run(["bash", str(ROOT / "tv"), "prepmove", "--dry-run"], env=dict
 check("`tv prepmove --dry-run` reaches the helper without a token", r.returncode == 0 and "DRY RUN" in r.stdout, (r.returncode, r.stdout, r.stderr))
 
 # ---- the server side ---------------------------------------------------------------------------------------------------
+os.environ.update(TV_RUN_DIR=str(TMP), TV_DISPLAY_FILE=str(TMP / "display.json"))   # never the live files
 os.environ.update(TV_TOKEN="t", TV_ENV_FILE=str(TMP / "none.env"), TV_LOCATION_FILE=str(TMP / "location.raw"),
                   TV_TOKENS_FILE=str(TMP / "tokens.json"), TV_ITINERARY="", TV_TEXT_SELF="+15555550100",
                   TV_TEXT_TO="+15555550199", TV_PREP_KEEP="Keepme, Other")

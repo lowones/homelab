@@ -11,3 +11,5 @@ __pycache__/
 *.key
 .run/
 display.json
+map.json
+text_sent.json
