@@ -21,6 +21,7 @@ KEY = TMP / "AuthKey_TESTKEY123.p8"
 subprocess.run(["openssl", "ecparam", "-name", "prime256v1", "-genkey", "-noout", "-out", str(TMP / "ec.pem")], check=True)
 subprocess.run(["openssl", "pkcs8", "-topk8", "-nocrypt", "-in", str(TMP / "ec.pem"), "-out", str(KEY)], check=True)
 subprocess.run(["openssl", "ec", "-in", str(KEY), "-pubout", "-out", str(TMP / "pub.pem")], check=True, capture_output=True)
+os.environ.update(TV_RUN_DIR=str(TMP), TV_DISPLAY_FILE=str(TMP / "display.json"))   # never the live files
 os.environ.update(TV_TOKEN="t", TV_ENV_FILE=str(TMP / "none.env"), TV_TOKENS_FILE=str(TMP / "tokens.json"),
                   TV_LOCATION_FILE=str(TMP / "location.raw"), TV_ITINERARY="", SHELLY_PLUG_HOST="", RV_LIGHTS="",
                   TV_TEXT_TO="", APNS_KEY_ID="TESTKEY123", APNS_KEY_FILE=str(KEY))
