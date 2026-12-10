@@ -2855,6 +2855,21 @@ async def whoami(who: Who = Depends(need(None))):
             "actions": ALL_ACTIONS if who.admin else sorted(who.actions)}
 
 
+ICON_DIR = DISPLAY_DIR / "icons"
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    # Browsers ask for these at the root on their own; the bat icon holds no secrets, so no token.
+    return FileResponse(ICON_DIR / "favicon.ico", headers={"Cache-Control": "max-age=86400"})
+
+
+@app.get("/apple-touch-icon.png", include_in_schema=False)
+@app.get("/apple-touch-icon-precomposed.png", include_in_schema=False)
+async def apple_touch_icon():
+    return FileResponse(ICON_DIR / "apple-touch-icon.png", headers={"Cache-Control": "max-age=86400"})
+
+
 @app.get("/display", response_class=FileResponse)
 async def display_page():
     # Holds no secrets; the page reads its token from the URL fragment.
@@ -5383,6 +5398,10 @@ GUEST_PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RV TV</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/display/static/icons/icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0f121a">
 <style>
 :root{color-scheme:light dark;--bg:#f4f4f6;--fg:#111;--card:#fff;--line:#d0d0d6;--acc:#2a5bd7}
 @media (prefers-color-scheme:dark){:root{--bg:#111;--fg:#eee;--card:#1e1e22;--line:#3a3a42;--acc:#6b93ff}}
