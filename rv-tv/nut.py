@@ -38,7 +38,10 @@ class _Conn:
     def lines_until(self, end):
         out = []
         while True:
-            got = self.f.readline()
+            try:
+                got = self.f.readline()
+            except OSError as e:                 # the bridge stalled part-way through its reply (2026-12-16)
+                raise NutError("connection lost (%s)" % e)
             if not got:
                 raise NutError("connection closed")
             t = got.decode("utf-8", "replace").rstrip("\r\n")

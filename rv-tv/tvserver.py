@@ -3772,9 +3772,10 @@ def prep_spawn(plan):
     return oneshot_job(PREP_JOB, args, str(RUN_DIR / "prepmove.log"))
 
 
-def oneshot_job(label, args, logf):
+def oneshot_job(label, args, logf, restart=False):
     """Blocking. Runs `args` as a one-shot launchd job `label` (it outlives tvserver); where launchd refuses (not a
-    login session), as a detached process. Returns "launchd" or "detached"."""
+    login session), as a detached process. Returns "launchd" or "detached". restart: launchd starts it again when it
+    ends with an error or is killed (a clean exit ends it)."""
     plist = RUN_DIR / (label + ".plist")
     plist.write_text("""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -3783,11 +3784,11 @@ def oneshot_job(label, args, logf):
 <key>ProgramArguments</key><array>%s</array>
 <key>WorkingDirectory</key><string>%s</string>
 <key>RunAtLoad</key><true/>
-<key>StandardOutPath</key><string>%s</string>
+%s<key>StandardOutPath</key><string>%s</string>
 <key>StandardErrorPath</key><string>%s</string>
 </dict></plist>
 """ % (label, "".join("<string>%s</string>" % a.replace("&", "&amp;").replace("<", "&lt;") for a in args),
-       BASE, logf, logf))
+       BASE, "<key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>\n" if restart else "", logf, logf))
     dom = "gui/%d" % os.getuid()
     subprocess.run(["launchctl", "bootout", "%s/%s" % (dom, label)], capture_output=True, timeout=15)
     r = subprocess.run(["launchctl", "bootstrap", dom, str(plist)], capture_output=True, text=True, timeout=15)
@@ -5303,13 +5304,13 @@ def ups_arm(now=None):
             "push": {"key_file": APNS_KEY_FILE, "key_id": APNS_KEY_ID, "team_id": APNS_TEAM_ID, "topic": APNS_TOPIC}
             if push_configured() else {}}
     RUN_DIR.mkdir(parents=True, exist_ok=True)
-    plan_file = RUN_DIR / "upswatch-plan.json"          # holds the NUT password: 0600, and upswatch.py deletes it
+    plan_file = RUN_DIR / "upswatch-plan.json"          # holds the NUT password: 0600; deleted when done or cancelled
     fd = os.open(str(plan_file), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
         json.dump(plan, f)
     try:
         how = oneshot_job(UPS_JOB, [sys.executable, str(BASE / "upswatch.py"), "--plan", str(plan_file)],
-                          str(RUN_DIR / "upswatch.log"))
+                          str(RUN_DIR / "upswatch.log"), restart=True)
     except Exception as e:
         return "Starlink UPS power-down not armed: %s" % str(e)[:100]
     log.info("ups: move power-down armed (%s) for %g h", how, UPS_ARM_HOURS)
@@ -5326,6 +5327,10 @@ def ups_disarm():
             os.kill(int(pid), signal.SIGTERM)          # the detached case (no launchd job)
         except (OSError, ValueError):
             pass
+    try:
+        (RUN_DIR / "upswatch-plan.json").unlink()
+    except OSError:
+        pass
     if d.get("state"):
         d.update(state="cancelled", cancelled_at=time.time())
         UPS_WATCH_FILE.write_text(json.dumps(d, indent=1))

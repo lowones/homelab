@@ -142,6 +142,68 @@ plan2 = dict(plan, until=1000 + 3600)
 r = upswatch.run(plan2, clock.now, clock.sleep, fake)
 check("watch: a short blip does not fire; expires at the end", r == "expired" and not fake.cmds, (r, fake.cmds))
 
+# 2026-12-16: the bridge stalled part-way through a reply; the timeout was not a NutError and ended the watcher
+
+
+class Stall(socketserver.BaseRequestHandler):
+    def handle(self):
+        self.request.recv(200)
+        self.request.sendall(b'BEGIN LIST VAR ups\nVAR ups ups.status "OL"\n')
+        time.sleep(1.5)
+
+
+stall = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Stall)
+stall.daemon_threads = True
+threading.Thread(target=stall.serve_forever, daemon=True).start()
+try:
+    nut.read_vars("127.0.0.1", port=stall.server_address[1], timeout=0.3)
+    check("nut: a reply that stalls half-way raises NutError", False)
+except Exception as e:
+    check("nut: a reply that stalls half-way raises NutError", isinstance(e, nut.NutError), repr(e))
+
+
+class Flaky(FakeNut):
+    """Every error here is a plain one, not NutError: readings fail for a while after the breaker is cut, and so does
+    the first command."""
+    def read_vars(self, host, ups="ups"):
+        if 1500 <= clock.t < 1600 or 2005 <= clock.t < 2020:
+            raise TimeoutError("timed out")
+        return super().read_vars(host, ups)
+
+    def command(self, host, cmd, **kw):
+        super().command(host, cmd, **kw)
+        if len(self.cmds) == 1:
+            raise ValueError("odd")
+        return "OK"
+
+
+clock = Clock()
+plan3 = dict(plan, until=1000 + 7200)
+fake = Flaky(lambda t: "OL" if t < 2000 else "OB DISCHRG")
+r = upswatch.run(plan3, clock.now, clock.sleep, fake)
+check("watch: errors of any kind do not end it; the command is sent again", r == "fired" and len(fake.cmds) == 2, (r, fake.cmds))
+fake = FakeNut(lambda t: "OB")
+check("watch: started again after firing, it does not fire twice",
+      upswatch.run(plan3, clock.now, clock.sleep, fake) == "fired" and not fake.cmds, fake.cmds)
+upswatch.STATE.unlink()
+
+# main(): an unexpected error leaves it watching, and the plan file stays until it is done
+pf, calls = TMP / "plan.json", []
+pf.write_text(json.dumps(dict(plan, job=None)))
+
+
+def bad_then_good(p):
+    calls.append(pf.exists())
+    if len(calls) == 1:
+        raise RuntimeError("boom")
+
+
+real_run, real_sleep, real_argv = upswatch.run, time.sleep, sys.argv
+upswatch.run, time.sleep, sys.argv = bad_then_good, lambda s: None, ["upswatch.py", "--plan", str(pf)]
+upswatch.main()
+upswatch.run, time.sleep, sys.argv = real_run, real_sleep, real_argv
+check("watch: main tries again after an error; plan deleted only at the end", calls == [True, True] and not pf.exists(), calls)
+
 # ---- tvserver: alerts, view, arm, push topics ----
 spec = importlib.util.spec_from_file_location("tvserver", ROOT / "tvserver.py")
 tv = importlib.util.module_from_spec(spec)
@@ -191,7 +253,7 @@ check("board view: old reading = stale, not 'on battery'", tv.ups_view(1200)["st
 # arming writes a 0600 plan and starts the job (job start faked)
 tv.UPS_USER, tv.UPS_PASSWORD = "u", "p"
 started = []
-tv.oneshot_job = lambda label, args, logf: started.append((label, args)) or "launchd"
+tv.oneshot_job = lambda label, args, logf, restart=False: started.append((label, args)) or "launchd"
 check("arm with a login: armed", tv.ups_arm(now=1000) is None and started and started[0][0] == "com.lowone.upswatch")
 pf = Path(started[0][1][-1])
 check("the plan file is 0600 and holds the 24 h limit", oct(pf.stat().st_mode & 0o777) == "0o600"

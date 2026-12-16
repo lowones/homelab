@@ -10,9 +10,12 @@ Prep for move stops tvserver, so this runs on its own as a one-shot launchd job 
 Why stayoff and not shutdown.return (tested 2026-12-16 on the CyberPower GX1500U through esp32-nut 1.19.0): the UPS
 counts ups.delay.shutdown / ups.delay.start in minutes, and after shutdown.return it switches the outlets back on when
 the start delay ends even with no shore power, so Starlink would run on battery for the whole drive.
+Nothing but firing, the time limit or a cancel may stop it: on the 2026-12-16 move one stalled reply from the bridge
+ended it, and Starlink ran the UPS battery flat. Any error while reading or sending is logged and tried again; should
+the process still die, launchd starts it again (KeepAlive) from the plan file, which stays (0600) until it is done.
 It stops without doing anything after TV_UPS_ARM_HOURS (24) or when tvserver / prepmove --resume cancels it.
 
-    upswatch.py --plan .run/upswatch-plan.json      (written by tvserver; read once, then deleted: it holds the password)
+    upswatch.py --plan .run/upswatch-plan.json      (written by tvserver; holds the password: deleted at the end)
 State for tvserver and the phone page: .run/upswatch.json. Standard library only (plus push.py next to it for the push).
 """
 import argparse
@@ -20,6 +23,7 @@ import json
 import os
 import sys
 import time
+import traceback
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
@@ -68,11 +72,18 @@ def run(plan, now=time.time, sleep=time.sleep, nutmod=nut):
     host, ups = plan["host"], plan.get("ups") or "ups"
     auth = dict(user=plan["user"], password=plan["password"], ups=ups)
     trigger, until = float(plan.get("trigger_s", 30)), float(plan["until"])
+    try:
+        old = json.loads(STATE.read_text())
+        if old.get("state") == "fired" and old.get("until") == until:
+            log("started again, but this power-down was already sent: stopping")
+            return "fired"
+    except (OSError, ValueError, AttributeError):
+        pass
     state = {"armed_at": now(), "until": until, "state": "armed", "note": None, "pid": os.getpid()}
     write_state(state)
     try:
         nutmod.set_var(host, "ups.delay.shutdown", str(int(plan.get("delay_off", 1))), **auth)
-    except nutmod.NutError as e:
+    except Exception as e:
         log("could not set ups.delay.shutdown: %s (the UPS keeps its own value)" % e)
     log("armed until %s: %s after %ds on battery" % (time.strftime("%a %H:%M", time.localtime(until)), CMD, trigger))
     ob_since, misses = None, 0
@@ -80,10 +91,10 @@ def run(plan, now=time.time, sleep=time.sleep, nutmod=nut):
         try:
             st = nutmod.flags(nutmod.read_vars(host, ups).get("ups.status"))
             misses = 0
-        except nutmod.NutError as e:
+        except Exception as e:                       # NutError or anything else: a missed reading, never the end
             misses += 1
             if misses in (1, 20):
-                log("UPS not answering: %s" % e)
+                log("UPS not answering: %s: %s" % (type(e).__name__, e))
             sleep(POLL)
             continue
         if "OB" in st:
@@ -91,7 +102,7 @@ def run(plan, now=time.time, sleep=time.sleep, nutmod=nut):
             if now() - ob_since >= trigger:
                 try:
                     nutmod.command(host, CMD, **auth)
-                except nutmod.NutError as e:
+                except Exception as e:
                     state.update(state="error", note="%s refused: %s" % (CMD, e))
                     write_state(state)
                     log(state["note"])
@@ -121,16 +132,20 @@ def main():
     a = ap.parse_args()
     f = Path(a.plan)
     plan = json.loads(f.read_text())
+    while True:
+        try:
+            run(plan)
+            break
+        except Exception:                   # for example a full disk: log it and watch again, still armed
+            log("unexpected error, watching again in 5 s:\n%s" % traceback.format_exc())
+            time.sleep(5)
     try:
         f.unlink()
     except OSError:
         pass
-    try:
-        run(plan)
-    finally:
-        if plan.get("job"):                 # a one-shot launchd job: remove its entry so it does not run again
-            import subprocess
-            subprocess.run(["launchctl", "bootout", "gui/%d/%s" % (os.getuid(), plan["job"])], capture_output=True)
+    if plan.get("job"):                     # done: remove the launchd job's entry so it does not run again
+        import subprocess
+        subprocess.run(["launchctl", "bootout", "gui/%d/%s" % (os.getuid(), plan["job"])], capture_output=True)
 
 
 if __name__ == "__main__":

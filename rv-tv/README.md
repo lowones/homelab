@@ -257,6 +257,8 @@ the bridge's NUT Server login (needed only for commands; reads need none).
   Tested 2026-12-16 (GX1500U, esp32-nut 1.19.0): the delays count minutes (20 gave 20 min, 1 gave 63 s);
   `shutdown.return` switches the outlets back on when its start delay ends, on battery, so it is not used;
   `shutdown.stop` cancels a pending countdown (plugging back in does not); the ESP32 rejoins Wi-Fi by itself.
+  On the first real move (2026-12-16) a reply that stalled half-way ended the watcher and Starlink ran the battery flat;
+  now any error is a missed reading, and launchd restarts the watcher if it dies (the plan file stays until it is done).
   State: `.run/upswatch.json`, log `.run/upswatch.log`.
 - Pedestal voltage: BatBoard shows `park 118 V` (amber outside `TV_UPS_VOLT_LOW`-`TV_UPS_VOLT_HIGH`, 108-130 V). Push
   after 2 min out of range, and "normal again" after 5 min back in range. Not checked while on battery.
