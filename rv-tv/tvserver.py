@@ -48,7 +48,7 @@ from pathlib import Path
 
 import websockets
 from fastapi import Depends, FastAPI, Header, HTTPException, Path as PathParam, Query, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 try:  # newer wakeonlan releases renamed the function
     from wakeonlan import wake as send_magic_packet
@@ -559,6 +559,58 @@ CAMS_LIVE = [c.strip() for c in os.environ.get("TV_CAMS_LIVE", "driveway").split
 
 def cam_list():
     return [{"id": c, "label": l, "live": c in CAMS_LIVE} for c, l in CAMS]
+
+# ---- PiCam: one still photo from a Pi's own camera, shown on the phone (not on the TV) -------------
+# The server runs rpicam-still on the Pi over ssh and hands the JPEG back. No size is given, so the
+# picture is the sensor's full resolution (Camera Module 3: 4608x2592).
+# TV_PICAMS = "id|Label|ssh target", comma separated. The ssh target can be a Host from ~/.ssh/config.
+PICAM_ID_RE = "^[a-z0-9-]{1,24}$"
+
+
+def _picams(text):
+    out = {}
+    for item in text.split(","):
+        parts = [x.strip() for x in item.split("|")]
+        if len(parts) == 3 and re.match(PICAM_ID_RE, parts[0]) and parts[1] and parts[2] and not parts[2].startswith("-"):
+            out[parts[0]] = {"label": parts[1], "ssh": parts[2]}
+    return out
+
+
+PICAMS = _picams(os.environ.get("TV_PICAMS", "zero|Pi Zero (bathub-6ff4)|lowone@bathub-6ff4.local"))
+# -t 2000: two seconds for exposure and white balance to settle; the Camera Module 3 focuses at the shot.
+PICAM_CMD = os.environ.get("TV_PICAM_CMD", "rpicam-still -n -t 2000 --autofocus-on-capture -q 92 -o -")
+PICAM_TIMEOUT = float(os.environ.get("TV_PICAM_TIMEOUT", "45"))
+
+
+class PiCamError(Exception):
+    """A photo could not be taken; the message is for the phone."""
+
+
+def picam_list():
+    return [{"id": i, "label": c["label"]} for i, c in PICAMS.items()]
+
+
+def picam_shot(cam_id):
+    """One full-resolution JPEG (bytes) from the Pi's camera. Blocking, up to PICAM_TIMEOUT. Raises PiCamError."""
+    cam = PICAMS[cam_id]
+    cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", cam["ssh"], PICAM_CMD]
+    try:
+        r = subprocess.run(cmd, capture_output=True, timeout=PICAM_TIMEOUT)
+    except FileNotFoundError:
+        raise PiCamError("ssh is not installed on the TV box")
+    except subprocess.TimeoutExpired:
+        raise PiCamError("%s did not send a picture in %d s" % (cam["label"], PICAM_TIMEOUT))
+    err = r.stderr.decode("utf-8", "replace")
+    if r.returncode == 255:
+        raise PiCamError("Cannot reach %s (is it on and on the RV Wi-Fi?)" % cam["label"])
+    if "no cameras available" in err.lower():
+        raise PiCamError("%s sees no camera: check the ribbon cable" % cam["label"])
+    if r.returncode != 0 or not r.stdout.startswith(b"\xff\xd8"):
+        last = [l.strip() for l in err.splitlines() if l.strip()][-1:] or ["no picture came back"]
+        log.info("picam %s failed (%s): %s", cam_id, r.returncode, err[-400:])
+        raise PiCamError("%s: %s" % (cam["label"], last[0][:160]))
+    return r.stdout
+
 
 SAFARI_OPEN = """on run argv
   set theURL to item 1 of argv
@@ -3068,7 +3120,7 @@ async def display_state(who: Who = Depends(need(None))):
     return {"open": kiosk_running(), "page": _display["page"], "browser": _display["browser"],
             "location": await current_location(), "itinerary": bool(ITIN_SOURCES),
             "itinerary_error": _itin["error"], "sheet": bool(SHEET_URL),
-            "batcam": bool(_display.get("batcam")), "cams": cam_list(), "map": get_map()}
+            "batcam": bool(_display.get("batcam")), "cams": cam_list(), "picams": picam_list(), "map": get_map()}
 
 
 @app.post("/display/open")
@@ -3411,6 +3463,19 @@ async def cams_page(src: str = Query("all", pattern=CAM_NAME_RE)):
     html = (DISPLAY_DIR / "cams.html").read_text()
     cfg = {"g2r": GO2RTC_URL, "cams": cam_list(), "src": src}
     return html.replace("__CFG__", json.dumps(cfg).replace("<", "\\u003c"))
+
+
+@app.get("/display/picam/{cam}/photo")
+async def picam_photo(cam: str = PathParam(..., pattern=PICAM_ID_RE), who: Who = Depends(need("display"))):
+    """A fresh full-resolution photo from one Pi's camera, as a JPEG for the phone. One shot at a time per Pi."""
+    if cam not in PICAMS:
+        raise HTTPException(404, "no such Pi camera")
+    async with get_lock("picam-" + cam):
+        try:
+            jpg = await asyncio.get_running_loop().run_in_executor(None, picam_shot, cam)
+        except PiCamError as e:
+            raise HTTPException(502, str(e))
+    return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 @app.post("/display/cams")
@@ -5422,6 +5487,8 @@ input{flex:1;min-width:0;padding:12px;font:inherit;border-radius:12px;border:1px
 form button{padding:12px 14px}
 .note{font-size:14px;opacity:.7;margin:0 0 10px}
 .wide{grid-column:1/-1}
+#picam-img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);margin-bottom:10px;cursor:pointer}
+#picam-img.busy{opacity:.5}
 .bb{grid-column:1/-1;padding:10px 14px 4px;border-radius:12px;border:1px solid var(--acc);background:var(--card);color:var(--fg);cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .bb.down{background:var(--acc);color:#fff}
 .bb-h{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:600}
@@ -5568,7 +5635,8 @@ form button{padding:12px 14px}
  <button class="on" data-act="display" onclick="go('/display/batcam?page=watch','Opening the cameras in Safari (up to 40 s)...')">Load</button>
 </div>
 <div class="grid">
- <button class="wide" data-act="display" onclick="view('canny')">Canny (live)</button>
+ <button data-act="display" onclick="view('canny')">Canny (live)</button>
+ <button data-act="display" onclick="view('picam')">PiCam</button>
 </div>
 <div class="grid">
  <button data-act="display" onclick="cam('top')">Top</button>
@@ -5587,6 +5655,14 @@ form button{padding:12px 14px}
  <button class="wide on" data-act="display" onclick="camGo('all','all cameras')">All cameras</button>
 </div>
 <div class="grid" id="canny-btns"></div>
+<div class="grid">
+ <button data-act="display" onclick="view('cam')">Back</button>
+ <button data-act="display" onclick="home()">Home</button>
+</div>
+</div>
+<div id="v-picam" hidden>
+<div class="grid" id="picam-btns"></div>
+<img id="picam-img" alt="Photo from the Pi camera. Tap it for a new one." hidden onclick="picamAgain()">
 <div class="grid">
  <button data-act="display" onclick="view('cam')">Back</button>
  <button data-act="display" onclick="home()">Home</button>
@@ -5782,12 +5858,12 @@ async function batboard(){
 }
 var CUR='main', ntTimer=null;
 function view(v){
-  var titles={main:'RV TV',cam:'BatCam',canny:'Canny',tools:'Tools',check:'Check/Debug',lights:'Lights',away:'Away',apps:'TV apps',nettest:'Network test',site:'Set location',report:'Report'};
+  var titles={main:'RV TV',cam:'BatCam',canny:'Canny',picam:'PiCam',tools:'Tools',check:'Check/Debug',lights:'Lights',away:'Away',apps:'TV apps',nettest:'Network test',site:'Set location',report:'Report'};
   Object.keys(titles).forEach(function(n){document.getElementById('v-'+n).hidden=(n!==v)});
   document.getElementById('title').textContent=titles[v];
   document.title=titles[v];
   CUR=v;
-  document.getElementById('tvctl').hidden=['report','site','tools','check','lights','away'].indexOf(v)>=0;   // these get the whole screen
+  document.getElementById('tvctl').hidden=['report','site','tools','check','lights','away','picam'].indexOf(v)>=0;   // these get the whole screen
   // one results box, shared by Tools and Check/Debug
   var box=document.getElementById('tl-box');
   if(v==='check')document.getElementById('tl-slot').appendChild(box);
@@ -5795,6 +5871,7 @@ function view(v){
   if(ntTimer){clearInterval(ntTimer);ntTimer=null}
   if(v==='cam')show('BatCam: press Login if the cameras say 401, then Load.');
   else if(v==='canny'){show('Canny: pick a camera.');loadCams()}
+  else if(v==='picam'){show('PiCam: pick a camera. The picture shows here, not on the TV.');loadPicams()}
   else if(v==='tools'){show('Tools');toolsInfo()}
   else if(v==='check'){show('Check/Debug');toolsInfo()}
   else if(v==='lights'){show('Lights: tap one to switch it.');lightsLoad()}
@@ -6419,6 +6496,45 @@ async function loadCams(){
     });
     applyPerms();
   }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
+}
+var PICAM={id:null,label:'',busy:false,url:null};
+async function loadPicams(){
+  var box=document.getElementById('picam-btns');
+  try{
+    var d=await api('GET','/display/state');
+    if(!d.ok||!d.j.picams)return;
+    box.innerHTML='';
+    d.j.picams.forEach(function(c){
+      var b=document.createElement('button');
+      b.dataset.act='display';
+      b.textContent=c.label;
+      if(d.j.picams.length%2&&c===d.j.picams[d.j.picams.length-1])b.className='wide';
+      b.onclick=function(){picamShot(c.id,c.label)};
+      box.appendChild(b);
+    });
+    applyPerms();
+  }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
+}
+function picamAgain(){if(PICAM.id)picamShot(PICAM.id,PICAM.label)}
+async function picamShot(id,label){
+  if(PICAM.busy)return;
+  var img=document.getElementById('picam-img');
+  PICAM.busy=true;PICAM.id=id;PICAM.label=label;img.classList.add('busy');
+  show('Taking a picture on '+label+' (about 10 s)...');
+  try{
+    var r=await fetch('/display/picam/'+encodeURIComponent(id)+'/photo',{headers:{Authorization:'Bearer '+T}});
+    if(r.status==401){show('This link is not valid any more. Ask Devon for a new one.');return}
+    if(r.status==403){show('Not allowed for your link.');return}
+    if(!r.ok){var m='';try{m=(await r.json()).detail}catch(e){}show(m||('No picture ('+r.status+')'));return}
+    var url=URL.createObjectURL(await r.blob()), old=PICAM.url;
+    img.onload=function(){
+      if(old)URL.revokeObjectURL(old);
+      var t=new Date();
+      show(label+', '+img.naturalWidth+' x '+img.naturalHeight+', '+t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'})+'. Tap the picture for a new one.');
+    };
+    PICAM.url=url;img.src=url;img.hidden=false;
+  }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
+  finally{PICAM.busy=false;img.classList.remove('busy')}
 }
 function camGo(id,label){
   go('/display/cams?cam='+encodeURIComponent(id),'Opening '+label+' (up to 40 s)...');

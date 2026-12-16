@@ -108,6 +108,13 @@ Close screen / Show dashboard remove it. BatCave shows as "not connected" until 
 - Endpoints: `POST /display/cams?cam=driveway|coop|barn|leanto|rv|batcave|all` (`display` permission),
   `GET /display/cams?src=...` (the page itself, no secrets).
 
+**PiCam** (phone menu: BatCam > PiCam): one still photo from a Pi's own camera, shown on the phone (not on the TV).
+- The server runs `rpicam-still` on the Pi over ssh and returns the JPEG at the sensor's full size (Camera Module 3:
+  4608x2592). Tap the picture for a new one. One shot at a time per Pi; a shot takes about 10 s on a Zero 2 W.
+- `TV_PICAMS="id|Label|ssh target"` in `tv.env`, comma separated (default `zero|Pi Zero (bathub-6ff4)|lowone@bathub-6ff4.local`).
+  The server's user must reach the target with a key and no prompt. `TV_PICAM_CMD` and `TV_PICAM_TIMEOUT` (45 s) tune the shot.
+- Endpoint: `GET /display/picam/{id}/photo` (`display` permission); a failure is a 502 with a plain reason.
+
 Keeping it running (survives reboots and drops):
 - **oracle:** go2rtc is a systemd service installed by Ansible: `cd ansible/cams && ansible-playbook cams.yml -K`
   (see `ansible/cams/README.md`; cameras and their logins are configured there, not in this folder).
