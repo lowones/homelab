@@ -136,6 +136,10 @@ def resume_agents():
     rc, _, _ = sh(["launchctl", "bootout", "gui/%d/com.lowone.upswatch" % uid()])
     if rc == 0:
         log("com.lowone.upswatch: stopped (Starlink stays on)")
+    try:
+        (RUN_DIR / "upswatch-plan.json").unlink()          # it holds the UPS login
+    except OSError:
+        pass
     for label in reversed(AGENTS):        # tvserver first
         plist = Path.home() / "Library" / "LaunchAgents" / (label + ".plist")
         if not plist.exists():
