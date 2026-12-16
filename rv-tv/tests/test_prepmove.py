@@ -296,6 +296,10 @@ try:
               r.json().get("destination") == {"address": "1 Main St, Cloverdale, OR", "label": "Cloverdale, OR", "date": "2026-10-23"},
               r.json())
         cap["plan"] = None
+        r = cl.get("/tools/prepmove/destination", headers=A)
+        check("first tap: the address comes back and nothing is started", r.status_code == 200
+              and r.json()["destination"]["address"] == "1 Main St, Cloverdale, OR" and cap["plan"] is None
+              and not tv._prep["running"] and cap["friend"] == 0 and cap["off"] == 0 and cap["kiosk"] == 0, (r.text, cap))
         r = cl.post("/tools/prepmove/start", headers=A)
         ok = wait_done()
         p = cap["plan"]
@@ -331,6 +335,8 @@ try:
         wait_done()
         check("no destination: the text just has no link", cap["plan"] and cap["plan"]["destination_text"] is None, cap["plan"])
         check("no destination: the reply says so (null)", r.status_code == 200 and r.json()["destination"] is None, r.text)
+        r = cl.get("/tools/prepmove/destination", headers=A)
+        check("first tap with no destination: null, no error", r.status_code == 200 and r.json() == {"destination": None}, r.text)
         async def slow_nav():
             await _sleep(2)
             return NAV
@@ -355,6 +361,8 @@ try:
         gt = json.loads((TMP / "tokens.json").read_text())["guest"]["token"]
         r = cl.post("/tools/prepmove/start", headers={"Authorization": "Bearer " + gt})
         check("a plain guest link cannot start it", r.status_code == 403, r.status_code)
+        r = cl.get("/tools/prepmove/destination", headers={"Authorization": "Bearer " + gt})
+        check("a plain guest link cannot read the address", r.status_code == 403, r.status_code)
         tv.asyncio.sleep = _sleep
 except ImportError as e:
     print("skip endpoint checks (" + str(e) + ")")

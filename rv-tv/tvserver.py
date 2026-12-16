@@ -3876,6 +3876,12 @@ async def prep_destination():
     return {"address": text, "label": t.get("label"), "date": t.get("date")} if text else None
 
 
+@app.get("/tools/prepmove/destination")
+async def prepmove_destination(who: Who = Depends(need("display"))):
+    """The move address for the first tap on Prep for move, which copies it on the phone. Starts nothing."""
+    return {"destination": await prep_destination()}
+
+
 @app.get("/tools/prepmove/status")
 async def prepmove_status(who: Who = Depends(need("display"))):
     return {"enabled": PREP_ON and IS_MAC, "running": _prep["running"], "report": prep_report(),
@@ -6214,24 +6220,42 @@ async function pcRun(){
   }catch(e){show('Lost contact with the TV box. The power cycle may still be running: wait 3 minutes, then check the TV.')}
   finally{b.disabled=false}
 }
-var PM={armed:false,timer:null,tick:null,left:0};
+var PM={armed:false,timer:null,tick:null,left:0,seq:0,copied:''};
 var PM_WINDOW=30;
+var PM_WARN='Tap again to prep: it turns the TV off, quits every app and stops the RV TV service on the mini.';
 function pmReset(){
-  PM.armed=false;if(PM.timer){clearTimeout(PM.timer);PM.timer=null}
+  PM.armed=false;PM.seq++;if(PM.timer){clearTimeout(PM.timer);PM.timer=null}
   if(PM.tick){clearInterval(PM.tick);PM.tick=null}
   var b=document.getElementById('pm-go');b.textContent='Prep for move';b.classList.remove('on');
 }
+// First tap: copies the move address and arms the button, starts nothing. Second tap: the full prep.
 function pmTap(){
   if(!PM.armed){
-    PM.armed=true;
+    PM.armed=true;PM.copied='';
     var b=document.getElementById('pm-go');b.classList.add('on');
-    PM.left=PM_WINDOW;b.textContent='Tap again to confirm ('+PM.left+' s)';
-    PM.tick=setInterval(function(){PM.left--;if(PM.left>0)b.textContent='Tap again to confirm ('+PM.left+' s)'},1000);
-    PM.timer=setTimeout(function(){pmReset();show('Prep cancelled.')},PM_WINDOW*1000);
-    show('This turns the TV off, quits every app and stops the RV TV service on the mini.');
+    PM.left=PM_WINDOW;b.textContent='Tap again to prep ('+PM.left+' s)';
+    PM.tick=setInterval(function(){PM.left--;if(PM.left>0)b.textContent='Tap again to prep ('+PM.left+' s)'},1000);
+    PM.timer=setTimeout(function(){pmReset();show('Prep not started.'+(PM.copied?' The address is still copied.':''))},PM_WINDOW*1000);
+    show('Getting the address... '+PM_WARN);
+    pmFirst(++PM.seq);
     return;
   }
   pmReset();pmRun(false);
+}
+async function pmFirst(seq){
+  var m;
+  try{
+    var r=await api('GET','/tools/prepmove/destination');
+    if(seq!=PM.seq)return;                  // tapped again or timed out meanwhile: the prep copies it itself
+    if(r.status==401){pmReset();show('This link is not valid any more. Ask Devon for a new one.');return}
+    if(r.status==403){pmReset();show('Not allowed for your link.');return}
+    if(!r.ok)m='Could not get the address.';
+    else{
+      var d=r.j.destination,c=pmDest(d);
+      m=!c?'No move address found.':PM.copied?'Copied: '+d.address+'.':'Address: '+d.address+'.'+c;
+    }
+  }catch(e){if(seq!=PM.seq)return;m='Could not get the address.'}
+  show(m+' '+PM_WARN);
 }
 var pmAddr='';
 function bbCopy(t){
@@ -6247,11 +6271,13 @@ function copyAddr(){
   document.body.removeChild(ta);
   show(ok?'Copied: '+pmAddr:'Could not copy. Press and hold the address to copy it.');
 }
-function pmDest(d){
+function pmDest(d,keep){
   var box=document.getElementById('pm-copy');
   if(!d||!d.address){box.hidden=true;return ''}
   pmAddr=d.address;document.getElementById('pm-addr').textContent=d.address;box.hidden=false;
-  return bbCopy(d.address)?' Copied the address.':' Tap Copy below for the address.';
+  if(keep&&PM.copied==d.address)return ' The address was copied on the first tap.';
+  if(!bbCopy(d.address))return ' Tap Copy below for the address.';
+  PM.copied=d.address;return ' Copied the address.';
 }
 async function pmRun(dry){
   show(dry?'Testing the prep...':'Starting the prep...');
@@ -6261,7 +6287,7 @@ async function pmRun(dry){
     if(r.status==403){show('Not allowed for your link.');return}
     if(r.status==409){show('Already prepping.');return}
     if(!r.ok){show('Could not start: '+(r.j.detail||r.status));return}
-    var c=pmDest(r.j.destination);
+    var c=pmDest(r.j.destination,!dry);
     if(dry){show('Testing. Results show here in about 30 seconds.'+c);setTimeout(toolsInfo,20000);setTimeout(toolsInfo,40000)}
     else show('Prepping. This page goes quiet in about a minute'+(r.j.text_to_you?', then you get a text when the mini is ready.':'. No TV_TEXT_SELF is set, so no text will come: wait 2 minutes before cutting power.')+c);
   }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
