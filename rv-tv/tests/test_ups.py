@@ -125,14 +125,14 @@ class FakeNut:
 
 upswatch.RUN_DIR = TMP / "run"
 upswatch.STATE = upswatch.RUN_DIR / "upswatch.json"
-plan = {"host": "h", "user": "u", "password": "p", "until": 1000 + 24 * 3600, "trigger_s": 30, "delay_off": 20,
-        "delay_on": 30}
+plan = {"host": "h", "user": "u", "password": "p", "until": 1000 + 24 * 3600, "trigger_s": 30, "delay_off": 1}
 
 clock = Clock()
 fake = FakeNut(lambda t: "OL" if t < 2000 else "OB DISCHRG")      # breaker cut at t=2000
 r = upswatch.run(plan, clock.now, clock.sleep, fake)
-check("watch: sets the UPS delays when armed", fake.sets == [("ups.delay.shutdown", "20"), ("ups.delay.start", "30")], fake.sets)
-check("watch: fires shutdown.return after 30 s on battery", r == "fired" and fake.cmds and fake.cmds[0][0] == "shutdown.return"
+check("watch: sets only the off delay when armed (minutes on this UPS)", fake.sets == [("ups.delay.shutdown", "1")], fake.sets)
+check("watch: fires shutdown.stayoff (not .return: that one comes back on battery) after 30 s on battery",
+      r == "fired" and fake.cmds and fake.cmds[0][0] == "shutdown.stayoff"
       and 2030 <= fake.cmds[0][1] <= 2036, fake.cmds)
 check("watch: state says fired", json.loads(upswatch.STATE.read_text())["state"] == "fired")
 

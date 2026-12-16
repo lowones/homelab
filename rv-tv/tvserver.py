@@ -4545,7 +4545,8 @@ async def push_test(who: Who = Depends(need("display"))):
 # ---- Starlink UPS: the CyberPower behind Starlink, read through an ESP32 NUT bridge (nut.py) ----------------------
 # ups_loop reads it every UPS_POLL s for BatBoard and pushes "Park power lost" (on battery UPS_PUSH_AFTER s), "Starlink
 # UPS low" and "Power back". Prep for move arms upswatch.py (a one-shot launchd job that outlives this service): once the
-# pedestal breaker is cut it sends shutdown.return, so Starlink goes dark for the drive and comes back on shore power.
+# pedestal breaker is cut it sends shutdown.stayoff, so Starlink goes dark for the drive. It stays off, also on shore
+# power, until someone presses the UPS power button (the user's choice, 2026-12-16; see upswatch.py for why).
 UPS_HOST = os.environ.get("TV_UPS_HOST", "").strip()
 UPS_NAME = os.environ.get("TV_UPS_NAME", "ups").strip() or "ups"
 UPS_PORT = int(os.environ.get("TV_UPS_PORT", "3493") or 3493)
@@ -4555,8 +4556,7 @@ UPS_POLL = 10.0
 UPS_PUSH_AFTER = float(os.environ.get("TV_UPS_PUSH_AFTER", "60") or 60)       # s on battery before "Park power lost"
 UPS_LOW_RUNTIME = float(os.environ.get("TV_UPS_LOW_RUNTIME", "600") or 600)   # s of runtime left = "Starlink UPS low"
 UPS_MOVE_TRIGGER = float(os.environ.get("TV_UPS_MOVE_TRIGGER", "30") or 30)   # s on battery before the move power-down
-UPS_DELAY_OFF = int(os.environ.get("TV_UPS_DELAY_OFF", "20") or 20)           # UPS: outlets off this long after the command
-UPS_DELAY_ON = int(os.environ.get("TV_UPS_DELAY_ON", "30") or 30)             # UPS: back on this long after power returns
+UPS_DELAY_OFF = int(os.environ.get("TV_UPS_DELAY_OFF", "1") or 1)             # UPS: outlets off this many MINUTES after the command
 UPS_ARM_HOURS = float(os.environ.get("TV_UPS_ARM_HOURS", "24") or 24)
 UPS_VOLT_LOW = float(os.environ.get("TV_UPS_VOLT_LOW", "108") or 108)        # pedestal voltage warning limits; the UPS
 UPS_VOLT_HIGH = float(os.environ.get("TV_UPS_VOLT_HIGH", "130") or 130)      # itself goes to battery at 100 / 139 V
@@ -5299,7 +5299,7 @@ def ups_arm(now=None):
     now = time.time() if now is None else now
     plan = {"host": UPS_HOST, "ups": UPS_NAME, "user": UPS_USER, "password": UPS_PASSWORD, "port": UPS_PORT,
             "until": now + UPS_ARM_HOURS * 3600, "trigger_s": UPS_MOVE_TRIGGER, "delay_off": UPS_DELAY_OFF,
-            "delay_on": UPS_DELAY_ON, "job": UPS_JOB,
+            "job": UPS_JOB,
             "push": {"key_file": APNS_KEY_FILE, "key_id": APNS_KEY_ID, "team_id": APNS_TEAM_ID, "topic": APNS_TOPIC}
             if push_configured() else {}}
     RUN_DIR.mkdir(parents=True, exist_ok=True)
@@ -5373,7 +5373,7 @@ async def ups_stays_get(id: str = Query(None, max_length=40), who: Who = Depends
 @app.post("/ups/arm")
 async def ups_arm_route(who: Who = Depends(need("display"))):
     """Arms the move power-down without the rest of the prep (to test it: arm, unplug the UPS from the wall, watch
-    Starlink go dark, plug it back in)."""
+    Starlink go dark about 1.5 min later, plug it back in, press the UPS power button)."""
     why = await asyncio.get_running_loop().run_in_executor(None, ups_arm)
     if why:
         raise HTTPException(409, why)
@@ -5947,11 +5947,11 @@ function upsArmTap(){
   if(!UA.armed){
     UA.armed=true;b.classList.add('on');b.textContent='Tap again to arm';
     UA.timer=setTimeout(function(){UA.armed=false;b.classList.remove('on');b.textContent='Arm UPS power-down'},6000);
-    show('Arms the move power-down: after 30 s on battery the UPS switches Starlink off, and back on when power returns.');
+    show('Arms the move power-down: after 30 s on battery the UPS switches Starlink off about a minute later. It stays off until you press the UPS power button.');
     return;
   }
   clearTimeout(UA.timer);UA.armed=false;b.classList.remove('on');b.textContent='Arm UPS power-down';
-  upsCall('/ups/arm','Armed for 24 h. To test: unplug the UPS from the wall, wait for Starlink to go dark, plug it back in.');
+  upsCall('/ups/arm','Armed for 24 h. To test: unplug the UPS from the wall, wait for Starlink to go dark (about 1.5 min), plug it back in, then press the UPS power button.');
 }
 function upsDisarm(){upsCall('/ups/disarm','UPS power-down cancelled.')}
 async function upsBeeper(){

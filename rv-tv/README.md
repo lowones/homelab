@@ -249,10 +249,14 @@ the bridge's NUT Server login (needed only for commands; reads need none).
   a line per day) and buttons for earlier stays (`GET /ups/stays[?id=]`). Battery-test and move power-down time on
   battery is not counted as an outage.
 - Move power-down: a real Prep for move arms `upswatch.py` (one-shot launchd job `com.lowone.upswatch`, outlives
-  tvserver). It sets the UPS delays (off `TV_UPS_DELAY_OFF` 20 s, on `TV_UPS_DELAY_ON` 30 s); once the UPS has been on
-  battery `TV_UPS_MOVE_TRIGGER` (30) s (the pedestal breaker is cut) it sends `shutdown.return`: Starlink goes dark and
-  the UPS turns it back on when shore power returns. Expires after `TV_UPS_ARM_HOURS` (24); `prepmove.py --resume`
-  cancels it. Check/Debug has Arm / Cancel UPS power-down, for a test (arm, unplug the UPS from the wall, plug back in).
+  tvserver). It sets the UPS's off delay (`TV_UPS_DELAY_OFF`, default 1, in **minutes** on this UPS); once the UPS has
+  been on battery `TV_UPS_MOVE_TRIGGER` (30) s (the pedestal breaker is cut) it sends `shutdown.stayoff`: Starlink goes
+  dark about 1.5 min after the breaker is cut and **stays off, also on shore power, until the UPS power button is
+  pressed** at the next site. Expires after `TV_UPS_ARM_HOURS` (24); `prepmove.py --resume` cancels it. Check/Debug has
+  Arm / Cancel UPS power-down, for a test (arm, unplug the UPS from the wall, plug back in, press the power button).
+  Tested 2026-12-16 (GX1500U, esp32-nut 1.19.0): the delays count minutes (20 gave 20 min, 1 gave 63 s);
+  `shutdown.return` switches the outlets back on when its start delay ends, on battery, so it is not used;
+  `shutdown.stop` cancels a pending countdown (plugging back in does not); the ESP32 rejoins Wi-Fi by itself.
   State: `.run/upswatch.json`, log `.run/upswatch.log`.
 - Pedestal voltage: BatBoard shows `park 118 V` (amber outside `TV_UPS_VOLT_LOW`-`TV_UPS_VOLT_HIGH`, 108-130 V). Push
   after 2 min out of range, and "normal again" after 5 min back in range. Not checked while on battery.
