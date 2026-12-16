@@ -576,7 +576,8 @@ def _picams(text):
     return out
 
 
-PICAMS = _picams(os.environ.get("TV_PICAMS", "zero|Pi Zero (bathub-6ff4)|lowone@bathub-6ff4.local"))
+PICAMS = _picams(os.environ.get("TV_PICAMS", "zero|Pi Zero (bathub-6ff4)|lowone@bathub-6ff4.local,"
+                                              "pi5|Pi 5 (bathub-9e70)|lowone@bathub-9e70.local"))
 # -t 2000: two seconds for exposure and white balance to settle; the Camera Module 3 focuses at the shot.
 PICAM_CMD = os.environ.get("TV_PICAM_CMD", "rpicam-still -n -t 2000 --autofocus-on-capture -q 92 -o -")
 PICAM_TIMEOUT = float(os.environ.get("TV_PICAM_TIMEOUT", "45"))

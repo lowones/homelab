@@ -111,7 +111,7 @@ Close screen / Show dashboard remove it. BatCave shows as "not connected" until 
 **PiCam** (phone menu: BatCam > PiCam): one still photo from a Pi's own camera, shown on the phone (not on the TV).
 - The server runs `rpicam-still` on the Pi over ssh and returns the JPEG at the sensor's full size (Camera Module 3:
   4608x2592). Tap the picture for a new one. One shot at a time per Pi; a shot takes about 10 s on a Zero 2 W.
-- `TV_PICAMS="id|Label|ssh target"` in `tv.env`, comma separated (default `zero|Pi Zero (bathub-6ff4)|lowone@bathub-6ff4.local`).
+- `TV_PICAMS="id|Label|ssh target"` in `tv.env`, comma separated (default: the Pi Zero `bathub-6ff4` and the Pi 5 `bathub-9e70`, both at `lowone@NAME.local`).
   The server's user must reach the target with a key and no prompt. `TV_PICAM_CMD` and `TV_PICAM_TIMEOUT` (45 s) tune the shot.
 - Endpoint: `GET /display/picam/{id}/photo` (`display` permission); a failure is a 502 with a plain reason.
 
