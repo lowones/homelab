@@ -542,6 +542,11 @@ def kiosk_stop():
 # there are two pages: login, and watch (after logging in you land on /protected; press Load).
 BATCAM_BASE = os.environ.get("TV_BATCAM_URL", "https://service.low-ones.com").rstrip("/")
 BATCAM_PAGES = {"login": "/login", "watch": "/watch"}
+# Handoff: with TV_MATRIX_KEY (made on low-ones by users_admin.py handoff-add) the server asks the site for a
+# one-time sign-in code (POST /handoff/new), so Load on the TV and Matrix on the phone need no password.
+# The code is good once, for 60 s, and rides in the URL fragment; never log or return the whole URL to anyone
+# but the caller. Without a key, Load opens /watch plainly and relies on Safari's saved login, as before.
+MATRIX_KEY = os.environ.get("TV_MATRIX_KEY", "").strip()
 
 # ---- Canny cameras: live video from go2rtc (runs on oracle at the house), shown in Safari ------
 # go2rtc turns each camera's rotating ONVIF stream URL into a stable stream name. The Mac reaches
@@ -689,11 +694,47 @@ def _safari_show(url):
     return fullscreen
 
 
-def batcam_open(page):
-    """Opens the login or watch page in a new Safari window, fullscreen. Blocking."""
+def matrix_handoff(via, back=None, next_path="/watch"):
+    """A one-time sign-in URL for the cameras site (BATCAM_BASE/handoff#<code>), good once, for 60 s.
+    Blocking (up to 10 s). RuntimeError: no key, or the site refused or did not answer (message is for the phone)."""
+    if not MATRIX_KEY:
+        raise RuntimeError("Matrix is not set up: no TV_MATRIX_KEY in tv.env")
+    body = {"next": next_path, "via": via}
+    if back:
+        body["back"] = back
+    req = urllib.request.Request(BATCAM_BASE + "/handoff/new", data=json.dumps(body).encode(), method="POST",
+                                 headers={"Authorization": "Bearer " + MATRIX_KEY, "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            path = json.loads(r.read() or b"{}").get("path") or ""
+    except urllib.error.HTTPError as e:
+        if e.code == 401:
+            raise RuntimeError("the cameras site refused RV TV's key (TV_MATRIX_KEY): make a new one")
+        if e.code == 429:
+            raise RuntimeError("the cameras site saw too many bad keys: wait 10 minutes")
+        raise RuntimeError("the cameras site answered %d" % e.code)
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        raise RuntimeError("cannot reach the cameras site (%s)" % (getattr(e, "reason", None) or e))
+    if not (isinstance(path, str) and path.startswith("/handoff#")):
+        raise RuntimeError("the cameras site gave no sign-in code")
+    return BATCAM_BASE + path
+
+
+def batcam_open(page, who_name="admin"):
+    """Opens the login or watch page in a new Safari window, fullscreen. With a TV_MATRIX_KEY the watch page
+    opens through a one-time sign-in; if that fails it opens plainly (Safari's saved login may still work). Blocking."""
     url = BATCAM_BASE + BATCAM_PAGES[page]
-    fullscreen = _safari_show(url)
-    return {"batcam": "open", "page": page, "url": url, "fullscreen": fullscreen}
+    out = {"batcam": "open", "page": page, "url": url}
+    show = url
+    if page == "watch" and MATRIX_KEY:
+        try:
+            show = matrix_handoff("tv:" + who_name)
+            out["signin"] = "handoff"
+        except RuntimeError as e:
+            log.info("BatCam handoff failed, opening the page plainly: %s", e)
+            out["signin"] = "failed: %s" % e
+    out["fullscreen"] = _safari_show(show)
+    return out
 
 
 def cams_open(cam):
@@ -3220,10 +3261,23 @@ async def batcam_open_endpoint(page: str = Query("watch", pattern="^(login|watch
             except (TVError, TVUnreachable) as e:
                 out["tv"] = f"problem: {e} (Safari opened anyway)"
         try:
-            out.update(await asyncio.get_running_loop().run_in_executor(None, batcam_open, page))
+            out.update(await asyncio.get_running_loop().run_in_executor(None, batcam_open, page, who.name))
         except RuntimeError as e:
             raise HTTPException(500, "could not open Safari: %s" % e)
     return out
+
+
+@app.post("/batcam/link")
+async def batcam_link_endpoint(request: Request, who: Who = Depends(need("display"))):
+    """A one-time sign-in link to the cameras page, for the caller's own browser (BatCam > Matrix on the phone).
+    Good once, for 60 s; /watch then shows a link back to this server's /guest."""
+    back = str(request.base_url).rstrip("/") + "/guest"
+    try:
+        url = await asyncio.get_running_loop().run_in_executor(None, matrix_handoff, "phone:" + who.name, back)
+    except RuntimeError as e:
+        raise HTTPException(503 if not MATRIX_KEY else 502, str(e))
+    log.info("BatCam: one-time cameras link for %s", who.name)
+    return {"url": url, "expires_in": 60}
 
 
 @app.post("/display/batcam/close")
@@ -5643,6 +5697,9 @@ form button{padding:12px 14px}
 </div>
 <div id="v-cam" hidden>
 <div class="grid">
+ <button class="wide on" data-act="display" onclick="matrix()">Matrix</button>
+</div>
+<div class="grid">
  <button data-act="display" onclick="go('/display/batcam?page=login','Opening the login page in Safari (up to 40 s)...')">Login</button>
  <button class="on" data-act="display" onclick="go('/display/batcam?page=watch','Opening the cameras in Safari (up to 40 s)...')">Load</button>
 </div>
@@ -6570,6 +6627,16 @@ async function picamShot(id,label){
 }
 function camGo(id,label){
   go('/display/cams?cam='+encodeURIComponent(id),'Opening '+label+' (up to 40 s)...');
+}
+async function matrix(){
+  show('Opening the cameras...');
+  try{
+    var r=await api('POST','/batcam/link');
+    if(r.status==401){show('This link is not valid any more. Ask Devon for a new one.');return}
+    if(r.status==403){show('Not allowed for your link.');return}
+    if(!r.ok||!r.j.url){show(r.j.detail||('Could not open the cameras ('+r.status+')'));return}
+    location.href=r.j.url;
+  }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
 }
 var CAMSAY={top:'Top',bottom:'Bottom',past:'PAST',new:'NEW'};
 async function cam(action){
