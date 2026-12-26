@@ -142,3 +142,14 @@ def test_login_link_and_pages(party):
     for path in ("/", "/admin", "/reveal", "/static/style.css"):
         assert other.get(path).status_code == 200
     assert other.get("/api/qr", params={"data": "https://x"}).headers["content-type"].startswith("image/svg")
+
+
+def test_admin_cast(party):
+    a = player(party, "A", "m0")
+    player(party, "B", "m1")
+    admin = start(party)
+    assert TestClient(party.app).get("/api/admin/cast").status_code == 403
+    cast = admin.get("/api/admin/cast", headers=KEY).json()
+    assert len(cast) == 8 and cast[0]["picked_by"] == ["Ann"]
+    mine = a.get("/api/me").json()["player"]["character"]["name"]
+    assert any(c["player"] == "Ann" and c["name"] == mine for m in cast for c in m["characters"])

@@ -13,7 +13,7 @@
 const app = document.getElementById('app');
 if (location.hash.length > 1) { localStorage.setItem('partyKey', decodeURIComponent(location.hash.slice(1))); history.replaceState(null, '', '/admin'); }
 const KEY = localStorage.getItem('partyKey') || '';
-let spoilers = false, armed = null, armTimer = null, s = null, qrFor = null;
+let cast = null, castOpen = false, castQ = '', spoilers = false, armed = null, armTimer = null, s = null, qrFor = null;
 
 async function api(path, body) {
   const r = await fetch(path, {method: body === undefined ? 'GET' : 'POST',
@@ -83,13 +83,44 @@ function draw() {
     h += `<div class="card"><h2>Movies picked</h2><p>${ms.map(([t, n]) => `${esc(t)} (${n})`).join(' · ') || '—'}</p></div>`;
   }
 
+  h += `<details class="card" id="castBox" ${castOpen ? 'open' : ''}><summary><b>All movies and characters</b></summary>
+    <p class="small muted">${spoilers ? 'Showing who picked each movie and who plays each character.' : 'Tap "Show characters + scores" to also see who plays whom.'}</p>
+    <input id="castQ" type="search" placeholder="Search a movie, character or player" value="${esc(castQ)}" autocomplete="off">
+    <div id="castList">${cast ? '' : '<p class="muted">Loading…</p>'}</div></details>`;
   h += `<div class="card"><h2>Testing and restarting</h2>
     <p class="small">Reset game: keeps players and their movies, takes away characters and all guesses, back to sign-up.<br>
     Wipe everything: removes all players too (do this after testing, before sending the link).</p>
     <input id="confirm" placeholder="Type RESET or WIPE" autocomplete="off">
     <div class="btns"><button class="danger" data-a="reset">Reset game</button><button class="danger" data-a="wipe">Wipe everything</button></div></div>`;
   app.innerHTML = h;
+  drawCast();
 }
+
+function drawCast() {
+  const box = document.getElementById('castList'); if (!box || !cast || !castOpen) return;
+  const t = castQ.trim().toLowerCase();
+  const has = s => (s || '').toLowerCase().includes(t);
+  const rows = cast.map(m => {
+    const hitM = !t || has(m.title) || (spoilers && m.picked_by.some(has));
+    const cs = hitM ? m.characters : m.characters.filter(c => has(c.name) || (spoilers && has(c.player)));
+    return cs.length ? {m, cs} : null;
+  }).filter(Boolean);
+  box.innerHTML = `<p class="small muted">${rows.length} of ${cast.length} movies</p>` + rows.map(({m, cs}) =>
+    `<div class="castm"><h3>${esc(m.title)} <span class="muted small">${m.year || ''}${spoilers && m.picked_by.length ? ' · picked by ' + m.picked_by.map(esc).join(', ') : ''}</span></h3>` +
+    cs.map(c => `<p><b>${esc(c.name)}</b>${spoilers && c.player ? ' <span class="pill">' + esc(c.player) + '</span>' : ''}<br><span class="small">${esc(c.blurb)}</span></p>`).join('') + '</div>'
+  ).join('');
+}
+async function loadCast() {
+  try { cast = await api('/api/admin/cast'); } catch (e) { cast = []; }
+  drawCast();
+}
+
+app.addEventListener('toggle', ev => {
+  if (ev.target.id !== 'castBox') return;
+  castOpen = ev.target.open;
+  if (castOpen) loadCast();
+}, true);
+app.addEventListener('input', ev => { if (ev.target.id === 'castQ') { castQ = ev.target.value; drawCast(); } });
 
 app.onclick = ev => {
   const b = ev.target.closest('button[data-a]'); if (!b) return;
