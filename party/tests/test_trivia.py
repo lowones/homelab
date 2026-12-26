@@ -80,14 +80,14 @@ def test_round_flow_and_scores(party):
     assert answer(party, b, right=False).status_code == 200
     assert tv(party)["round"]["answered"] == 2
     assert tv(party)["scores"] == []                       # still open: nothing counts yet
-    party.clock.t += party.T_ANSWER + 1
+    party.clock.t += party.t_answer_s() + 1
     assert answer(party, b).status_code == 409             # too late
     v = tv(party)
     assert v["stage"] == "reveal" and v["round"]["pct"] == 50 and sum(v["round"]["counts"]) == 2
     s = {r["name"]: r for r in v["scores"]}
     assert (s["Ann"]["right"], s["Ann"]["answered"], s["Bob"]["right"], s["Bob"]["answered"]) == (1, 1, 0, 1)
     seq = v["round"]["seq"]
-    party.clock.t += party.T_REVEAL
+    party.clock.t += party.t_reveal_s()
     v = tv(party)
     assert v["stage"] == "answer" and v["round"]["seq"] == seq + 1 and v["round"]["n"] == 2
 
@@ -100,9 +100,9 @@ def test_pause_freezes_clock(party):
     assert answer(party, a).status_code == 409
     party.clock.t += 500
     v = tv(party)
-    assert v["state"] == "paused" and v["stage"] == "answer" and 19 <= v["left"] <= 20
+    assert v["state"] == "paused" and v["stage"] == "answer" and 4.9 <= v["left"] <= 5
     act(party, "resume")
-    assert 19 <= tv(party)["left"] <= 20
+    assert 4.9 <= tv(party)["left"] <= 5
     assert answer(party, a).status_code == 200
 
 
@@ -115,13 +115,13 @@ def test_skip_and_void_and_end(party):
     v = tv(party)
     assert v["round"]["seq"] == first + 1 and v["round"]["n"] == 1 and v["scores"] == []
     answer(party, a)
-    party.clock.t += party.T_ANSWER + 1
+    party.clock.t += party.t_answer_s() + 1
     assert tv(party)["scores"][0]["right"] == 1
     act(party, "void")                                     # host spotted a wrong answer
     assert tv(party)["scores"] == []
     act(party, "unvoid", seq=first + 1)
     assert tv(party)["scores"][0]["right"] == 1
-    party.clock.t += party.T_REVEAL
+    party.clock.t += party.t_reveal_s()
     answer(party, a)
     act(party, "end")                                      # ended mid-question: that one does not count
     v = tv(party)
@@ -141,7 +141,7 @@ def test_mix_favours_picked_movies_and_runs_out(party):
         if v["state"] == "ended":
             break
         about.append(v["round"]["about"])
-        party.clock.t += party.T_ANSWER + party.T_REVEAL
+        party.clock.t += party.t_answer_s() + party.t_reveal_s()
     assert len(about) == 15 and len(set(about)) == 5        # every question once, then trivia ends
     assert set(about[:4]) <= {"Movie 0", "Movie 1", "Movie 2", "Movie 3", "MCU"}
     assert all(x != y for x, y in zip(about[:10], about[1:10]))  # no movie twice in a row while there is a choice
@@ -167,7 +167,7 @@ def test_remove_player_drops_answers(party):
     a = guest(party, "Ann", "m0")
     act(party, "start")
     answer(party, a)
-    party.clock.t += party.T_ANSWER + 1
+    party.clock.t += party.t_answer_s() + 1
     pid = tv(party)["scores"][0]["id"]
     host(party).post(f"/api/admin/player/{pid}/remove", headers=KEY)
     assert tv(party)["scores"] == []
@@ -182,3 +182,19 @@ def test_real_question_file():
         assert (q["movie"] in movies) if q.get("movie") else q.get("cat"), q["id"]
         assert len(q["w"]) == 3 and q["a"] not in q["w"] and len(set(q["w"])) == 3, q["id"]
     assert {q["movie"] for q in qs if q.get("movie")} == movies
+
+
+def test_timing_live(party):
+    a = guest(party, "Ann", "m0")
+    assert tv(party)["answer_s"] == 15 and tv(party)["reveal_s"] == 12
+    act(party, "start")
+    party.clock.t += 10
+    act(party, "timing", answer_s=16)                     # +1 while a question is open: it gets 1 s more
+    assert 5.9 <= tv(party)["left"] <= 6
+    act(party, "timing", answer_s=1, reveal_s=999)        # clamped
+    v = tv(party)
+    assert (v["answer_s"], v["reveal_s"]) == (5, 60) and v["stage"] == "reveal"
+    assert answer(party, a).status_code == 409
+    act(party, "timing", reveal_s=4)
+    party.clock.t += 4
+    assert tv(party)["round"]["n"] == 2

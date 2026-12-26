@@ -58,6 +58,10 @@
   .ctl button.go { background: var(--green); }
   .ctl button.danger { background: #7a1219; }
   .ctl .msg { color: #ffb3b3; font-size: 2vh; align-self: center; }
+  .ctl .tm { display: flex; align-items: center; gap: .3vw; font-size: 2vh; color: #dfe8f5; background: rgba(255,255,255,.08);
+    border-radius: 1vh; padding: 0 .5vw; }
+  .ctl .tm b { min-width: 3.2ch; text-align: center; color: var(--gold); }
+  .ctl .tm button { padding: .6vh .9vw; }
 </style>
 </head>
 <body>
@@ -98,6 +102,7 @@ document.addEventListener('pointerdown', audio);
 async function poll() {
   try { d = await api('/api/admin/trivia'); msg = msg.startsWith('Can') ? '' : msg; }
   catch (e) { msg = 'Can\'t reach the server: ' + e.message; drawCtl(); return; }
+  if (timingWant) Object.assign(d, timingWant);      // taps not sent yet win over the server's old values
   endAt = Date.now() + d.left * 1000;
   const r = d.round;
   const key = JSON.stringify([d.state, d.stage, r && r.seq, r && r.voided, d.stage === 'answer' ? r && r.answered : 0, d.awards.length]);
@@ -186,11 +191,24 @@ function drawCtl() {
     h += `<button class="danger" data-a="end">${lbl('end', '■ End trivia')}</button>`;
   }
   if (st === 'ended') h += `<button class="go" data-a="start">${lbl('start', '▶ Continue trivia')}</button>`;
+  h += `<span class="tm">Answer <button data-t="answer_s" data-d="-1">−</button><b>${d.answer_s}s</b><button data-t="answer_s" data-d="1">+</button></span>
+    <span class="tm">Reveal <button data-t="reveal_s" data-d="-1">−</button><b>${d.reveal_s}s</b><button data-t="reveal_s" data-d="1">+</button></span>`;
   h += `<button data-a="mute">${muted ? '🔇' : '🔊'}</button><button data-a="host">Host page</button>
     <span class="msg">${esc(msg)} ${d.asked} of ${d.questions} asked · ${d.players} players</span>`;
   ctl.innerHTML = h;
 }
+let timingSend = null, timingWant = null;
 ctl.onclick = ev => {
+  const t = ev.target.closest('button[data-t]');
+  if (t && d) {                      // change at once on screen, send after a short pause so quick taps add up
+    const k = t.dataset.t, lim = k === 'answer_s' ? [5, 120] : [3, 60];
+    d[k] = Math.max(lim[0], Math.min(lim[1], d[k] + +t.dataset.d));
+    timingWant = {answer_s: d.answer_s, reveal_s: d.reveal_s};
+    drawCtl();
+    clearTimeout(timingSend);
+    timingSend = setTimeout(async () => { await act('timing', timingWant); timingWant = null; }, 400);
+    return;
+  }
   const b = ev.target.closest('button[data-a]'); if (!b) return;
   const a = b.dataset.a;
   if (a === 'host') return location.href = '/admin';

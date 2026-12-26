@@ -18,7 +18,8 @@ party.low-ones.com. FastAPI + SQLite container `party_app` on the low-ones VPS, 
 ## Movie trivia
 
 Separate scores, same players (a guest needs no movie to play). The host opens `/trivia` (from the host page) and
-casts it to the TV. It runs by itself: 30 s to answer, 12 s showing the answer and % right, next question.
+casts it to the TV. It runs by itself: 15 s to answer, 12 s showing the answer and % right, next question
+(both change live with the − / + buttons on the TV screen: answer 5-120 s, reveal 3-60 s).
 Guests tap "Play movie trivia" (or scan the TV's QR, which opens `/#trivia`); one locked answer per question.
 TV controls along the bottom: pause/resume (space), skip (voids an open question), void (a wrong answer: it stops
 counting; "Count it" undoes), end (an open question is voided), continue. Awards at the end: most right, best percent

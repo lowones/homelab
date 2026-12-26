@@ -11,7 +11,8 @@ Scoring: a right guess is 1 point to the guesser and 1 point to the person guess
 guesses of how long before the end you made them (a changed guess counts from the change).
 
 Movie trivia (separate scores): the host starts it on /trivia (cast to the TV). It runs by itself: a question is
-open for T_ANSWER seconds, then the answer shows for T_REVEAL seconds, then the next. Questions favour the movies the
+open for t_answer_s() seconds, then the answer shows for t_reveal_s() seconds, then the next (the host can change both
+while it runs; a change applies to the question on screen too). Questions favour the movies the
 guests picked (data/trivia.json). One locked answer per question; 1 point per right answer. The host can pause, skip,
 void a question (it stops counting) and end. Guests come and go: questions they miss don't count against them.
 
@@ -262,8 +263,18 @@ def awards(rows):
 
 # ---------------------------------------------------------------- trivia
 
-T_ANSWER = int(os.environ.get("PARTY_T_ANSWER", "30"))
+T_ANSWER = int(os.environ.get("PARTY_T_ANSWER", "15"))   # defaults; the host changes them live (state table)
 T_REVEAL = int(os.environ.get("PARTY_T_REVEAL", "12"))
+T_ANSWER_RANGE = (5, 120)
+T_REVEAL_RANGE = (3, 60)
+
+
+def t_answer_s():
+    return int(get_state("trivia_answer_s") or T_ANSWER)
+
+
+def t_reveal_s():
+    return int(get_state("trivia_reveal_s") or T_REVEAL)
 T_MIX = {"picked": 65, "rest": 20, "cat": 15}      # % of questions from guest-picked movies, other movies, franchises
 T_BEST_MIN = 20                                   # answers needed for the Best percent award
 
@@ -304,10 +315,11 @@ def t_stage(r, now=None):
     if t_state() == "paused" and r["seq"] == (t_current() or {"seq": None})["seq"]:
         now = float(get_state("trivia_paused") or now)
     t = now - r["opens"]
-    if t < T_ANSWER:
-        return "answer", T_ANSWER - t
-    if t < T_ANSWER + T_REVEAL and t_state() in ("running", "paused"):
-        return "reveal", T_ANSWER + T_REVEAL - t
+    ans, rev = t_answer_s(), t_reveal_s()
+    if t < ans:
+        return "answer", ans - t
+    if t < ans + rev and t_state() in ("running", "paused"):
+        return "reveal", ans + rev - t
     return "done", 0
 
 
@@ -424,8 +436,8 @@ def t_view(player=None):
     d = db()
     cur = t_current()
     stage, left = t_stage(cur)
-    out = {"state": t_state(), "stage": stage, "left": round(left, 1), "answer_s": T_ANSWER,
-           "reveal_s": T_REVEAL}
+    out = {"state": t_state(), "stage": stage, "left": round(left, 1), "answer_s": t_answer_s(),
+           "reveal_s": t_reveal_s()}
     if cur and stage in ("answer", "reveal"):
         n = d.execute("SELECT COUNT(*) FROM trivia_rounds WHERE seq<=? AND voided=0", (cur["seq"],)).fetchone()[0]
         t = t_by_id(cur["qid"]) or {}
@@ -875,6 +887,8 @@ def admin_trivia(request: Request):
 class TAction(BaseModel):
     seq: Optional[int] = None
     confirm: str = ""
+    answer_s: Optional[int] = None
+    reveal_s: Optional[int] = None
 
 
 @app.post("/api/admin/trivia/{action}", dependencies=[Depends(need_admin)])
@@ -927,6 +941,12 @@ def admin_trivia_action(action: str, body: TAction = TAction()):
             set_state("trivia_paused", None)
             set_state("trivia", "ended")
             set_state("trivia_ended", now)
+        elif action == "timing":
+            # a question already open keeps its start: a longer time extends it, a shorter one may close it now
+            for key, val, (lo, hi) in (("trivia_answer_s", body.answer_s, T_ANSWER_RANGE),
+                                       ("trivia_reveal_s", body.reveal_s, T_REVEAL_RANGE)):
+                if val is not None:
+                    set_state(key, max(lo, min(hi, int(val))))
         elif action == "reset":
             if body.confirm != "TRIVIA":
                 raise HTTPException(400, "Type TRIVIA to confirm.")
