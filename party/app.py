@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS guesses (guesser_id INTEGER NOT NULL, target_id INTEG
 CREATE TABLE IF NOT EXISTS choices (guesser_id INTEGER NOT NULL, target_id INTEGER NOT NULL,
     target_character TEXT NOT NULL, options TEXT NOT NULL, PRIMARY KEY (guesser_id, target_id));
 CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS off (id TEXT PRIMARY KEY);
 """
 
 
@@ -103,6 +104,19 @@ def char_view(cid):
 
 # ---------------------------------------------------------------- game logic
 
+def switched_off():
+    """Movie and character ids the host turned off (kept across resets and wipes)."""
+    return {r["id"] for r in db().execute("SELECT id FROM off")}
+
+
+def char_on(cid, off):
+    return cid in CHARS and cid not in off and CHARS[cid]["movie_id"] not in off
+
+
+def movie_on(m, off):
+    return m["id"] not in off and any(c["id"] not in off for c in m["characters"])
+
+
 def assign(player_id, rng=random, exclude=()):
     """Give a player a character: from a picked movie that is not theirs, the least used movie first."""
     d = db()
@@ -115,8 +129,9 @@ def assign(player_id, rng=random, exclude=()):
     for cid in taken:
         if cid in CHARS:
             used[CHARS[cid]["movie_id"]] = used.get(CHARS[cid]["movie_id"], 0) + 1
-    free = [cid for cid, c in CHARS.items()
-            if cid not in taken and cid not in exclude and c["movie_id"] != me["movie_id"]]
+    off = switched_off()
+    free = [cid for cid, c in CHARS.items() if cid not in taken and cid not in exclude
+            and c["movie_id"] != me["movie_id"] and char_on(cid, off)]
     pool = [cid for cid in free if CHARS[cid]["movie_id"] in picked] or free
     if not pool:
         return
@@ -134,7 +149,8 @@ def make_choices(guesser, target_char, rng=random):
     others = [c for c in taken if c not in skip]
     rng.shuffle(others)
     out = others[:FROM_OTHERS]
-    free = [c for c in CHARS if c not in skip and c not in taken]
+    off = switched_off()
+    free = [c for c in CHARS if c not in skip and c not in taken and char_on(c, off)]
     free_picked = [c for c in free if CHARS[c]["movie_id"] in picked]
     free_rest = [c for c in free if CHARS[c]["movie_id"] not in picked]
     rng.shuffle(free_picked)
@@ -282,7 +298,9 @@ def api_join(body: Join, request: Request, response: Response):
 
 @app.get("/api/movies")
 def api_movies():
-    return [{"id": m["id"], "title": m["title"], "year": m.get("year")} for m in MOVIES]
+    with _lock:
+        off = switched_off()
+    return [{"id": m["id"], "title": m["title"], "year": m.get("year")} for m in MOVIES if movie_on(m, off)]
 
 
 class PickMovie(BaseModel):
@@ -294,6 +312,8 @@ def api_movie(body: PickMovie, request: Request):
     if body.movie_id not in MOVIE_BY_ID:
         raise HTTPException(400, "Unknown movie.")
     with _lock:
+        if not movie_on(MOVIE_BY_ID[body.movie_id], switched_off()):
+            raise HTTPException(409, "That movie is not in the game. Please pick another.")
         p = need_me(request)
         if p["character_id"]:
             raise HTTPException(409, "You already have a character; your movie is locked in.")
@@ -404,15 +424,39 @@ def admin_cast():
     """Every movie and character, with who picked each movie and who plays each character."""
     with _lock:
         d = db()
+        off = switched_off()
         pickers, plays = {}, {}
         for p in d.execute("SELECT name, movie_id, character_id FROM players ORDER BY name COLLATE NOCASE"):
             if p["movie_id"]:
                 pickers.setdefault(p["movie_id"], []).append(p["name"])
             if p["character_id"]:
                 plays[p["character_id"]] = p["name"]
-        return [{"title": m["title"], "year": m.get("year"), "picked_by": pickers.get(m["id"], []),
-                 "characters": [{"name": c["name"], "blurb": c["blurb"], "player": plays.get(c["id"])}
-                                for c in m["characters"]]} for m in MOVIES]
+        return [{"id": m["id"], "title": m["title"], "year": m.get("year"), "on": m["id"] not in off,
+                 "picked_by": pickers.get(m["id"], []),
+                 "characters": [{"id": c["id"], "name": c["name"], "blurb": c["blurb"], "on": c["id"] not in off,
+                                 "player": plays.get(c["id"])} for c in m["characters"]]} for m in MOVIES]
+
+
+class Toggle(BaseModel):
+    id: str = ""
+    on: bool = True
+    all: bool = False
+
+
+@app.post("/api/admin/toggle", dependencies=[Depends(need_admin)])
+def admin_toggle(body: Toggle):
+    """Turn a movie or a character on or off; all=true turns everything back on."""
+    with _lock:
+        d = db()
+        if body.all:
+            d.execute("DELETE FROM off")
+        elif body.id not in MOVIE_BY_ID and body.id not in CHARS:
+            raise HTTPException(404, "No such movie or character.")
+        elif body.on:
+            d.execute("DELETE FROM off WHERE id=?", (body.id,))
+        else:
+            d.execute("INSERT OR IGNORE INTO off VALUES (?)", (body.id,))
+    return {"ok": True}
 
 
 @app.get("/api/admin/scores", dependencies=[Depends(need_admin)])
@@ -439,6 +483,11 @@ def admin_action(action: str, body: Action = Action()):
             ids = [r["id"] for r in d.execute("SELECT id FROM players WHERE movie_id IS NOT NULL")]
             if len(ids) < 2:
                 raise HTTPException(409, "Need at least 2 players with a movie.")
+            off = switched_off()
+            n_on = sum(1 for c in CHARS if char_on(c, off))
+            if n_on < len(ids) + CHOICES:
+                raise HTTPException(409, f"Only {n_on} characters are on for {len(ids)} players. Turn more on: "
+                                         f"each player needs one, plus a few spare for the guess choices.")
             random.shuffle(ids)
             for pid in ids:
                 assign(pid)

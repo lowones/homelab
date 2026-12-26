@@ -43,3 +43,7 @@ th { font-size: 13px; color: var(--muted); }
 .castm { border-top: 1px solid #eee; padding: 8px 0; }
 .castm h3 { margin: 4px 0; font-size: 18px; }
 .castm p { margin: 6px 0; }
+button.sw { width: auto; min-width: 52px; min-height: 36px; padding: 4px 10px; margin: 0 6px 0 0; font-size: 14px; font-weight: 700; }
+button.sw.off { background: #ccc; color: #444; }
+.isoff b, .isoff > .small, h3 .isoff { color: #999; text-decoration: line-through; }
+.castm.isoff { opacity: .55; }
