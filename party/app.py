@@ -399,6 +399,22 @@ def admin_state(request: Request):
                 "with_character": sum(1 for r in rows if r["character"])}
 
 
+@app.get("/api/admin/cast", dependencies=[Depends(need_admin)])
+def admin_cast():
+    """Every movie and character, with who picked each movie and who plays each character."""
+    with _lock:
+        d = db()
+        pickers, plays = {}, {}
+        for p in d.execute("SELECT name, movie_id, character_id FROM players ORDER BY name COLLATE NOCASE"):
+            if p["movie_id"]:
+                pickers.setdefault(p["movie_id"], []).append(p["name"])
+            if p["character_id"]:
+                plays[p["character_id"]] = p["name"]
+        return [{"title": m["title"], "year": m.get("year"), "picked_by": pickers.get(m["id"], []),
+                 "characters": [{"name": c["name"], "blurb": c["blurb"], "player": plays.get(c["id"])}
+                                for c in m["characters"]]} for m in MOVIES]
+
+
 @app.get("/api/admin/scores", dependencies=[Depends(need_admin)])
 def admin_scores():
     with _lock:
