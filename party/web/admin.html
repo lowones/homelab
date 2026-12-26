@@ -13,7 +13,7 @@
 const app = document.getElementById('app');
 if (location.hash.length > 1) { localStorage.setItem('partyKey', decodeURIComponent(location.hash.slice(1))); history.replaceState(null, '', '/admin'); }
 const KEY = localStorage.getItem('partyKey') || '';
-let tri = null, cast = null, castOpen = false, castQ = '', spoilers = false, armed = null, armTimer = null, s = null, qrFor = null;
+let playersOpen = localStorage.getItem('hostPlayersOpen') === '1', tri = null, cast = null, castOpen = false, castQ = '', spoilers = false, armed = null, armTimer = null, s = null, qrFor = null;
 
 async function api(path, body) {
   const r = await fetch(path, {method: body === undefined ? 'GET' : 'POST',
@@ -65,7 +65,8 @@ function draw() {
   h += `<div class="card"><h2>Join QR</h2><img class="qr" src="/api/qr?data=${encodeURIComponent(s.join)}" alt="QR code">
     <p class="link center">${esc(s.join)}</p></div>`;
 
-  h += `<div class="card"><h2>Players</h2><table><tr><th>Name</th><th>Movie</th>${spoilers ? '<th>Character</th><th>Pts</th><th>Right</th><th>Got by</th><th>Early h</th>' : ''}<th>Guesses</th><th></th></tr>`;
+  h += `<details class="card" id="playersBox" ${playersOpen ? 'open' : ''}><summary><b>Players (${rows.length})</b>
+    <span class="small muted">${playersOpen ? 'tap to hide names and movies' : 'hidden: tap to show names and movies'}</span></summary><table><tr><th>Name</th><th>Movie</th>${spoilers ? '<th>Character</th><th>Pts</th><th>Right</th><th>Got by</th><th>Early h</th>' : ''}<th>Guesses</th><th></th></tr>`;
   const list = spoilers ? rows : [...rows].sort((a, b) => a.name.localeCompare(b.name));
   for (const r of list) {
     h += `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.movie || '—')}</td>
@@ -78,7 +79,7 @@ function draw() {
     if (qrFor === r.id) h += `<tr><td colspan="9"><p>Login link for <b>${esc(r.name)}</b> (scan with their new phone):</p>
       <img class="qr" src="/api/qr?data=${encodeURIComponent(r.link)}"><p class="link">${esc(r.link)}</p></td></tr>`;
   }
-  h += `</table></div>`;
+  h += `</table></details>`;
 
   if (spoilers) {
     const ms = Object.entries(s.movies).sort((a, b) => b[1] - a[1]);
@@ -148,6 +149,10 @@ async function loadCast() {
 }
 
 app.addEventListener('toggle', ev => {
+  if (ev.target.id === 'playersBox') {
+    if (playersOpen !== ev.target.open) { playersOpen = ev.target.open; localStorage.setItem('hostPlayersOpen', playersOpen ? '1' : '0'); draw(); }
+    return;
+  }
   if (ev.target.id !== 'castBox') return;
   castOpen = ev.target.open;
   if (castOpen) loadCast();
