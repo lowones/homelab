@@ -153,3 +153,41 @@ def test_admin_cast(party):
     assert len(cast) == 8 and cast[0]["picked_by"] == ["Ann"]
     mine = a.get("/api/me").json()["player"]["character"]["name"]
     assert any(c["player"] == "Ann" and c["name"] == mine for m in cast for c in m["characters"])
+
+
+def test_switches(party):
+    admin = TestClient(party.app)
+    tg = lambda **b: admin.post("/api/admin/toggle", json=b, headers=KEY)
+    assert TestClient(party.app).post("/api/admin/toggle", json={"id": "m1"}).status_code == 403
+    assert tg(id="nope", on=False).status_code == 404
+    assert tg(id="m1", on=False).status_code == 200
+    for j in range(4):
+        tg(id=f"m2/c{j}", on=False)            # every character off = movie gone too
+    tg(id="m3/c0", on=False)
+    ids = [m["id"] for m in TestClient(party.app).get("/api/movies").json()]
+    assert "m1" not in ids and "m2" not in ids and "m3" in ids
+    c = player(party, "A")
+    assert c.post("/api/movie", json={"movie_id": "m1"}).status_code == 409
+    cs = [c] + [player(party, n) for n in ("B", "C", "D")]
+    for i, cl in enumerate(cs):
+        assert cl.post("/api/movie", json={"movie_id": ["m0", "m3", "m4", "m5"][i]}).status_code == 200
+    start(party)
+    off = {"m3/c0"} | {f"m1/c{j}" for j in range(4)} | {f"m2/c{j}" for j in range(4)}
+    for cl in cs:
+        assert cl.get("/api/me").json()["player"]["character"]["id"] not in off
+    pid = cs[0].get("/api/people").json()["people"][0]["id"]
+    opts = {o["id"] for o in cs[0].get(f"/api/choices/{pid}").json()["options"]}
+    assert not opts & off
+    cast = admin.get("/api/admin/cast", headers=KEY).json()
+    assert [m["on"] for m in cast if m["id"] == "m1"] == [False]
+    assert tg(all=True).status_code == 200
+    assert len(TestClient(party.app).get("/api/movies").json()) == 8
+
+
+def test_start_refuses_too_few_on(party):
+    admin = TestClient(party.app)
+    for i in range(2, 8):
+        admin.post("/api/admin/toggle", json={"id": f"m{i}", "on": False}, headers=KEY)
+    player(party, "A", "m0"); player(party, "B", "m1")
+    r = admin.post("/api/admin/start", json={}, headers=KEY)
+    assert r.status_code == 409 and "Only 8 characters" in r.json()["detail"]

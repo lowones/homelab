@@ -105,9 +105,17 @@ function drawCast() {
     const cs = hitM ? m.characters : m.characters.filter(c => has(c.name) || (spoilers && has(c.player)));
     return cs.length ? {m, cs} : null;
   }).filter(Boolean);
-  box.innerHTML = `<p class="small muted">${rows.length} of ${cast.length} movies</p>` + rows.map(({m, cs}) =>
-    `<div class="castm"><h3>${esc(m.title)} <span class="muted small">${m.year || ''}${spoilers && m.picked_by.length ? ' · picked by ' + m.picked_by.map(esc).join(', ') : ''}</span></h3>` +
-    cs.map(c => `<p><b>${esc(c.name)}</b>${spoilers && c.player ? ' <span class="pill">' + esc(c.player) + '</span>' : ''}<br><span class="small">${esc(c.blurb)}</span></p>`).join('') + '</div>'
+  const mOn = cast.filter(m => m.on).length;
+  const cOn = cast.reduce((n, m) => n + (m.on ? m.characters.filter(c => c.on).length : 0), 0);
+  const cAll = cast.reduce((n, m) => n + m.characters.length, 0);
+  const sw = (id, on) => `<button class="sw ${on ? 'on' : 'off'}" data-t="${esc(id)}" data-on="${on ? 0 : 1}" aria-pressed="${on}">${on ? 'On' : 'Off'}</button>`;
+  box.innerHTML = `<p><span class="pill">${mOn}</span> of ${cast.length} movies on · <span class="pill">${cOn}</span> of ${cAll} characters on
+    · <span class="muted small">showing ${rows.length}</span></p>
+    <p class="small muted">Off: a movie leaves the guests' movie list and none of its characters are given out or offered as guesses.
+    A character that is off is not given out or offered. Best done before Start. Players who already have a character keep it.</p>
+    ${mOn < cast.length || cOn < cAll ? `<button class="secondary" data-a="allon">${label('allon', 'Turn everything back on')}</button>` : ''}` + rows.map(({m, cs}) =>
+    `<div class="castm ${m.on ? '' : 'isoff'}"><h3>${sw(m.id, m.on)} ${esc(m.title)} <span class="muted small">${m.year || ''}${spoilers && m.picked_by.length ? ' · picked by ' + m.picked_by.map(esc).join(', ') : ''}</span></h3>` +
+    cs.map(c => `<p class="${c.on ? '' : 'isoff'}">${sw(c.id, c.on)} <b>${esc(c.name)}</b>${spoilers && c.player ? ' <span class="pill">' + esc(c.player) + '</span>' : ''}<br><span class="small">${esc(c.blurb)}</span></p>`).join('') + '</div>'
   ).join('');
 }
 async function loadCast() {
@@ -122,8 +130,15 @@ app.addEventListener('toggle', ev => {
 }, true);
 app.addEventListener('input', ev => { if (ev.target.id === 'castQ') { castQ = ev.target.value; drawCast(); } });
 
-app.onclick = ev => {
+app.onclick = async ev => {
+  const t = ev.target.closest('button[data-t]');
+  if (t) {
+    t.disabled = true;
+    try { await api('/api/admin/toggle', {id: t.dataset.t, on: t.dataset.on === '1'}); } catch (e) { alertBox(e.message); }
+    return loadCast();
+  }
   const b = ev.target.closest('button[data-a]'); if (!b) return;
+  if (b.dataset.a === 'allon') return arm('allon', async () => { await api('/api/admin/toggle', {all: true}); loadCast(); });
   const a = b.dataset.a, p = b.dataset.p;
   if (p) {
     if (a === 'link') { qrFor = qrFor === +p ? null : +p; draw(); }
