@@ -265,9 +265,9 @@
         "blurb": "The new king of Wakanda. Be calm, dignified, and torn between tradition and change."
       },
       {
-        "id": "black-panther/killmonger",
-        "name": "Erik Killmonger",
-        "blurb": "A brash challenger to the throne. Act confident and angry about injustice."
+        "id": "black-panther/shuri",
+        "name": "Shuri",
+        "blurb": "T'Challa's tech-genius little sister. Tease your brother, show off gadgets, and be playful."
       }
     ]
   },
@@ -775,9 +775,9 @@
         "blurb": "A goofy space outlaw who loves '70s music. Dance, play a mixtape, and insist on your outlaw nickname."
       },
       {
-        "id": "guardians-of-the-galaxy/gamora",
-        "name": "Gamora",
-        "blurb": "A deadly assassin who wants to do right. Be serious, roll your eyes at dancing, and say you're not into romance."
+        "id": "guardians-of-the-galaxy/rocket",
+        "name": "Rocket",
+        "blurb": "A sarcastic, genetically engineered raccoon. Be prickly, insult everyone, and want to steal things."
       }
     ]
   },
@@ -1754,9 +1754,9 @@
     "year": 1977,
     "characters": [
       {
-        "id": "star-wars/luke",
-        "name": "Luke Skywalker",
-        "blurb": "A restless farm boy who dreams of adventure among the stars. Gaze wistfully at the horizon, whine a little about chores, then get earnest and brave."
+        "id": "star-wars/han",
+        "name": "Han Solo",
+        "blurb": "A cocky smuggler with a fast ship and a big debt. Lean on walls, brag about your speed, act like you only care about money, then help anyway."
       },
       {
         "id": "star-wars/vader",

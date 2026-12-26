@@ -21,6 +21,7 @@ async function api(path, body) {
   if (!r.ok) throw new Error(j.detail && typeof j.detail === 'string' ? j.detail : 'Something went wrong.');
   return j;
 }
+const img = (src, cls) => src ? `<img class="${cls}" src="${esc(src)}" alt="" loading="lazy">` : (cls === 'thumb' ? '<span class="thumb"></span>' : '');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function err(e) { const b = document.getElementById('err'); if (b) { b.textContent = e.message; b.hidden = false; } }
 
@@ -64,7 +65,7 @@ async function renderMovies() {
     query = q.value;
     const t = query.trim().toLowerCase();
     document.getElementById('list').innerHTML = movies.filter(m => !t || m.title.toLowerCase().includes(t))
-      .map(m => `<button class="row" data-id="${esc(m.id)}">${esc(m.title)} <span class="muted">${m.year || ''}</span></button>`).join('')
+      .map(m => `<button class="row mrow" data-id="${esc(m.id)}">${img(m.poster, 'thumb')}<span>${esc(m.title)}<br><span class="muted">${m.year || ''}</span></span></button>`).join('')
       || '<p class="muted center">No match. Try another word.</p>';
   };
   q.oninput = draw; draw();
@@ -78,13 +79,13 @@ function renderHome() {
   const p = me.player, c = p.character;
   let h = '';
   if (!c) {
-    h += `<div class="card"><h2>You're in!</h2><p>You picked <b>${esc(p.movie)}</b>.</p>
+    h += `<div class="card"><h2>You're in!</h2>${img(p.movie_poster, 'poster')}<p>You picked <b>${esc(p.movie)}</b>.</p>
       <p>Your secret character comes when the host starts the game. Check back then.</p>
       <button class="secondary" id="change">Change my movie</button></div>
       <p class="muted center">${me.players} ${me.players === 1 ? 'person has' : 'people have'} joined.</p>`;
   } else {
     h += `<div class="card secret"><div class="muted small">Your secret character</div>
-      <h2>${esc(c.name)}</h2><div class="movie">${esc(c.movie)}</div><p>${esc(c.blurb)}</p>
+      ${img(c.poster, 'poster')}<h2>${esc(c.name)}</h2><div class="movie">${esc(c.movie)}</div><p>${esc(c.blurb)}</p>
       <p class="small"><b>Act like this character all party, but never say who you are or name the movie.</b></p></div>`;
     if (me.phase === 'playing') h += `<button id="people" class="big">Guess who everyone is</button>`;
     else h += `<div class="card"><p><b>Guessing is closed.</b> Stay tuned for the reveal!</p>

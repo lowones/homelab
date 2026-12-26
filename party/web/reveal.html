@@ -15,6 +15,7 @@
   .char .m { color: #9fd3b4; font-size: 3.5vh; display: block; }
   .pts { font-size: 7vh; font-weight: 800; margin: 3vh 0 1vh; }
   .detail { font-size: 3vh; color: #cfe3d6; }
+  .poster { display: block; height: 30vh; max-height: none; max-width: none; margin: 1vh auto; border-radius: 1vh; box-shadow: 0 1vh 3vh rgba(0,0,0,.5); }
   .hint { position: fixed; bottom: 2vh; left: 0; right: 0; font-size: 2vh; color: #7fa58d; }
   .winner .name { color: var(--gold); font-size: 11vh; }
   .done table { color: #fff; font-size: 2.6vh; max-width: 800px; margin: 0 auto; }
@@ -53,6 +54,7 @@ function show() {
   app.className = last ? 'winner' : '';
   app.innerHTML = `<div class="rank">${last ? '🏆 WINNER 🏆' : '#' + p.rank}</div>
     <div class="name">${esc(p.name)}</div>
+    ${p.character.poster ? `<img class="poster" src="${esc(p.character.poster)}" alt="">` : ''}
     <div class="char">was <b>${esc(p.character.name)}</b><span class="m">${esc(p.character.movie)}</span></div>
     <div class="pts">${p.points} ${p.points === 1 ? 'point' : 'points'}</div>
     <div class="detail">guessed ${p.right} right · guessed by ${p.guessed_by}</div>`;

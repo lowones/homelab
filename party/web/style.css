@@ -47,3 +47,7 @@ button.sw { width: auto; min-width: 52px; min-height: 36px; padding: 4px 10px; m
 button.sw.off { background: #ccc; color: #444; }
 .isoff b, .isoff > .small, h3 .isoff { color: #999; text-decoration: line-through; }
 .castm.isoff { opacity: .55; }
+.mrow { flex-direction: row; align-items: center; gap: 12px; padding: 8px 12px; }
+.thumb { width: 48px; height: 72px; object-fit: cover; border-radius: 4px; flex: none; background: #e9e3d7; }
+.poster { display: block; max-width: 60%; max-height: 300px; margin: 4px auto 10px; border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0,0,0,.25); }
