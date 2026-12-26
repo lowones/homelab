@@ -18,6 +18,9 @@ party.low-ones.com. FastAPI + SQLite container `party_app` on the low-ones VPS, 
 ## Pages
 - `/` guest page. A cookie remembers the guest; `/p/<token>` logs in on another phone (host page > Link shows a QR; the guest page shows it too).
 - `/admin#KEY` host page, `/reveal#KEY` (the key is kept in the browser after the first visit). KEY = `PARTY_ADMIN_KEY` in `party.env`.
+- Reveal (/reveal#KEY): music and sound made in the page (Web Audio, no files): first tap starts the music, whoosh + ding
+  per player, drum roll before the winner, then crash, fanfare, applause and confetti. M mutes. `/reveal?demo` plays it
+  with made-up players.
 - Host: Start, End, Reopen, Reset game (keeps players + movies; type RESET), Wipe everything (type WIPE), per player: Link, New character, Remove.
   Characters and scores are hidden until "Show characters + scores" (the host plays too).
 

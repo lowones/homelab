@@ -6,7 +6,7 @@
 <title>The Reveal</title>
 <link rel="stylesheet" href="/static/style.css">
 <style>
-  body { background: #12301f; color: #fff; min-height: 100vh; }
+  body { background: #12301f; color: #fff; min-height: 100vh; overflow: hidden; }
   main { max-width: 1000px; text-align: center; padding: 4vh 3vw; }
   h1 { font-size: 6vh; margin: 2vh 0; color: var(--gold); }
   .rank { font-size: 4vh; color: var(--gold); }
@@ -20,39 +20,236 @@
   .winner .name { color: var(--gold); font-size: 11vh; }
   .done table { color: #fff; font-size: 2.6vh; max-width: 800px; margin: 0 auto; }
   .done td, .done th { border-color: #2c5a40; color: #fff; }
+  /* a player comes in, the points pop a beat later (the ding plays then) */
+  .slide > * { animation: rise .5s ease-out both; }
+  .slide .pts, .slide .detail { animation: pop .45s cubic-bezier(.2,1.6,.4,1) 1s both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(4vh); } to { opacity: 1; transform: none; } }
+  @keyframes pop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+  .drum h1 { font-size: 10vh; margin-top: 25vh; animation: shake .12s infinite alternate; }
+  @keyframes shake { from { transform: translate(-.3vh, .2vh) rotate(-.4deg); } to { transform: translate(.3vh, -.2vh) rotate(.4deg); } }
+  .winner .name { animation: grow 1s cubic-bezier(.2,1.5,.4,1) both; text-shadow: 0 0 4vh rgba(226,179,59,.6); }
+  @keyframes grow { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+  #mute { position: fixed; top: 2vh; right: 2vw; width: auto; background: rgba(255,255,255,.12); color: #fff;
+    font-size: 3vh; padding: .6vh 1.2vw; margin: 0; z-index: 3; }
+  #confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2; }
 </style>
 </head>
 <body>
+<button id="mute" title="Sound on/off (M)">🔊</button>
+<canvas id="confetti"></canvas>
 <main id="app"><h1>🎄 The Reveal</h1><p class="detail">Loading…</p></main>
-<div class="hint">Tap, click or press space for the next one · ← back</div>
+<div class="hint" id="hint">Tap, click or press space for the next one · ← back · M mutes</div>
 <script>
 if (location.hash.length > 1) { localStorage.setItem('partyKey', decodeURIComponent(location.hash.slice(1))); history.replaceState(null, '', '/reveal'); }
 const KEY = localStorage.getItem('partyKey') || '';
 const app = document.getElementById('app');
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let order = [], i = -1;
 
-async function start() {
-  const r = await fetch('/api/admin/scores', {headers: {'X-Admin-Key': KEY}});
-  if (!r.ok) { app.innerHTML = '<h1>Open the host page first</h1>'; return; }
-  const d = await r.json();
-  app.className = '';
+// ------------------------------------------------------------------ sound (all made here, no files)
+const Snd = (() => {
+  let ac, master, music, noiseBuf, loopTimer, nextBeat = 0, beat = 0;
+  let muted = localStorage.getItem('revealMute') === '1';
+
+  function ctx() {
+    if (!ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain(); master.gain.value = muted ? 0 : 0.9; master.connect(ac.destination);
+      music = ac.createGain(); music.gain.value = 0; music.connect(master);
+      noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
+    }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+
+  // one note: oscillator through a gain envelope (and an optional low-pass)
+  function tone(f, t, dur, o = {}) {
+    const osc = ac.createOscillator(), g = ac.createGain();
+    osc.type = o.type || 'sine';
+    osc.frequency.setValueAtTime(f, t);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+    if (o.detune) osc.detune.value = o.detune;
+    const v = o.vol ?? 0.3, a = o.attack ?? 0.01;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + a);
+    if (o.hold) g.gain.setValueAtTime(v, t + o.hold);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let node = osc;
+    if (o.lp) { const f2 = ac.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = o.lp; osc.connect(f2); node = f2; }
+    node.connect(g); g.connect(o.dest || master);
+    osc.start(t); osc.stop(t + dur + 0.05);
+  }
+
+  // a burst of filtered noise (drums, whoosh, crash, claps)
+  function noise(t, dur, o = {}) {
+    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = noiseBuf; src.loop = true;
+    f.type = o.filter || 'bandpass'; f.Q.value = o.q ?? 1;
+    f.frequency.setValueAtTime(o.f || 1000, t);
+    if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t + dur);
+    const v = o.vol ?? 0.3, a = o.attack ?? 0.005;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(o.dest || master);
+    src.start(t, Math.random()); src.stop(t + dur + 0.05);
+  }
+
+  // tense game-show bed: pulsing bass that creeps up a half step, a ticking clock, a low thump each bar
+  const BPM = 104, SPB = 60 / BPM;
+  const BASS = [55, 55, 58.27, 55, 55, 55, 61.74, 58.27];         // A1 A1 Bb1 A1 ... per bar
+  function scheduleMusic() {
+    while (nextBeat < ac.currentTime + 0.4) {
+      const t = nextBeat, bar = Math.floor(beat / 4), inBar = beat % 4, root = BASS[bar % BASS.length];
+      tone(root, t, SPB * 0.9, {type: 'sawtooth', vol: 0.22, lp: 260, attack: 0.02, dest: music});
+      tone(root * 2, t + SPB / 2, SPB * 0.4, {type: 'sawtooth', vol: 0.08, lp: 400, dest: music});
+      noise(t, 0.03, {filter: 'highpass', f: 6000, vol: 0.12, dest: music});                 // tick
+      noise(t + SPB / 2, 0.03, {filter: 'highpass', f: 8000, vol: 0.06, dest: music});       // tock
+      if (inBar === 0) tone(90, t, 0.5, {to: 45, vol: 0.5, dest: music});                    // thump
+      if (inBar === 0 && bar % 4 === 3) {                                                     // a stab every 4 bars
+        [220, 261.63, 311.13].forEach(f => tone(f, t, 0.9, {type: 'sawtooth', vol: 0.06, lp: 1200, dest: music}));
+      }
+      nextBeat += SPB; beat++;
+    }
+  }
+
+  return {
+    get muted() { return muted; },
+    toggleMute() {
+      muted = !muted; localStorage.setItem('revealMute', muted ? '1' : '0');
+      if (ac) master.gain.setTargetAtTime(muted ? 0 : 0.9, ac.currentTime, 0.05);
+      return muted;
+    },
+    unlock() { ctx(); },
+    musicOn() {
+      ctx();
+      music.gain.cancelScheduledValues(ac.currentTime);
+      music.gain.setTargetAtTime(0.7, ac.currentTime, 0.4);
+      if (!loopTimer) { nextBeat = ac.currentTime + 0.05; beat = 0; loopTimer = setInterval(scheduleMusic, 100); scheduleMusic(); }
+    },
+    musicOff(fade = 1) {
+      if (!ac || !loopTimer) return;
+      music.gain.cancelScheduledValues(ac.currentTime);
+      music.gain.setTargetAtTime(0, ac.currentTime, fade / 3);
+      const timer = loopTimer; loopTimer = null;
+      setTimeout(() => clearInterval(timer), fade * 1000 + 200);
+    },
+    whoosh() {
+      const t = ctx().currentTime;
+      noise(t, 0.5, {f: 300, f2: 4000, q: 2, vol: 0.35, attack: 0.25});
+    },
+    ding(big) {
+      const t = ctx().currentTime;
+      [1318.5, 1760, big ? 2637 : 0].filter(Boolean).forEach((f, k) =>
+        tone(f, t + k * 0.06, 1.4, {type: 'triangle', vol: 0.18}));
+    },
+    blip() { const t = ctx().currentTime; tone(660, t, 0.12, {to: 440, type: 'triangle', vol: 0.15}); },
+    // snare roll that speeds up and swells; returns a stop() for an early tap
+    drumroll(secs = 3.5) {
+      const t0 = ctx().currentTime, g = ac.createGain();
+      g.gain.value = 1; g.connect(master);
+      let t = t0;
+      while (t < t0 + secs) {
+        const p = (t - t0) / secs;
+        noise(t, 0.06, {filter: 'bandpass', f: 1800, q: 0.7, vol: 0.06 + 0.3 * p * p, dest: g});
+        if (Math.random() < 0.5) tone(180, t, 0.05, {to: 120, vol: 0.05 + 0.1 * p, dest: g});
+        t += 1 / (14 + 14 * p);
+      }
+      tone(55, t0, secs, {type: 'sine', vol: 0.25, attack: secs * 0.9, dest: g});            // rising rumble
+      return () => g.gain.setTargetAtTime(0, ac.currentTime, 0.03);
+    },
+    crash() {
+      const t = ctx().currentTime;
+      noise(t, 2.5, {filter: 'highpass', f: 4000, vol: 0.45});
+      noise(t, 0.4, {filter: 'bandpass', f: 400, vol: 0.4});
+      tone(60, t, 0.8, {to: 35, vol: 0.7});
+    },
+    // "ta-ta-ta TAAA" in brass-like detuned saws, then a held major chord
+    fanfare() {
+      const t = ctx().currentTime + 0.15;
+      const brass = (f, at, dur, v = 0.12) => [-8, 8].forEach(d =>
+        tone(f, at, dur, {type: 'sawtooth', vol: v, lp: 2400, attack: 0.03, hold: dur * 0.7, detune: d}));
+      const C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5, G4 = 392;
+      brass(G4, t, 0.16); brass(C5, t + 0.18, 0.16); brass(E5, t + 0.36, 0.16);
+      brass(G5, t + 0.54, 0.5);
+      brass(E5, t + 1.06, 0.16); brass(G5, t + 1.24, 0.16);
+      [C5, E5, G5, C6].forEach(f => brass(f, t + 1.42, 2.6, 0.09));
+      tone(130.81, t + 1.42, 2.6, {type: 'sawtooth', vol: 0.15, lp: 500, hold: 1.8});
+      noise(t + 1.42, 2.2, {filter: 'highpass', f: 5000, vol: 0.25});
+    },
+    // a crowd clapping: lots of short noise bursts that thin out
+    applause(secs = 5) {
+      const t0 = ctx().currentTime;
+      for (let k = 0; k < secs * 60; k++) {
+        const at = t0 + Math.random() * secs, p = (at - t0) / secs;
+        if (Math.random() < p * p) continue;                    // fewer claps near the end
+        noise(at, 0.04, {f: 900 + Math.random() * 1500, q: 1.5, vol: 0.08 + Math.random() * 0.08});
+      }
+    },
+    outro() {
+      const t = ctx().currentTime;
+      [261.63, 329.63, 392, 523.25].forEach((f, k) => tone(f, t + k * 0.12, 2.5, {type: 'triangle', vol: 0.1}));
+    },
+  };
+})();
+
+// ------------------------------------------------------------------ confetti
+const Confetti = (() => {
+  const cv = document.getElementById('confetti'), cx = cv.getContext('2d');
+  const colors = ['#e2b33b', '#b3202a', '#1f6b45', '#ffffff', '#f2d27a'];
+  let bits = [], until = 0, raf = 0;
+  function frame(now) {
+    cv.width = innerWidth; cv.height = innerHeight;
+    if (now < until && bits.length < 400) for (let k = 0; k < 6; k++) bits.push({
+      x: Math.random() * cv.width, y: -20, vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 3,
+      r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, w: 8 + Math.random() * 8, h: 4 + Math.random() * 6,
+      c: colors[Math.floor(Math.random() * colors.length)]});
+    cx.clearRect(0, 0, cv.width, cv.height);
+    bits = bits.filter(b => b.y < cv.height + 30);
+    for (const b of bits) {
+      b.x += b.vx + Math.sin(b.y / 40); b.y += b.vy; b.r += b.vr;
+      cx.save(); cx.translate(b.x, b.y); cx.rotate(b.r); cx.fillStyle = b.c; cx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); cx.restore();
+    }
+    raf = bits.length || now < until ? requestAnimationFrame(frame) : 0;
+  }
+  return {
+    go(secs = 7) { until = performance.now() + secs * 1000; if (!raf) raf = requestAnimationFrame(frame); },
+    stop() { until = 0; bits = []; },
+  };
+})();
+
+// ------------------------------------------------------------------ the show
+// steps: intro, each player lowest score first, "and the winner is..." (drum roll), the winner, final scores
+let order = [], steps = [], i = 0, started = false, stopRoll = null, rollTimer = null, dingTimer = null;
+
+// /reveal?demo: made-up players, to try the show and its sound without a game
+const DEMO = {phase: 'ended', players: [
+  ['Winnie Winner', 'Buddy', 'Elf', 'elf', 9], ['Second Sam', 'Marty McFly', 'Back to the Future', 'back-to-the-future', 7],
+  ['Third Tess', 'Elsa', 'Frozen', 'frozen', 5], ['Fourth Fred', 'The Dude', 'The Big Lebowski', 'the-big-lebowski', 3],
+  ['Last Lou', 'Po', 'Kung Fu Panda', 'kung-fu-panda', 1],
+].map(([name, cn, movie, id, points], k) => ({name, rank: k + 1, points, right: points - 1, guessed_by: 1,
+  character: {name: cn, movie, poster: `/static/posters/${id}.jpg`}}))};
+
+async function load() {
+  let d = DEMO;
+  if (!new URLSearchParams(location.search).has('demo')) {
+    const r = await fetch('/api/admin/scores', {headers: {'X-Admin-Key': KEY}});
+    if (!r.ok) { app.innerHTML = '<h1>Open the host page first</h1>'; return; }
+    d = await r.json();
+  }
   order = d.players.filter(p => p.character).reverse();          // lowest score first
-  app.innerHTML = `<h1>🎄 The Reveal</h1><p class="name">${order.length} players</p>
-    <p class="detail">${d.phase === 'ended' ? 'Guessing is closed.' : 'Note: guessing is still open. End the game on the host page first.'}</p>`;
+  steps = [{t: 'intro', phase: d.phase}];
+  order.forEach((p, k) => {
+    if (k === order.length - 1) steps.push({t: 'drum'}, {t: 'winner', p});
+    else steps.push({t: 'player', p});
+  });
+  steps.push({t: 'final'});
+  i = 0; show();
 }
 
-function show() {
-  if (i < 0) { i = -1; return start(); }
-  if (i >= order.length) {
-    app.className = 'done';
-    app.innerHTML = `<h1>Final scores</h1><table><tr><th>#</th><th>Name</th><th>Character</th><th>Points</th></tr>${
-      [...order].reverse().map(p => `<tr><td>${p.rank}</td><td>${esc(p.name)}</td><td>${esc(p.character.name)} (${esc(p.character.movie)})</td><td>${p.points}</td></tr>`).join('')}</table>`;
-    return;
-  }
-  const p = order[i], last = i === order.length - 1;
-  app.className = last ? 'winner' : '';
-  app.innerHTML = `<div class="rank">${last ? '🏆 WINNER 🏆' : '#' + p.rank}</div>
+function playerHtml(p, win) {
+  return `<div class="rank">${win ? '🏆 WINNER 🏆' : '#' + p.rank}</div>
     <div class="name">${esc(p.name)}</div>
     ${p.character.poster ? `<img class="poster" src="${esc(p.character.poster)}" alt="">` : ''}
     <div class="char">was <b>${esc(p.character.name)}</b><span class="m">${esc(p.character.movie)}</span></div>
@@ -60,14 +257,71 @@ function show() {
     <div class="detail">guessed ${p.right} right · guessed by ${p.guessed_by}</div>`;
 }
 
-function next() { if (i < order.length) { i++; show(); } }
-function prev() { if (i >= 0) { i--; show(); } }
+function cleanup() {
+  clearTimeout(rollTimer); clearTimeout(dingTimer); rollTimer = dingTimer = null;
+  if (stopRoll) { stopRoll(); stopRoll = null; }
+  Confetti.stop();
+}
+
+function show() {
+  cleanup();
+  const s = steps[i];
+  if (s.t === 'intro') {
+    app.className = '';
+    app.innerHTML = `<h1>🎄 The Reveal</h1><p class="name">${order.length} players</p>
+      <p class="detail">${s.phase === 'ended' ? 'Guessing is closed.' : 'Note: guessing is still open. End the game on the host page first.'}</p>
+      <p class="detail">${started ? '🎵 Tap for the first one' : 'Tap to start the music'}</p>`;
+  } else if (s.t === 'player') {
+    app.className = 'slide';
+    app.innerHTML = playerHtml(s.p, false);
+    Snd.whoosh();
+    dingTimer = setTimeout(() => Snd.ding(false), 1000);
+  } else if (s.t === 'drum') {
+    app.className = 'drum';
+    app.innerHTML = '<h1>And the winner is…</h1>';
+    Snd.musicOff(0.6);
+    stopRoll = Snd.drumroll(3.5);
+    rollTimer = setTimeout(next, 3600);
+  } else if (s.t === 'winner') {
+    app.className = 'winner slide';
+    app.innerHTML = playerHtml(s.p, true);
+    Snd.crash(); Snd.fanfare();
+    setTimeout(() => Snd.applause(6), 1500);
+    Confetti.go(8);
+  } else {
+    app.className = 'done';
+    app.innerHTML = `<h1>Final scores</h1><table><tr><th>#</th><th>Name</th><th>Character</th><th>Points</th></tr>${
+      [...order].reverse().map(p => `<tr><td>${p.rank}</td><td>${esc(p.name)}</td><td>${esc(p.character.name)} (${esc(p.character.movie)})</td><td>${p.points}</td></tr>`).join('')}</table>`;
+    Snd.musicOff(2); Snd.outro();
+  }
+}
+
+function next() {
+  if (!steps.length) return;
+  Snd.unlock();
+  if (!started) { started = true; Snd.musicOn(); return show(); }      // first tap: music only
+  if (i < steps.length - 1) {
+    i++;
+    if (steps[i].t === 'player' || steps[i].t === 'intro') Snd.musicOn();
+    show();
+  }
+}
+function prev() {
+  if (i > 0) { i--; Snd.blip(); if (['intro', 'player'].includes(steps[i].t) && started) Snd.musicOn(); show(); }
+}
+
+const muteBtn = document.getElementById('mute');
+const drawMute = () => { muteBtn.textContent = Snd.muted ? '🔇' : '🔊'; };
+muteBtn.addEventListener('click', e => { e.stopPropagation(); muteBtn.blur(); Snd.toggleMute(); drawMute(); });
+drawMute();
 document.addEventListener('click', next);
 document.addEventListener('keydown', e => {
+  if (e.repeat) return;
   if ([' ', 'ArrowRight', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); }
   if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
+  if (e.key === 'm' || e.key === 'M') { Snd.toggleMute(); drawMute(); }
 });
-start();
+load();
 </script>
 </body>
 </html>
