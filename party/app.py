@@ -97,9 +97,16 @@ def phase():
     return get_state("phase", "setup")       # setup -> playing -> ended
 
 
+def poster(movie_id):
+    """URL of the movie's poster (web/posters/<id>.jpg, made by tools/fetch_posters.py), or None."""
+    if movie_id and os.path.isfile(os.path.join(WEB_DIR, "posters", f"{movie_id}.jpg")):
+        return f"/static/posters/{movie_id}.jpg"
+    return None
+
+
 def char_view(cid):
     c = CHARS.get(cid)
-    return {"id": cid, "name": c["name"], "movie": c["movie"]} if c else None
+    return {"id": cid, "name": c["name"], "movie": c["movie"], "poster": poster(c["movie_id"])} if c else None
 
 
 # ---------------------------------------------------------------- game logic
@@ -262,6 +269,7 @@ def api_me(request: Request):
             c = CHARS.get(p["character_id"])
             out["player"] = {
                 "name": p["name"], "movie": MOVIE_BY_ID.get(p["movie_id"], {}).get("title"),
+                "movie_poster": poster(p["movie_id"]),
                 "character": dict(char_view(p["character_id"]), blurb=c["blurb"]) if c else None,
                 "link": f"{base_url(request)}/p/{p['token']}",
             }
@@ -300,7 +308,8 @@ def api_join(body: Join, request: Request, response: Response):
 def api_movies():
     with _lock:
         off = switched_off()
-    return [{"id": m["id"], "title": m["title"], "year": m.get("year")} for m in MOVIES if movie_on(m, off)]
+    return [{"id": m["id"], "title": m["title"], "year": m.get("year"), "poster": poster(m["id"])}
+            for m in MOVIES if movie_on(m, off)]
 
 
 class PickMovie(BaseModel):

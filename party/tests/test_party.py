@@ -191,3 +191,28 @@ def test_start_refuses_too_few_on(party):
     player(party, "A", "m0"); player(party, "B", "m1")
     r = admin.post("/api/admin/start", json={}, headers=KEY)
     assert r.status_code == 409 and "Only 8 characters" in r.json()["detail"]
+
+
+def test_posters(party, tmp_path, monkeypatch):
+    web = tmp_path / "web"
+    (web / "posters").mkdir(parents=True)
+    (web / "posters" / "m1.jpg").write_bytes(b"jpg")
+    monkeypatch.setattr(party, "WEB_DIR", str(web))
+    posters = {m["id"]: m["poster"] for m in TestClient(party.app).get("/api/movies").json()}
+    assert posters["m1"] == "/static/posters/m1.jpg" and posters["m0"] is None
+    a = player(party, "A", "m1")
+    player(party, "B", "m0")
+    start(party)
+    me = a.get("/api/me").json()["player"]
+    assert me["movie_poster"] == "/static/posters/m1.jpg"
+    assert me["character"]["poster"] is None            # A never gets their own movie, m0 has no poster
+
+
+def test_movie_data_and_posters():
+    """The real list: two characters each, unique ids, and a poster file for every movie."""
+    root = os.path.dirname(HERE)
+    movies = json.load(open(os.path.join(root, "data", "movies.json")))
+    ids = [c["id"] for m in movies for c in m["characters"]]
+    assert len(ids) == len(set(ids)) and all(len(m["characters"]) == 2 for m in movies)
+    missing = [m["id"] for m in movies if not os.path.isfile(os.path.join(root, "web", "posters", m["id"] + ".jpg"))]
+    assert not missing, missing

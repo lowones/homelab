@@ -3,7 +3,10 @@
 party.low-ones.com. FastAPI + SQLite container `party_app` on the low-ones VPS, 127.0.0.1:8693 behind Caddy.
 
 ## The game
-- Guests scan the join QR, enter their real name, pick a movie from `data/movies.json` (102 movies, 2-5 main characters each, with a blurb).
+- Guests scan the join QR, enter their real name, pick a movie from `data/movies.json` (122 movies, the 2 main characters of each, with a blurb).
+- Posters: `web/posters/<movie id>.jpg`, shown in the movie list, on the guest cards and on the reveal. Made by
+  `python3 tools/fetch_posters.py` (from Wikipedia; skips movies that have one; `--force` redoes all). A new movie needs one
+  (a test checks).
 - Host presses **Start**: everyone with a movie gets a character from a movie someone else picked (never their own; least used movie first).
   Later joiners get one as soon as they pick a movie.
 - Guests act like their character without saying it. They guess each other: 10 choices per person (the right one, up to 5 given to other
