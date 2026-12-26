@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Family Christmas party game (party.low-ones.com): who's playing whom.
 
-Guests scan a QR code, enter their real name and pick a movie from data/movies.json. When the host starts the game,
+Guests scan a QR code, enter their real name and pick a movie from data/movies.json (a movie someone else picked
+leaves the list, so the list gives nothing away and picks spread out; once all are taken, all come back). When the host starts the game,
 each guest gets a main character from a movie someone else picked (never their own) and acts like that character
 without saying who it is. Guests then guess: for each other guest they pick from 10 characters (the right one, some
 given to other guests, some given to nobody). The same 10 come back every time. Guesses can be changed until the host
@@ -574,12 +575,21 @@ def api_join(body: Join, request: Request, response: Response):
     return {"ok": True}
 
 
+def movies_open(p=None):
+    """Movies a guest may pick: switched on and not picked by anyone else (their own pick stays), so the list never
+    shows what others chose and picks spread out. Once every movie is taken, all are open again (duplicates)."""
+    off = switched_off()
+    on = [m for m in MOVIES if movie_on(m, off)]
+    q = "SELECT DISTINCT movie_id FROM players WHERE movie_id IS NOT NULL" + (" AND id<>?" if p else "")
+    taken = {r["movie_id"] for r in db().execute(q, (p["id"],) if p else ())}
+    return [m for m in on if m["id"] not in taken] or on
+
+
 @app.get("/api/movies")
-def api_movies():
+def api_movies(request: Request):
     with _lock:
-        off = switched_off()
-    return [{"id": m["id"], "title": m["title"], "year": m.get("year"), "poster": poster(m["id"])}
-            for m in MOVIES if movie_on(m, off)]
+        ms = movies_open(me(request))
+    return [{"id": m["id"], "title": m["title"], "year": m.get("year"), "poster": poster(m["id"])} for m in ms]
 
 
 class PickMovie(BaseModel):
@@ -596,6 +606,8 @@ def api_movie(body: PickMovie, request: Request):
         p = need_me(request)
         if p["character_id"]:
             raise HTTPException(409, "You already have a character; your movie is locked in.")
+        if body.movie_id not in {m["id"] for m in movies_open(p)}:
+            raise HTTPException(409, "Someone just picked that one. Please pick another.")
         if phase() == "ended":
             raise HTTPException(409, "The game has ended.")
         db().execute("UPDATE players SET movie_id=? WHERE id=?", (body.movie_id, p["id"]))

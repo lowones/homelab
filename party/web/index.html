@@ -59,12 +59,12 @@ function renderJoin() {
   };
 }
 
-async function renderMovies() {
-  if (!movies) movies = await api('/api/movies');
+async function renderMovies(msg) {
+  movies = await api('/api/movies');      // fresh every time: movies others picked drop out
   app.innerHTML = triviaBtn() + `<div class="card"><h2>Pick a movie</h2>
     <p>Pick a movie you like. Later you'll secretly become a main character from a movie <b>someone else</b> picked.</p>
     <input id="q" type="search" placeholder="Search movies" value="${esc(query)}" autocomplete="off">
-    <p id="err" class="error" hidden></p></div><div id="list" class="list"></div>`;
+    <p id="err" class="error" ${msg ? '' : 'hidden'}>${esc(msg || '')}</p></div><div id="list" class="list"></div>`;
   const q = document.getElementById('q');
   const draw = () => {
     query = q.value;
@@ -76,7 +76,8 @@ async function renderMovies() {
   q.oninput = draw; draw(); wireTrivia();
   document.getElementById('list').onclick = async ev => {
     const b = ev.target.closest('button[data-id]'); if (!b) return;
-    try { await api('/api/movie', {movie_id: b.dataset.id}); query = ''; await load(); } catch (e) { err(e); }
+    try { await api('/api/movie', {movie_id: b.dataset.id}); query = ''; await load(); }
+    catch (e) { renderMovies(e.message); }
   };
 }
 
