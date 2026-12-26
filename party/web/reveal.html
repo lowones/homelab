@@ -29,6 +29,16 @@
   @keyframes shake { from { transform: translate(-.3vh, .2vh) rotate(-.4deg); } to { transform: translate(.3vh, -.2vh) rotate(.4deg); } }
   .winner .name { animation: grow 1s cubic-bezier(.2,1.5,.4,1) both; text-shadow: 0 0 4vh rgba(226,179,59,.6); }
   @keyframes grow { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+  .award .emoji { font-size: 14vh; line-height: 1; margin-top: 2vh; }
+  .award h1 { font-size: 8vh; margin: 1vh 0 0; }
+  .award .blurb { font-size: 3.2vh; color: #cfe3d6; margin-bottom: 3vh; }
+  .award .wins { display: flex; justify-content: center; gap: 4vw; flex-wrap: wrap; }
+  .award .win { animation: pop .45s cubic-bezier(.2,1.6,.4,1) .8s both; }
+  .award .win .name { font-size: 7vh; }
+  .award .win .poster { height: 22vh; }
+  .award .many .name { font-size: 4.5vh; }
+  .award .many .poster { height: 15vh; }
+  .award .val { font-size: 3.4vh; color: var(--gold); font-weight: 700; }
   #mute { position: fixed; top: 2vh; right: 2vw; width: auto; background: rgba(255,255,255,.12); color: #fff;
     font-size: 3vh; padding: .6vh 1.2vw; margin: 0; z-index: 3; }
   #confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2; }
@@ -187,6 +197,15 @@ const Snd = (() => {
         noise(at, 0.04, {f: 900 + Math.random() * 1500, q: 1.5, vol: 0.08 + Math.random() * 0.08});
       }
     },
+    // short "ta-da" for an award: two brass notes and a sparkle
+    tada() {
+      const t = ctx().currentTime + 0.75;
+      const brass = (f, at, dur, v) => [-8, 8].forEach(d =>
+        tone(f, at, dur, {type: 'sawtooth', vol: v, lp: 2400, attack: 0.03, hold: dur * 0.6, detune: d}));
+      brass(587.33, t, 0.14, 0.1);
+      [783.99, 987.77, 1174.66].forEach(f => brass(f, t + 0.16, 1.1, 0.07));
+      [2637, 3136, 3951].forEach((f, k) => tone(f, t + 0.2 + k * 0.07, 0.6, {type: 'triangle', vol: 0.06}));
+    },
     outro() {
       const t = ctx().currentTime;
       [261.63, 329.63, 392, 523.25].forEach((f, k) => tone(f, t + k * 0.12, 2.5, {type: 'triangle', vol: 0.1}));
@@ -230,6 +249,12 @@ const DEMO = {phase: 'ended', players: [
   ['Last Lou', 'Po', 'Kung Fu Panda', 'kung-fu-panda', 1],
 ].map(([name, cn, movie, id, points], k) => ({name, rank: k + 1, points, right: points - 1, guessed_by: 1,
   character: {name: cn, movie, poster: `/static/posters/${id}.jpg`}}))};
+DEMO.awards = [
+  {emoji: '🎭', title: 'Best actor', blurb: 'guessed by the most people', winners: [DEMO.players[1]]},
+  {emoji: '🥸', title: 'Master of disguise', blurb: 'guessed by the fewest people', winners: [DEMO.players[3], DEMO.players[4]]},
+  {emoji: '🔍', title: 'Detective', blurb: 'the most right guesses', winners: [DEMO.players[0]]},
+  {emoji: '🎯', title: 'Sharpshooter', blurb: 'best share of guesses right (5+ guesses)', winners: [DEMO.players[2]]},
+].map(a => ({...a, winners: a.winners.map(p => ({name: p.name, character: p.character, value: `guessed by ${p.guessed_by}`}))}));
 
 async function load() {
   let d = DEMO;
@@ -244,6 +269,7 @@ async function load() {
     if (k === order.length - 1) steps.push({t: 'drum'}, {t: 'winner', p});
     else steps.push({t: 'player', p});
   });
+  (d.awards || []).forEach(a => steps.push({t: 'award', a}));
   steps.push({t: 'final'});
   i = 0; show();
 }
@@ -254,7 +280,17 @@ function playerHtml(p, win) {
     ${p.character.poster ? `<img class="poster" src="${esc(p.character.poster)}" alt="">` : ''}
     <div class="char">was <b>${esc(p.character.name)}</b><span class="m">${esc(p.character.movie)}</span></div>
     <div class="pts">${p.points} ${p.points === 1 ? 'point' : 'points'}</div>
-    <div class="detail">guessed ${p.right} right · guessed by ${p.guessed_by}</div>`;
+    <div class="detail">guessed ${p.right} right · guessed by ${p.guessed_by} of ${Math.max(order.length - 1, 0)}</div>`;
+}
+
+function awardHtml(a) {
+  const many = a.winners.length > 2 ? ' many' : '';
+  return `<div class="emoji">${esc(a.emoji)}</div><h1>${esc(a.title)}</h1><div class="blurb">${esc(a.blurb)}</div>
+    <div class="wins${many}">${a.winners.map(w => `<div class="win">
+      <div class="name">${esc(w.name)}</div>
+      ${w.character.poster ? `<img class="poster" src="${esc(w.character.poster)}" alt="">` : ''}
+      <div class="char">${esc(w.character.name)}<span class="m">${esc(w.character.movie)}</span></div>
+      <div class="val">${esc(w.value)}</div></div>`).join('')}</div>`;
 }
 
 function cleanup() {
@@ -288,6 +324,10 @@ function show() {
     Snd.crash(); Snd.fanfare();
     setTimeout(() => Snd.applause(6), 1500);
     Confetti.go(8);
+  } else if (s.t === 'award') {
+    app.className = 'award slide';
+    app.innerHTML = awardHtml(s.a);
+    Snd.whoosh(); Snd.tada();
   } else {
     app.className = 'done';
     app.innerHTML = `<h1>Final scores</h1><table><tr><th>#</th><th>Name</th><th>Character</th><th>Points</th></tr>${
