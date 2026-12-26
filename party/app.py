@@ -13,7 +13,7 @@ guesses of how long before the end you made them (a changed guess counts from th
 Movie trivia (separate scores): the host starts it on /trivia (cast to the TV). It runs by itself: a question is
 open for t_answer_s() seconds, then the answer shows for t_reveal_s() seconds, then the next (the host can change both
 while it runs; a change applies to the question on screen too). Questions favour the movies the
-guests picked (data/trivia.json). One locked answer per question; 1 point per right answer. The host can pause, skip,
+guests picked (data/trivia.json). One answer per question, changeable until time is up; 1 point per right answer. The host can pause, skip,
 void a question (it stops counting) and end. Guests come and go: questions they miss don't count against them.
 
 A guest is remembered by a cookie; /p/<token> logs a guest in on another phone (the host page and the guest's own page
@@ -850,10 +850,9 @@ def api_trivia_answer(body: TAnswer, request: Request):
             raise HTTPException(409, "Too late: time is up for that question.")
         if not 0 <= body.choice < len(json.loads(cur["options"])):
             raise HTTPException(400, "Pick one of the answers.")
-        d = db()
-        if d.execute("SELECT 1 FROM trivia_answers WHERE seq=? AND player_id=?", (cur["seq"], p["id"])).fetchone():
-            raise HTTPException(409, "You already answered this one.")
-        d.execute("INSERT INTO trivia_answers VALUES (?, ?, ?, ?)", (cur["seq"], p["id"], body.choice, time.time()))
+        # changeable until time is up: the last answer the server gets in time counts
+        db().execute("INSERT OR REPLACE INTO trivia_answers VALUES (?, ?, ?, ?)",
+                     (cur["seq"], p["id"], body.choice, time.time()))
     return {"ok": True}
 
 

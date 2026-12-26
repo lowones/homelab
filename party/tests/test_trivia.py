@@ -75,13 +75,14 @@ def test_round_flow_and_scores(party):
     assert act(party, "start").status_code == 200
     v = a.get("/api/trivia").json()
     assert v["stage"] == "answer" and "answer" not in v["round"] and v["round"]["mine"] is None
-    assert answer(party, a).status_code == 200
-    assert answer(party, a).status_code == 409            # locked
+    assert answer(party, a, right=False).status_code == 200
+    assert answer(party, a).status_code == 200            # changed before time is up: the last one counts
+    assert a.get("/api/trivia").json()["round"]["mine"] == a.get("/api/trivia").json()["round"]["options"].index("right")
     assert answer(party, b, right=False).status_code == 200
     assert tv(party)["round"]["answered"] == 2
     assert tv(party)["scores"] == []                       # still open: nothing counts yet
     party.clock.t += party.t_answer_s() + 1
-    assert answer(party, b).status_code == 409             # too late
+    assert answer(party, b).status_code == 409             # too late: Bob's wrong answer stands
     v = tv(party)
     assert v["stage"] == "reveal" and v["round"]["pct"] == 50 and sum(v["round"]["counts"]) == 2
     s = {r["name"]: r for r in v["scores"]}

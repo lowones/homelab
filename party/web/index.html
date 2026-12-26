@@ -136,7 +136,7 @@ function drawTrivia() {
   else if (d.state === 'ended') h += `<div class="card"><h2>That's a wrap!</h2><p>Trivia is over. Watch the TV for the awards.</p></div>`;
   else if (!r) h += `<div class="card"><h2>🎬 Get ready…</h2><p class="muted">The next question is coming.</p></div>`;
   else {
-    const open = d.stage === 'answer' && d.state === 'running' && r.mine === null;
+    const open = d.stage === 'answer' && d.state === 'running';
     h += `<div class="card tq"><div class="tqhead"><span class="muted small">Question ${r.n} · ${esc(r.about)}</span>
       ${d.stage === 'answer' ? `<span class="tleft" id="left"></span>` : ''}</div>
       <h2>${esc(r.q)}</h2>
@@ -150,9 +150,11 @@ function drawTrivia() {
       h += `<button class="${cls}" data-i="${i}" ${open ? '' : 'disabled'}><b>${LETTERS[i]}. ${esc(o)}</b></button>`;
     });
     h += '</div>';
-    if (d.stage === 'answer') h += r.mine === null
-      ? `<p class="muted center small">${d.state === 'paused' ? 'Paused: hang on.' : 'Tap your answer. It locks in, no changes.'}</p>`
-      : `<p class="center"><b>Locked in: ${LETTERS[r.mine]}.</b> <span class="muted">Answer coming…</span></p>`;
+    if (d.stage === 'answer') h += d.state === 'paused'
+      ? `<p class="muted center small">Paused: hang on.</p>`
+      : r.mine === null
+      ? `<p class="muted center small">Tap your answer. You can change it until time is up.</p>`
+      : `<p class="center"><b>Your answer: ${LETTERS[r.mine]}.</b> <span class="muted small">Tap another to change it until time is up.</span></p>`;
     else {
       const got = r.mine === r.answer;
       h += `<div class="card center">${r.mine === null ? '<b>No answer this time.</b>' : got ? '<h2>✅ Right!</h2>' : '<h2>❌ Not quite</h2>'}
@@ -164,14 +166,17 @@ function drawTrivia() {
   document.getElementById('back').onclick = () => { view = 'home'; stopTrivia(); load(); };
   const opts = document.getElementById('opts');
   if (opts) opts.onclick = async ev => {
-    const b = ev.target.closest('button[data-i]'); if (!b || b.disabled) return;
-    opts.querySelectorAll('button').forEach(x => x.disabled = true);
-    b.classList.add('picked');
+    const b = ev.target.closest('button[data-i]'); if (!b || b.disabled || tvBusy) return;
+    const had = tv.round.mine;
+    if (+b.dataset.i === had) return;
+    opts.querySelectorAll('button').forEach(x => x.classList.toggle('picked', x === b));
     tvBusy = true;
+    let msg = null;
     try { await api('/api/trivia/answer', {seq: tv.round.seq, choice: +b.dataset.i}); }
-    catch (e) { err(e); }
+    catch (e) { msg = had === null ? e.message : 'Too late: your earlier answer (' + LETTERS[had] + ') stands.'; }
     tvBusy = false;
-    pollTrivia(true);
+    await pollTrivia(true);
+    if (msg) err(new Error(msg));
   };
 }
 
