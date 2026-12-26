@@ -1,0 +1,144 @@
+import importlib
+import json
+import os
+import sys
+
+import pytest
+from fastapi.testclient import TestClient
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+KEY = {"X-Admin-Key": "k"}
+NAMES = {"A": "Ann", "B": "Bob", "C": "Cy", "D": "Di", "Late": "Late"}
+
+
+@pytest.fixture
+def party(tmp_path, monkeypatch):
+    movies = [{"id": f"m{i}", "title": f"Movie {i}", "year": 2000 + i,
+               "characters": [{"id": f"m{i}/c{j}", "name": f"Char {i}.{j}", "blurb": "b"} for j in range(4)]}
+              for i in range(8)]
+    (tmp_path / "movies.json").write_text(json.dumps(movies))
+    monkeypatch.setenv("PARTY_MOVIES", str(tmp_path / "movies.json"))
+    monkeypatch.setenv("PARTY_DB", str(tmp_path / "party.db"))
+    monkeypatch.setenv("PARTY_ADMIN_KEY", "k")
+    import app
+    importlib.reload(app)
+    return app
+
+
+def player(party, name, movie=None):
+    c = TestClient(party.app)
+    name = NAMES.get(name, name)
+    assert c.post("/api/join", json={"name": name}).status_code == 200
+    if movie:
+        assert c.post("/api/movie", json={"movie_id": movie}).status_code == 200
+    return c
+
+
+def start(party):
+    a = TestClient(party.app)
+    r = a.post("/api/admin/start", json={}, headers=KEY)
+    assert r.status_code == 200, r.text
+    return a
+
+
+def test_join_duplicate_name_and_admin_key(party):
+    player(party, "Ann Lee")
+    r = TestClient(party.app).post("/api/join", json={"name": "  ann   LEE "})
+    assert r.status_code == 409
+    assert TestClient(party.app).get("/api/admin/state", headers={"X-Admin-Key": "x"}).status_code == 403
+
+
+def test_never_own_movie_and_unique(party):
+    cs = [player(party, f"P{i}", f"m{i % 3}") for i in range(9)]
+    start(party)
+    seen = set()
+    for c in cs:
+        p = c.get("/api/me").json()["player"]
+        own = p["movie"]
+        assert p["character"]["movie"] != own
+        assert p["character"]["movie"] in {"Movie 0", "Movie 1", "Movie 2"}
+        seen.add(p["character"]["id"])
+    assert len(seen) == 9
+
+
+def test_late_joiner_gets_character(party):
+    player(party, "A", "m0"); player(party, "B", "m1")
+    start(party)
+    late = player(party, "Late", "m2")
+    assert late.get("/api/me").json()["player"]["character"]
+    assert late.post("/api/movie", json={"movie_id": "m3"}).status_code == 409
+
+
+def test_choices_stable_and_scoring(party):
+    a, b, c = player(party, "A", "m0"), player(party, "B", "m1"), player(party, "C", "m2")
+    admin = start(party)
+    people = a.get("/api/people").json()["people"]
+    assert {p["name"] for p in people} == {"Bob", "Cy"}
+    bid = next(p["id"] for p in people if p["name"] == "Bob")
+    ch1 = a.get(f"/api/choices/{bid}").json()["options"]
+    ch2 = a.get(f"/api/choices/{bid}").json()["options"]
+    assert ch1 == ch2 and len(ch1) == 10
+    b_char = b.get("/api/me").json()["player"]["character"]["id"]
+    a_char = a.get("/api/me").json()["player"]["character"]["id"]
+    ids = [o["id"] for o in ch1]
+    assert b_char in ids and a_char not in ids
+    wrong = next(i for i in ids if i != b_char)
+    assert a.post("/api/guess", json={"target_id": bid, "character_id": wrong}).status_code == 200
+    assert a.post("/api/guess", json={"target_id": bid, "character_id": "m7/c0x"}).status_code == 400
+    assert a.post("/api/guess", json={"target_id": bid, "character_id": b_char}).status_code == 200
+    rows = {r["name"]: r for r in admin.get("/api/admin/state", headers=KEY).json()["players"]}
+    assert rows["Ann"]["points"] == 1 and rows["Bob"]["points"] == 1 and rows["Cy"]["points"] == 0
+    assert admin.post("/api/admin/end", json={}, headers=KEY).status_code == 200
+    assert a.post("/api/guess", json={"target_id": bid, "character_id": wrong}).status_code == 409
+    s = admin.get("/api/admin/scores", headers=KEY).json()["players"]
+    assert s[-1]["name"] == "Cy" and "token" not in s[0]
+
+
+def test_early_breaks_tie(party, monkeypatch):
+    a, b, c, d = (player(party, n, f"m{i}") for i, n in enumerate("ABCD"))
+    admin = start(party)
+    t = [1000.0]
+    monkeypatch.setattr(party.time, "time", lambda: t[0])
+
+    def guess(cl, name, right=True):
+        tid = next(p["id"] for p in cl.get("/api/people").json()["people"] if p["name"] == NAMES[name])
+        target = {"A": a, "B": b, "C": c, "D": d}[name]
+        cid = target.get("/api/me").json()["player"]["character"]["id"]
+        assert cl.post("/api/guess", json={"target_id": tid, "character_id": cid}).status_code == 200
+
+    guess(a, "C"); t[0] = 5000.0; guess(b, "D")
+    t[0] = 9000.0
+    admin.post("/api/admin/end", json={}, headers=KEY)
+    s = admin.get("/api/admin/scores", headers=KEY).json()["players"]
+    order = [r["name"] for r in s]
+    assert order.index("Ann") < order.index("Bob")
+
+
+def test_reset_reroll_remove_wipe(party):
+    a, b, c = player(party, "A", "m0"), player(party, "B", "m1"), player(party, "C", "m2")
+    admin = start(party)
+    st = admin.get("/api/admin/state", headers=KEY).json()
+    bid = next(r["id"] for r in st["players"] if r["name"] == "Bob")
+    old = b.get("/api/me").json()["player"]["character"]["id"]
+    assert admin.post(f"/api/admin/player/{bid}/reroll", headers=KEY).status_code == 200
+    assert b.get("/api/me").json()["player"]["character"]["id"] != old
+    assert admin.post("/api/admin/reset", json={"confirm": "nope"}, headers=KEY).status_code == 400
+    assert admin.post("/api/admin/reset", json={"confirm": "RESET"}, headers=KEY).status_code == 200
+    me = a.get("/api/me").json()
+    assert me["phase"] == "setup" and me["player"]["character"] is None and me["player"]["movie"]
+    assert admin.post(f"/api/admin/player/{bid}/remove", headers=KEY).status_code == 200
+    assert len(admin.get("/api/admin/state", headers=KEY).json()["players"]) == 2
+    assert admin.post("/api/admin/wipe", json={"confirm": "WIPE"}, headers=KEY).status_code == 200
+    assert a.get("/api/me").json()["player"] is None
+
+
+def test_login_link_and_pages(party):
+    a = player(party, "A", "m0")
+    link = a.get("/api/me").json()["player"]["link"]
+    other = TestClient(party.app)
+    other.get(link.split("testserver")[1])
+    assert other.get("/api/me").json()["player"]["name"] == "Ann"
+    for path in ("/", "/admin", "/reveal", "/static/style.css"):
+        assert other.get(path).status_code == 200
+    assert other.get("/api/qr", params={"data": "https://x"}).headers["content-type"].startswith("image/svg")
