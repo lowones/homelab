@@ -638,11 +638,6 @@
         "blurb": "A lonely boy who hides an alien friend in his closet. Sneak around, guard a secret, and offer candy to anyone who seems lost."
       },
       {
-        "id": "et-the-extra-terrestrial/et",
-        "name": "E.T.",
-        "blurb": "A gentle alien stranded far from home. Waddle, point a glowing finger, speak in short slow words, and look longingly at the sky."
-      },
-      {
         "id": "et-the-extra-terrestrial/gertie",
         "name": "Gertie",
         "blurb": "A bold little sister who screams first and asks questions later. Shriek when surprised, then try to dress up your new friend."
@@ -943,11 +938,6 @@
         "id": "the-goonies/mouth",
         "name": "Mouth",
         "blurb": "A wisecracking kid who can't stop talking. Make smart-aleck remarks and offer to translate for people, badly and on purpose."
-      },
-      {
-        "id": "the-goonies/sloth",
-        "name": "Sloth",
-        "blurb": "A gentle giant locked away by a criminal family. Be shy and sweet, love chocolate bars, and hug your new friends a little too hard."
       }
     ]
   },
@@ -1321,33 +1311,6 @@
         "id": "independence-day/russell",
         "name": "Russell Casse",
         "blurb": "A crop duster who says aliens abducted him. Tell your story to anyone who'll listen and be ready to fight."
-      }
-    ]
-  },
-  {
-    "id": "inside-out",
-    "title": "Inside Out",
-    "year": 2015,
-    "characters": [
-      {
-        "id": "inside-out/joy",
-        "name": "Joy",
-        "blurb": "The upbeat leader of Riley's emotions. Be relentlessly cheerful and try to make everything positive."
-      },
-      {
-        "id": "inside-out/sadness",
-        "name": "Sadness",
-        "blurb": "The gloomy, slow-moving emotion. Sigh, lie down on the floor, and say everything is sad."
-      },
-      {
-        "id": "inside-out/anger",
-        "name": "Anger",
-        "blurb": "A short, square, fiery emotion who wears a tie. Get furious over tiny things, slam the table, and look like your head might burst into flames."
-      },
-      {
-        "id": "inside-out/disgust",
-        "name": "Disgust",
-        "blurb": "A sassy emotion. Roll your eyes, refuse broccoli, and judge outfits."
       }
     ]
   },
@@ -1792,11 +1755,6 @@
         "id": "moana/tala",
         "name": "Gramma Tala",
         "blurb": "Moana's playful, wise grandmother. Dance with the waves and tell old stories."
-      },
-      {
-        "id": "moana/heihei",
-        "name": "Heihei",
-        "blurb": "A very dim rooster. Wander around confused and peck at random things."
       }
     ]
   },
@@ -1814,11 +1772,6 @@
         "id": "monsters-inc/mike",
         "name": "Mike Wazowski",
         "blurb": "A small, one-eyed, wisecracking monster. Be chatty and dramatic."
-      },
-      {
-        "id": "monsters-inc/boo",
-        "name": "Boo",
-        "blurb": "A toddler who wanders into the monster world. Babble, giggle, and hide in odd places."
       },
       {
         "id": "monsters-inc/roz",
@@ -2516,11 +2469,6 @@
         "id": "up/russell",
         "name": "Russell",
         "blurb": "An eager Wilderness Explorer scout. Talk about earning badges and ask lots of questions."
-      },
-      {
-        "id": "up/dug",
-        "name": "Dug",
-        "blurb": "A friendly talking dog. Get distracted by squirrels and say you just met someone and love them."
       },
       {
         "id": "up/muntz",
