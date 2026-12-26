@@ -1,6 +1,6 @@
 # party: "Who Are You?" Christmas party game
 
-party.low-ones.com. FastAPI + SQLite container `party_app` on the low-ones VPS, 127.0.0.1:8692 behind Caddy.
+party.low-ones.com. FastAPI + SQLite container `party_app` on the low-ones VPS, 127.0.0.1:8693 behind Caddy.
 
 ## The game
 - Guests scan the join QR, enter their real name, pick a movie from `data/movies.json` (100 movies, 3-4 main characters each, with a blurb).
@@ -24,7 +24,7 @@ scp -r app.py requirements.txt Dockerfile compose.yaml web data low-ones:~/party
 ssh low-ones 'cd ~/party-app && docker compose up -d --build'
 ```
 `~/party-app/party.env` (600): `PARTY_ADMIN_KEY=...` and `PARTY_URL=https://party.low-ones.com`. Never print or commit it.
-Caddy: `party.low-ones.com { reverse_proxy 127.0.0.1:8692 }`. Cloudflare A `party` -> 45.4.172.124, DNS only.
+Caddy: `party.low-ones.com { reverse_proxy 127.0.0.1:8693 }`. Cloudflare A `party` -> 45.4.172.124, DNS only.
 
 ## Tests
 `python -m pytest tests` in a venv with `requirements.txt` + httpx + pytest.

@@ -5,7 +5,7 @@ services:
     container_name: party_app
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8692:8000"
+      - "127.0.0.1:8693:8000"
     env_file:
       - path: party.env
         required: false
