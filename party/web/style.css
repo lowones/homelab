@@ -51,3 +51,16 @@ button.sw.off { background: #ccc; color: #444; }
 .thumb { width: 48px; height: 72px; object-fit: cover; border-radius: 4px; flex: none; background: #e9e3d7; }
 .poster { display: block; max-width: 60%; max-height: 300px; margin: 4px auto 10px; border-radius: 8px;
   box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+
+/* trivia (guest phone) */
+button.trivia { background: #1d3f8f; }
+.tstats { padding: 10px 16px; text-align: center; }
+.tq h2 { font-size: 22px; }
+.tqhead { display: flex; justify-content: space-between; align-items: center; }
+.tleft { font-size: 28px; font-weight: 800; color: var(--red); min-width: 2ch; text-align: right; }
+.topt { padding: 16px; font-size: 19px; }
+.topt:disabled { opacity: 1; }
+.topt.picked { background: #e3ebfb; border: 2px solid #1d3f8f; }
+.topt.right { background: #d8f0e1; border: 3px solid var(--green); }
+.topt.wrong { background: #f8dcdc; border: 3px solid var(--red); }
+.topt.dim { opacity: .5; }

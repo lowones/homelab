@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movie Trivia</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  body { background: #102a4c; color: #fff; min-height: 100vh; overflow: hidden; }
+  main { max-width: none; padding: 3vh 4vw 12vh; height: 100vh; display: flex; flex-direction: column; }
+  .top { display: flex; justify-content: space-between; align-items: center; font-size: 3vh; color: #b9cbe6; }
+  .clock { font-size: 9vh; font-weight: 800; color: var(--gold); min-width: 3ch; text-align: right; line-height: 1; }
+  .clock.low { color: #ff6b6b; }
+  .q { font-size: 6vh; font-weight: 800; line-height: 1.2; margin: 3vh 0 4vh; text-align: center; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5vh 2vw; flex: 1; align-content: start; }
+  .opt { position: relative; background: #1d3f73; border-radius: 2vh; padding: 3vh 2vw; font-size: 4.4vh; font-weight: 700;
+    display: flex; align-items: center; gap: 1.5vw; overflow: hidden; min-height: 14vh; }
+  .opt .l { background: var(--gold); color: #222; border-radius: 1vh; padding: .2vh 1.4vw; flex: none; }
+  .opt .t { position: relative; z-index: 1; }
+  .opt .bar { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255,255,255,.12); transition: width .8s ease-out; }
+  .opt .n { margin-left: auto; position: relative; z-index: 1; font-size: 3.4vh; color: #dfe8f5; }
+  .opt.right { background: #1f6b45; box-shadow: 0 0 0 .6vh #7ee2a8; animation: pop .5s cubic-bezier(.2,1.6,.4,1) both; }
+  .opt.dim { opacity: .45; }
+  .foot { text-align: center; font-size: 3.4vh; margin-top: 2vh; color: #dfe8f5; }
+  .foot b { color: var(--gold); }
+  .big { text-align: center; margin-top: 8vh; }
+  .big h1 { font-size: 11vh; margin: 0; color: var(--gold); }
+  .big p { font-size: 3.6vh; color: #dfe8f5; }
+  .join { display: flex; justify-content: center; align-items: center; gap: 4vw; margin-top: 4vh; }
+  .join img { width: 30vh; height: 30vh; background: #fff; border-radius: 2vh; padding: 1vh; }
+  .join .u { font-size: 4vh; font-weight: 700; }
+  .lb { position: fixed; right: 3vw; top: 3vh; width: 26vw; background: rgba(0,0,0,.25); border-radius: 2vh; padding: 1.5vh 1.5vw;
+    font-size: 2.6vh; }
+  .lb h3 { margin: 0 0 1vh; color: var(--gold); font-size: 2.8vh; }
+  .lb div { display: flex; justify-content: space-between; padding: .3vh 0; }
+  .withlb { margin-right: 30vw; }
+  .paused { position: fixed; inset: 0; background: rgba(8,20,38,.75); display: flex; align-items: center; justify-content: center;
+    font-size: 12vh; font-weight: 800; color: var(--gold); z-index: 4; }
+  .void { color: #ff9b9b; font-size: 3.4vh; text-align: center; }
+  .awards { display: flex; justify-content: center; gap: 3vw; flex-wrap: wrap; margin: 2vh 0; }
+  .award { background: rgba(0,0,0,.25); border-radius: 2vh; padding: 2vh 2vw; min-width: 24vw; text-align: center;
+    animation: pop .5s cubic-bezier(.2,1.6,.4,1) both; }
+  .award:nth-child(2) { animation-delay: .4s; } .award:nth-child(3) { animation-delay: .8s; }
+  .award .e { font-size: 9vh; line-height: 1; }
+  .award h2 { font-size: 4vh; margin: 1vh 0 0; color: var(--gold); }
+  .award .bl { font-size: 2.4vh; color: #b9cbe6; }
+  .award .w { font-size: 4.6vh; font-weight: 800; margin-top: 1vh; }
+  .award .v { font-size: 2.8vh; color: var(--gold); }
+  .award.many .w { font-size: 3.4vh; margin-top: .6vh; } .award.many .v { font-size: 2.2vh; }
+  main.ended { overflow-y: auto; }
+  table.final { color: #fff; font-size: 2.6vh; max-width: 900px; margin: 2vh auto 0; }
+  table.final td, table.final th { border-color: #2a4f86; color: #fff; }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+  .ctl { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: .6vw; justify-content: center; padding: 1vh;
+    background: rgba(0,0,0,.25); z-index: 5; opacity: .35; transition: opacity .2s; }
+  .ctl:hover { opacity: 1; }
+  .ctl button { width: auto; margin: 0; padding: .8vh 1.4vw; font-size: 2vh; background: rgba(255,255,255,.15); }
+  .ctl button.go { background: var(--green); }
+  .ctl button.danger { background: #7a1219; }
+  .ctl .msg { color: #ffb3b3; font-size: 2vh; align-self: center; }
+</style>
+</head>
+<body>
+<main id="app"><div class="big"><h1>🎬 Movie Trivia</h1><p>Loading…</p></div></main>
+<div class="ctl" id="ctl"></div>
+<script>
+if (location.hash.length > 1) { localStorage.setItem('partyKey', decodeURIComponent(location.hash.slice(1))); history.replaceState(null, '', '/trivia'); }
+const KEY = localStorage.getItem('partyKey') || '';
+const app = document.getElementById('app'), ctl = document.getElementById('ctl');
+const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LETTERS = 'ABCD';
+let d = null, drawn = '', endAt = 0, armed = null, armTimer = null, msg = '', muted = localStorage.getItem('triviaMute') === '1', lastTick = -1;
+
+async function api(path, body) {
+  const r = await fetch(path, {method: body === undefined ? 'GET' : 'POST',
+    headers: {'X-Admin-Key': KEY, 'Content-Type': 'application/json'}, body: body === undefined ? undefined : JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'Request failed (' + r.status + ')');
+  return j;
+}
+
+// ---------------------------------------------------------------- sound (made here; needs one click or key first)
+let ac = null;
+function audio() { if (!ac) { try { ac = new AudioContext(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
+function tone(freq, len, vol, type, when) {
+  if (muted || !ac || ac.state !== 'running') return;
+  const t = ac.currentTime + (when || 0), o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .05);
+}
+const sTick = () => tone(880, .08, .15, 'square');
+const sNew = () => { tone(523, .15, .2, 'triangle'); tone(784, .25, .2, 'triangle', .12); };
+const sReveal = () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, .35, .18, 'triangle', i * .09)); };
+document.addEventListener('pointerdown', audio);
+
+// ---------------------------------------------------------------- data
+async function poll() {
+  try { d = await api('/api/admin/trivia'); msg = msg.startsWith('Can') ? '' : msg; }
+  catch (e) { msg = 'Can\'t reach the server: ' + e.message; drawCtl(); return; }
+  endAt = Date.now() + d.left * 1000;
+  const r = d.round;
+  const key = JSON.stringify([d.state, d.stage, r && r.seq, r && r.voided, d.stage === 'answer' ? r && r.answered : 0, d.awards.length]);
+  if (key !== drawn) {
+    const was = drawn ? JSON.parse(drawn) : [];
+    if (d.state === 'running' && r && (was[2] !== r.seq) && d.stage === 'answer') sNew();
+    if (d.stage === 'reveal' && was[1] === 'answer' && was[2] === r.seq) sReveal();
+    drawn = key; draw();
+  }
+  drawCtl();
+}
+
+function clock() {
+  const el = document.getElementById('clock'); if (!el || !d) return;
+  if (d.state === 'paused') { el.textContent = '⏸'; return; }
+  const s = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+  el.textContent = s; el.classList.toggle('low', s <= 5);
+  if (s <= 5 && s > 0 && s !== lastTick && d.stage === 'answer') { lastTick = s; sTick(); }
+}
+setInterval(clock, 200);
+
+function leaderboard(n) {
+  const rows = d.scores.slice(0, n);
+  if (!rows.length) return '';
+  return `<div class="lb"><h3>🏆 Top ${rows.length}</h3>${rows.map(r =>
+    `<div><span>${r.rank}. ${esc(r.name)}</span><b>${r.right} <span class="muted small">(${r.pct}%)</span></b></div>`).join('')}</div>`;
+}
+
+function draw() {
+  const r = d.round;
+  let h = '';
+  if (d.state === 'off' || (d.state !== 'ended' && !r)) {
+    h = `<div class="big"><h1>🎬 Movie Trivia</h1>
+      <p>Grab your phone: on the party page, tap <b>Play movie trivia</b>.<br>${d.answer_s} seconds a question · 1 point per right answer · come and go as you like</p>
+      <div class="join"><img src="/api/qr?data=${encodeURIComponent(d.join + '#trivia')}" alt=""><div class="u">${esc(d.join.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</div></div></div>`;
+  } else if (d.state === 'ended') {
+    h = `<div class="big" style="margin-top:2vh"><h1>🏆 Trivia awards</h1></div>
+      <div class="awards">${d.awards.map(a => `<div class="award ${a.winners.length > 2 ? 'many' : ''}"><div class="e">${a.emoji}</div><h2>${esc(a.title)}</h2>
+        <div class="bl">${esc(a.blurb)}</div>${a.winners.map(w => `<div class="w">${esc(w.name)}</div><div class="v">${esc(w.value)}</div>`).join('')}</div>`).join('')
+        || '<p class="big">No scores yet.</p>'}</div>
+      <table class="final"><tr><th>#</th><th>Name</th><th>Right</th><th>Answered</th><th>%</th></tr>${d.scores.slice(0, 5).map(s =>
+        `<tr><td>${s.rank}</td><td><b>${esc(s.name)}</b></td><td>${s.right}</td><td>${s.answered}</td><td>${s.pct}%</td></tr>`).join('')}</table>`;
+  } else {
+    const rev = d.stage === 'reveal';
+    const tot = rev ? r.counts.reduce((a, b) => a + b, 0) : 0;
+    h = `<div class="${rev ? 'withlb' : ''}"><div class="top"><span>Question ${r.n} · ${esc(r.about)}</span>
+        ${rev ? '' : '<span class="clock" id="clock"></span>'}</div>
+      <div class="q">${esc(r.q)}</div>
+      <div class="opts">${r.options.map((o, i) => {
+        const cls = rev ? (i === r.answer ? 'right' : 'dim') : '';
+        const pct = rev && tot ? Math.round(100 * r.counts[i] / tot) : 0;
+        return `<div class="opt ${cls}">${rev ? `<div class="bar" style="width:${pct}%"></div>` : ''}<span class="l t">${LETTERS[i]}</span>
+          <span class="t">${esc(o)}</span>${rev ? `<span class="n">${r.counts[i]}</span>` : ''}</div>`;
+      }).join('')}</div>
+      ${r.voided ? '<div class="void">This question does not count.</div>' : ''}
+      <div class="foot">${rev ? (r.pct === null ? 'Nobody answered.' : `<b>${r.pct}%</b> got it right · ${tot} answered`)
+        : `<b>${r.answered}</b> answered`}</div></div>${rev ? leaderboard(8) : ''}`;
+    if (d.state === 'paused') h += '<div class="paused">⏸ Paused</div>';
+  }
+  app.className = d.state === 'ended' ? 'ended' : '';
+  app.innerHTML = h;
+  clock();
+}
+
+// ---------------------------------------------------------------- host controls (no dialogs: risky ones need a second tap)
+function arm(name, run) {
+  if (armed === name) { armed = null; clearTimeout(armTimer); run(); return; }
+  armed = name; clearTimeout(armTimer); armTimer = setTimeout(() => { armed = null; drawCtl(); }, 4000); drawCtl();
+}
+const lbl = (n, t) => armed === n ? 'Tap again' : t;
+async function act(a, body) {
+  audio();
+  try { await api('/api/admin/trivia/' + a, body || {}); msg = ''; } catch (e) { msg = e.message; }
+  await poll();
+}
+function drawCtl() {
+  if (!d) { ctl.innerHTML = `<span class="msg">${esc(msg)}</span>`; return; }
+  const st = d.state, r = d.round;
+  let h = '';
+  if (st === 'off') h += `<button class="go" data-a="start">▶ Start trivia</button>`;
+  if (st === 'running') h += `<button data-a="pause">⏸ Pause (space)</button>`;
+  if (st === 'paused') h += `<button class="go" data-a="resume">▶ Resume (space)</button>`;
+  if (st === 'running' || st === 'paused') {
+    h += `<button data-a="skip">${lbl('skip', '⏭ Skip')}</button>`;
+    if (r) h += r.voided ? `<button data-a="unvoid">Count it again</button>` : `<button data-a="void">${lbl('void', '🚫 Void (wrong answer)')}</button>`;
+    h += `<button class="danger" data-a="end">${lbl('end', '■ End trivia')}</button>`;
+  }
+  if (st === 'ended') h += `<button class="go" data-a="start">${lbl('start', '▶ Continue trivia')}</button>`;
+  h += `<button data-a="mute">${muted ? '🔇' : '🔊'}</button><button data-a="host">Host page</button>
+    <span class="msg">${esc(msg)} ${d.asked} of ${d.questions} asked · ${d.players} players</span>`;
+  ctl.innerHTML = h;
+}
+ctl.onclick = ev => {
+  const b = ev.target.closest('button[data-a]'); if (!b) return;
+  const a = b.dataset.a;
+  if (a === 'host') return location.href = '/admin';
+  if (a === 'mute') { muted = !muted; localStorage.setItem('triviaMute', muted ? '1' : '0'); return drawCtl(); }
+  if (a === 'skip' || a === 'void' || a === 'end' || (a === 'start' && d.state === 'ended')) return arm(a, () => act(a, a === 'void' ? {seq: d.round.seq} : {}));
+  act(a, a === 'unvoid' ? {seq: d.round.seq} : {});
+};
+document.addEventListener('keydown', ev => {
+  audio();
+  if (ev.key === ' ' && d && (d.state === 'running' || d.state === 'paused')) { ev.preventDefault(); act(d.state === 'running' ? 'pause' : 'resume'); }
+});
+
+poll();
+setInterval(() => { if (!document.hidden) poll(); }, 1000);
+</script>
+</body>
+</html>

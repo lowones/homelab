@@ -13,7 +13,7 @@
 const app = document.getElementById('app');
 if (location.hash.length > 1) { localStorage.setItem('partyKey', decodeURIComponent(location.hash.slice(1))); history.replaceState(null, '', '/admin'); }
 const KEY = localStorage.getItem('partyKey') || '';
-let cast = null, castOpen = false, castQ = '', spoilers = false, armed = null, armTimer = null, s = null, qrFor = null;
+let tri = null, cast = null, castOpen = false, castQ = '', spoilers = false, armed = null, armTimer = null, s = null, qrFor = null;
 
 async function api(path, body) {
   const r = await fetch(path, {method: body === undefined ? 'GET' : 'POST',
@@ -26,6 +26,7 @@ const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const when = t => t ? new Date(t * 1000).toLocaleString([], {weekday: 'short', hour: 'numeric', minute: '2-digit'}) : '';
 
 async function load() {
+  try { tri = await api('/api/admin/trivia'); } catch (e) { tri = null; }
   try { s = await api('/api/admin/state'); } catch (e) { app.innerHTML = `<div class="card"><p class="error">${esc(e.message)}</p><p>Open the host link (it ends in #key) again.</p></div>`; return; }
   draw();
 }
@@ -60,6 +61,7 @@ function draw() {
   h += `<button class="secondary" data-a="refresh">Refresh</button>
     <button class="secondary" data-a="spoil">${spoilers ? 'Hide' : 'Show'} characters + scores</button></div></div>`;
 
+  h += triviaCard();
   h += `<div class="card"><h2>Join QR</h2><img class="qr" src="/api/qr?data=${encodeURIComponent(s.join)}" alt="QR code">
     <p class="link center">${esc(s.join)}</p></div>`;
 
@@ -89,11 +91,33 @@ function draw() {
     <div id="castList">${cast ? '' : '<p class="muted">Loading…</p>'}</div></details>`;
   h += `<div class="card"><h2>Testing and restarting</h2>
     <p class="small">Reset game: keeps players and their movies, takes away characters and all guesses, back to sign-up.<br>
-    Wipe everything: removes all players too (do this after testing, before sending the link).</p>
+    Wipe everything: removes all players too, and all trivia (do this after testing, before sending the link).</p>
     <input id="confirm" placeholder="Type RESET or WIPE" autocomplete="off">
     <div class="btns"><button class="danger" data-a="reset">Reset game</button><button class="danger" data-a="wipe">Wipe everything</button></div></div>`;
   app.innerHTML = h;
   drawCast();
+}
+
+function triviaCard() {
+  if (!tri) return '';
+  const st = {off: 'not started', running: 'running', paused: 'paused', ended: 'ended'}[tri.state] || tri.state;
+  let h = `<div class="card"><h2>🎬 Movie trivia: ${esc(st)}</h2>
+    <p><span class="pill">${tri.asked}</span> of ${tri.questions} questions asked · <span class="pill">${tri.scores.length}</span> playing
+    · ${tri.answer_s} s to answer, ${tri.reveal_s} s for the answer</p>
+    <p class="small muted">Open the trivia screen and cast it to the TV. It runs by itself; pause, skip, void and end are along its bottom edge
+    (space pauses). Trivia scores are separate from the character game.</p>
+    <div class="btns"><button onclick="location.href='/trivia'">Open trivia screen (TV)</button></div>`;
+  if (tri.scores.length) h += `<details><summary>Trivia scores</summary><table><tr><th>#</th><th>Name</th><th>Right</th><th>Answered</th><th>%</th></tr>
+    ${tri.scores.map(r => `<tr><td>${r.rank}</td><td>${esc(r.name)}</td><td>${r.right}</td><td>${r.answered}</td><td>${r.pct}%</td></tr>`).join('')}</table></details>`;
+  if (tri.recent.length) h += `<details><summary>Last ${tri.recent.length} questions (void one that had a wrong answer)</summary><table>
+    <tr><th>Question</th><th>Answer</th><th>Right</th><th></th></tr>${tri.recent.map(r => `<tr class="${r.voided ? 'isoff' : ''}">
+    <td><span class="small muted">${esc(r.about)}</span><br>${r.voided ? '<s>' + esc(r.q) + '</s>' : esc(r.q)}</td>
+    <td>${r.open ? '<i>open</i>' : esc(r.answer)}</td><td>${r.pct === null ? '—' : r.pct + '% of ' + r.n}</td>
+    <td><button class="secondary small" data-tv="${r.seq}" data-a="${r.voided ? 'unvoid' : 'void'}">${r.voided ? 'Count it' : 'Void'}</button></td></tr>`).join('')}</table></details>`;
+  h += `<details><summary>Reset trivia</summary><p class="small">Removes all trivia questions asked and answers; players stay.
+    The character game is not touched.</p><input id="tconfirm" placeholder="Type TRIVIA" autocomplete="off">
+    <button class="danger" data-a="treset">Reset trivia</button></details></div>`;
+  return h;
 }
 
 function drawCast() {
@@ -138,6 +162,8 @@ app.onclick = async ev => {
     return loadCast();
   }
   const b = ev.target.closest('button[data-a]'); if (!b) return;
+  if (b.dataset.tv) return act('/api/admin/trivia/' + b.dataset.a, {seq: +b.dataset.tv});
+  if (b.dataset.a === 'treset') return act('/api/admin/trivia/reset', {confirm: document.getElementById('tconfirm').value.trim().toUpperCase()});
   if (b.dataset.a === 'allon') return arm('allon', async () => { await api('/api/admin/toggle', {all: true}); loadCast(); });
   const a = b.dataset.a, p = b.dataset.p;
   if (p) {
