@@ -15,6 +15,17 @@ party.low-ones.com. FastAPI + SQLite container `party_app` on the low-ones VPS, 
   (a changed guess counts from the change).
 - `/reveal` (TV): lowest score first, one per tap, then the full table.
 
+## Movie trivia
+
+Separate scores, same players (a guest needs no movie to play). The host opens `/trivia` (from the host page) and
+casts it to the TV. It runs by itself: 30 s to answer, 12 s showing the answer and % right, next question.
+Guests tap "Play movie trivia" (or scan the TV's QR, which opens `/#trivia`); one locked answer per question.
+TV controls along the bottom: pause/resume (space), skip (voids an open question), void (a wrong answer: it stops
+counting; "Count it" undoes), end (an open question is voided), continue. Awards at the end: most right, best percent
+(20+ answers), most attempted. Questions: `data/trivia.json` (725: 5 per movie + 115 franchise: MCU, Lord of the
+Rings, Disney, Pixar, DC, superheroes); about 65% from guest-picked movies, 20% other movies, 15% franchise, never
+the same movie twice in a row. Reset trivia is on the host page (type TRIVIA); Wipe clears trivia too.
+
 ## Pages
 - `/` guest page. A cookie remembers the guest; `/p/<token>` logs in on another phone (host page > Link shows a QR; the guest page shows it too).
 - `/admin#KEY` host page, `/reveal#KEY` (the key is kept in the browser after the first visit). KEY = `PARTY_ADMIN_KEY` in `party.env`.

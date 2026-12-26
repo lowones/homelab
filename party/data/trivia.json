@@ -1,0 +1,8092 @@
+[
+ {
+  "id": "9-to-5-1",
+  "movie": "9-to-5",
+  "q": "In 9 to 5, which country star plays Doralee and wrote the title song?",
+  "a": "Dolly Parton",
+  "w": [
+   "Reba McEntire",
+   "Loretta Lynn",
+   "Tammy Wynette"
+  ]
+ },
+ {
+  "id": "9-to-5-2",
+  "movie": "9-to-5",
+  "q": "In 9 to 5, what is the name of the boss the three women take hostage?",
+  "a": "Franklin Hart",
+  "w": [
+   "Harold Mead",
+   "Walter Grant",
+   "Roger Bixby"
+  ]
+ },
+ {
+  "id": "9-to-5-3",
+  "movie": "9-to-5",
+  "q": "In 9 to 5, who plays Judy Bernly?",
+  "a": "Jane Fonda",
+  "w": [
+   "Goldie Hawn",
+   "Sally Field",
+   "Diane Keaton"
+  ]
+ },
+ {
+  "id": "9-to-5-4",
+  "movie": "9-to-5",
+  "q": "In 9 to 5, who plays Violet Newstead?",
+  "a": "Lily Tomlin",
+  "w": [
+   "Carol Burnett",
+   "Shirley MacLaine",
+   "Bette Midler"
+  ]
+ },
+ {
+  "id": "9-to-5-5",
+  "movie": "9-to-5",
+  "q": "In 9 to 5, what does Violet accidentally put in the boss's coffee?",
+  "a": "Rat poison",
+  "w": [
+   "Sleeping pills",
+   "Laxatives",
+   "Cough syrup"
+  ]
+ },
+ {
+  "id": "a-christmas-story-1",
+  "movie": "a-christmas-story",
+  "q": "In A Christmas Story, what does Ralphie want for Christmas?",
+  "a": "A Red Ryder BB gun",
+  "w": [
+   "A Lionel train set",
+   "A Schwinn bicycle",
+   "A Radio Flyer wagon"
+  ]
+ },
+ {
+  "id": "a-christmas-story-2",
+  "movie": "a-christmas-story",
+  "q": "In A Christmas Story, what \"major award\" does the Old Man win?",
+  "a": "A leg lamp",
+  "w": [
+   "A bowling trophy",
+   "A Christmas turkey",
+   "A pinball machine"
+  ]
+ },
+ {
+  "id": "a-christmas-story-3",
+  "movie": "a-christmas-story",
+  "q": "In A Christmas Story, Flick's tongue gets stuck to what on a triple-dog-dare?",
+  "a": "A flagpole",
+  "w": [
+   "A lamppost",
+   "A mailbox",
+   "A fence post"
+  ]
+ },
+ {
+  "id": "a-christmas-story-4",
+  "movie": "a-christmas-story",
+  "q": "In A Christmas Story, where does the family end up eating Christmas dinner?",
+  "a": "A Chinese restaurant",
+  "w": [
+   "A roadside diner",
+   "An Italian restaurant",
+   "A hotel buffet"
+  ]
+ },
+ {
+  "id": "a-christmas-story-5",
+  "movie": "a-christmas-story",
+  "q": "In A Christmas Story, what does Ralphie's Little Orphan Annie secret message say?",
+  "a": "Be sure to drink your Ovaltine",
+  "w": [
+   "Merry Christmas to all",
+   "Always tell the truth",
+   "Listen again tomorrow"
+  ]
+ },
+ {
+  "id": "a-league-of-their-own-1",
+  "movie": "a-league-of-their-own",
+  "q": "In A League of Their Own, complete Jimmy Dugan's line: \"There's no ___ in baseball!\"",
+  "a": "Crying",
+  "w": [
+   "Whining",
+   "Quitting",
+   "Dancing"
+  ]
+ },
+ {
+  "id": "a-league-of-their-own-2",
+  "movie": "a-league-of-their-own",
+  "q": "In A League of Their Own, who plays manager Jimmy Dugan?",
+  "a": "Tom Hanks",
+  "w": [
+   "Bill Murray",
+   "Kevin Costner",
+   "Tim Robbins"
+  ]
+ },
+ {
+  "id": "a-league-of-their-own-3",
+  "movie": "a-league-of-their-own",
+  "q": "In A League of Their Own, what position does Dottie Hinson play?",
+  "a": "Catcher",
+  "w": [
+   "Pitcher",
+   "Shortstop",
+   "First base"
+  ]
+ },
+ {
+  "id": "a-league-of-their-own-4",
+  "movie": "a-league-of-their-own",
+  "q": "In A League of Their Own, what team do Dottie and Kit play for?",
+  "a": "Rockford Peaches",
+  "w": [
+   "South Bend Blue Sox",
+   "Kenosha Comets",
+   "Racine Belles"
+  ]
+ },
+ {
+  "id": "a-league-of-their-own-5",
+  "movie": "a-league-of-their-own",
+  "q": "In A League of Their Own, which pop star plays \"All the Way\" Mae?",
+  "a": "Madonna",
+  "w": [
+   "Cyndi Lauper",
+   "Paula Abdul",
+   "Whitney Houston"
+  ]
+ },
+ {
+  "id": "airplane-1",
+  "movie": "airplane",
+  "q": "In Airplane!, complete: \"I am serious... and don't call me ___.\"",
+  "a": "Shirley",
+  "w": [
+   "Sherry",
+   "Sally",
+   "Susan"
+  ]
+ },
+ {
+  "id": "airplane-2",
+  "movie": "airplane",
+  "q": "In Airplane!, who plays Dr. Rumack?",
+  "a": "Leslie Nielsen",
+  "w": [
+   "Bob Newhart",
+   "Don Knotts",
+   "George Kennedy"
+  ]
+ },
+ {
+  "id": "airplane-3",
+  "movie": "airplane",
+  "q": "In Airplane!, which NBA star plays co-pilot Roger Murdock?",
+  "a": "Kareem Abdul-Jabbar",
+  "w": [
+   "Wilt Chamberlain",
+   "Julius Erving",
+   "Magic Johnson"
+  ]
+ },
+ {
+  "id": "airplane-4",
+  "movie": "airplane",
+  "q": "In Airplane!, what is the name of the inflatable autopilot?",
+  "a": "Otto",
+  "w": [
+   "Hal",
+   "Rex",
+   "Gus"
+  ]
+ },
+ {
+  "id": "airplane-5",
+  "movie": "airplane",
+  "q": "In Airplane!, which in-flight dinner choice makes the passengers and pilots sick?",
+  "a": "The fish",
+  "w": [
+   "The chicken",
+   "The steak",
+   "The lasagna"
+  ]
+ },
+ {
+  "id": "aladdin-1",
+  "movie": "aladdin",
+  "q": "In Disney's Aladdin (1992), who voices the Genie?",
+  "a": "Robin Williams",
+  "w": [
+   "Billy Crystal",
+   "Steve Martin",
+   "Jim Carrey"
+  ]
+ },
+ {
+  "id": "aladdin-2",
+  "movie": "aladdin",
+  "q": "In Aladdin (1992), what is the name of Jafar's parrot?",
+  "a": "Iago",
+  "w": [
+   "Zazu",
+   "Scuttle",
+   "Flit"
+  ]
+ },
+ {
+  "id": "aladdin-3",
+  "movie": "aladdin",
+  "q": "In Aladdin (1992), which song do Aladdin and Jasmine sing on the magic carpet?",
+  "a": "A Whole New World",
+  "w": [
+   "Friend Like Me",
+   "Kiss the Girl",
+   "Can You Feel the Love Tonight"
+  ]
+ },
+ {
+  "id": "aladdin-4",
+  "movie": "aladdin",
+  "q": "In Aladdin (1992), what is the name of the city where the story takes place?",
+  "a": "Agrabah",
+  "w": [
+   "Baghdad",
+   "Zanzibar",
+   "Marrakesh"
+  ]
+ },
+ {
+  "id": "aladdin-5",
+  "movie": "aladdin",
+  "q": "In Aladdin (1992), what is the name of Aladdin's monkey sidekick?",
+  "a": "Abu",
+  "w": [
+   "Rajah",
+   "Momo",
+   "Pascal"
+  ]
+ },
+ {
+  "id": "anchorman-the-legend-of-ron-burgundy-1",
+  "movie": "anchorman-the-legend-of-ron-burgundy",
+  "q": "In Anchorman, Ron Burgundy is the top news anchor in which city?",
+  "a": "San Diego",
+  "w": [
+   "Los Angeles",
+   "Phoenix",
+   "San Francisco"
+  ]
+ },
+ {
+  "id": "anchorman-the-legend-of-ron-burgundy-2",
+  "movie": "anchorman-the-legend-of-ron-burgundy",
+  "q": "In Anchorman, what is the name of Ron Burgundy's dog?",
+  "a": "Baxter",
+  "w": [
+   "Buster",
+   "Biscuit",
+   "Rex"
+  ]
+ },
+ {
+  "id": "anchorman-the-legend-of-ron-burgundy-3",
+  "movie": "anchorman-the-legend-of-ron-burgundy",
+  "q": "In Anchorman, which instrument does Ron play at the jazz club?",
+  "a": "Flute",
+  "w": [
+   "Saxophone",
+   "Trumpet",
+   "Clarinet"
+  ]
+ },
+ {
+  "id": "anchorman-the-legend-of-ron-burgundy-4",
+  "movie": "anchorman-the-legend-of-ron-burgundy",
+  "q": "In Anchorman, who plays weatherman Brick Tamland?",
+  "a": "Steve Carell",
+  "w": [
+   "Owen Wilson",
+   "Zach Galifianakis",
+   "Jonah Hill"
+  ]
+ },
+ {
+  "id": "anchorman-the-legend-of-ron-burgundy-5",
+  "movie": "anchorman-the-legend-of-ron-burgundy",
+  "q": "In Anchorman, complete Ron's line: \"I'm in a glass case of ___!\"",
+  "a": "Emotion",
+  "w": [
+   "Sadness",
+   "Despair",
+   "Anger"
+  ]
+ },
+ {
+  "id": "austin-powers-international-man-of-mystery-1",
+  "movie": "austin-powers-international-man-of-mystery",
+  "q": "In Austin Powers: International Man of Mystery, who plays both Austin and Dr. Evil?",
+  "a": "Mike Myers",
+  "w": [
+   "Dana Carvey",
+   "Jim Carrey",
+   "Adam Sandler"
+  ]
+ },
+ {
+  "id": "austin-powers-international-man-of-mystery-2",
+  "movie": "austin-powers-international-man-of-mystery",
+  "q": "In Austin Powers (1997), what is the name of Dr. Evil's hairless cat?",
+  "a": "Mr. Bigglesworth",
+  "w": [
+   "Mr. Whiskers",
+   "Mr. Tibbles",
+   "Mr. Mittens"
+  ]
+ },
+ {
+  "id": "austin-powers-international-man-of-mystery-3",
+  "movie": "austin-powers-international-man-of-mystery",
+  "q": "In Austin Powers (1997), what is the name of Dr. Evil's son?",
+  "a": "Scott",
+  "w": [
+   "Kyle",
+   "Brad",
+   "Trevor"
+  ]
+ },
+ {
+  "id": "austin-powers-international-man-of-mystery-4",
+  "movie": "austin-powers-international-man-of-mystery",
+  "q": "In Austin Powers (1997), Austin was cryogenically frozen in which decade?",
+  "a": "1960s",
+  "w": [
+   "1950s",
+   "1970s",
+   "1980s"
+  ]
+ },
+ {
+  "id": "austin-powers-international-man-of-mystery-5",
+  "movie": "austin-powers-international-man-of-mystery",
+  "q": "In Austin Powers (1997), Dr. Evil wants sharks with laser beams but gets what instead?",
+  "a": "Mutated sea bass",
+  "w": [
+   "Angry piranhas",
+   "Electric eels",
+   "Giant squid"
+  ]
+ },
+ {
+  "id": "the-avengers-1",
+  "movie": "the-avengers",
+  "q": "In The Avengers (2012), which city is the setting of the final battle?",
+  "a": "New York City",
+  "w": [
+   "Washington, D.C.",
+   "Los Angeles",
+   "Chicago"
+  ]
+ },
+ {
+  "id": "the-avengers-2",
+  "movie": "the-avengers",
+  "q": "In The Avengers (2012), who is the main villain the team fights?",
+  "a": "Loki",
+  "w": [
+   "Ultron",
+   "Red Skull",
+   "Malekith"
+  ]
+ },
+ {
+  "id": "the-avengers-3",
+  "movie": "the-avengers",
+  "q": "Who directed The Avengers (2012)?",
+  "a": "Joss Whedon",
+  "w": [
+   "Jon Favreau",
+   "James Gunn",
+   "Kenneth Branagh"
+  ]
+ },
+ {
+  "id": "the-avengers-4",
+  "movie": "the-avengers",
+  "q": "In The Avengers (2012), after smashing Loki into the floor, Hulk calls him a \"puny\" what?",
+  "a": "God",
+  "w": [
+   "Man",
+   "Prince",
+   "King"
+  ]
+ },
+ {
+  "id": "the-avengers-5",
+  "movie": "the-avengers",
+  "q": "In The Avengers (2012) post-credits scene, what food do the heroes eat in silence?",
+  "a": "Shawarma",
+  "w": [
+   "Pizza",
+   "Tacos",
+   "Hot dogs"
+  ]
+ },
+ {
+  "id": "back-to-the-future-1",
+  "movie": "back-to-the-future",
+  "q": "In Back to the Future, how fast must the DeLorean go to time travel?",
+  "a": "88 mph",
+  "w": [
+   "66 mph",
+   "77 mph",
+   "99 mph"
+  ]
+ },
+ {
+  "id": "back-to-the-future-2",
+  "movie": "back-to-the-future",
+  "q": "In Back to the Future, what year does Marty travel back to?",
+  "a": "1955",
+  "w": [
+   "1945",
+   "1965",
+   "1975"
+  ]
+ },
+ {
+  "id": "back-to-the-future-3",
+  "movie": "back-to-the-future",
+  "q": "In Back to the Future, how much power does the time machine need?",
+  "a": "1.21 gigawatts",
+  "w": [
+   "2.1 gigawatts",
+   "12.1 gigawatts",
+   "1.12 gigawatts"
+  ]
+ },
+ {
+  "id": "back-to-the-future-4",
+  "movie": "back-to-the-future",
+  "q": "In Back to the Future, what does lightning strike to send Marty home?",
+  "a": "The clock tower",
+  "w": [
+   "A church steeple",
+   "A water tower",
+   "A radio tower"
+  ]
+ },
+ {
+  "id": "back-to-the-future-5",
+  "movie": "back-to-the-future",
+  "q": "In Back to the Future, which song does Marty play on guitar at the end of the dance?",
+  "a": "Johnny B. Goode",
+  "w": [
+   "Rock Around the Clock",
+   "Jailhouse Rock",
+   "Great Balls of Fire"
+  ]
+ },
+ {
+  "id": "barbie-1",
+  "movie": "barbie",
+  "q": "In Barbie (2023), who plays Barbie?",
+  "a": "Margot Robbie",
+  "w": [
+   "Emma Stone",
+   "Florence Pugh",
+   "Anne Hathaway"
+  ]
+ },
+ {
+  "id": "barbie-2",
+  "movie": "barbie",
+  "q": "Who directed Barbie (2023)?",
+  "a": "Greta Gerwig",
+  "w": [
+   "Sofia Coppola",
+   "Olivia Wilde",
+   "Patty Jenkins"
+  ]
+ },
+ {
+  "id": "barbie-3",
+  "movie": "barbie",
+  "q": "In Barbie (2023), which song does Ryan Gosling's Ken perform?",
+  "a": "I'm Just Ken",
+  "w": [
+   "Dance the Night",
+   "What Was I Made For?",
+   "Speed Drive"
+  ]
+ },
+ {
+  "id": "barbie-4",
+  "movie": "barbie",
+  "q": "In Barbie (2023), Weird Barbie offers a choice between a high heel and what?",
+  "a": "A Birkenstock",
+  "w": [
+   "A Croc",
+   "A sneaker",
+   "A flip-flop"
+  ]
+ },
+ {
+  "id": "barbie-5",
+  "movie": "barbie",
+  "q": "In Barbie (2023), Barbie and Ken leave Barbieland for which real-world city?",
+  "a": "Los Angeles",
+  "w": [
+   "New York City",
+   "Chicago",
+   "Las Vegas"
+  ]
+ },
+ {
+  "id": "batman-1",
+  "movie": "batman",
+  "q": "In Batman (1989), who plays the Joker?",
+  "a": "Jack Nicholson",
+  "w": [
+   "Jim Carrey",
+   "Danny DeVito",
+   "Christopher Walken"
+  ]
+ },
+ {
+  "id": "batman-2",
+  "movie": "batman",
+  "q": "Who directed Batman (1989)?",
+  "a": "Tim Burton",
+  "w": [
+   "Joel Schumacher",
+   "Richard Donner",
+   "Sam Raimi"
+  ]
+ },
+ {
+  "id": "batman-3",
+  "movie": "batman",
+  "q": "In Batman (1989), who plays Batman?",
+  "a": "Michael Keaton",
+  "w": [
+   "Val Kilmer",
+   "George Clooney",
+   "Adam West"
+  ]
+ },
+ {
+  "id": "batman-4",
+  "movie": "batman",
+  "q": "In Batman (1989), complete the Joker's line: \"Ever dance with the devil in the pale ___?\"",
+  "a": "Moonlight",
+  "w": [
+   "Starlight",
+   "Twilight",
+   "Lamplight"
+  ]
+ },
+ {
+  "id": "batman-5",
+  "movie": "batman",
+  "q": "In Batman (1989), who plays reporter Vicki Vale?",
+  "a": "Kim Basinger",
+  "w": [
+   "Michelle Pfeiffer",
+   "Sean Young",
+   "Nicole Kidman"
+  ]
+ },
+ {
+  "id": "beauty-and-the-beast-1",
+  "movie": "beauty-and-the-beast",
+  "q": "In Beauty and the Beast (1991), what is the name of the candelabra?",
+  "a": "Lumiere",
+  "w": [
+   "Cogsworth",
+   "Chip",
+   "Philippe"
+  ]
+ },
+ {
+  "id": "beauty-and-the-beast-2",
+  "movie": "beauty-and-the-beast",
+  "q": "In Beauty and the Beast (1991), who voices Mrs. Potts?",
+  "a": "Angela Lansbury",
+  "w": [
+   "Julie Andrews",
+   "Betty White",
+   "Maggie Smith"
+  ]
+ },
+ {
+  "id": "beauty-and-the-beast-3",
+  "movie": "beauty-and-the-beast",
+  "q": "In Beauty and the Beast (1991), what is the name of Belle's father?",
+  "a": "Maurice",
+  "w": [
+   "Pierre",
+   "Louis",
+   "Henri"
+  ]
+ },
+ {
+  "id": "beauty-and-the-beast-4",
+  "movie": "beauty-and-the-beast",
+  "q": "In Beauty and the Beast (1991), what enchanted object marks the time left to break the spell?",
+  "a": "A rose",
+  "w": [
+   "An hourglass",
+   "A candle",
+   "A pocket watch"
+  ]
+ },
+ {
+  "id": "beauty-and-the-beast-5",
+  "movie": "beauty-and-the-beast",
+  "q": "In Beauty and the Beast (1991), which villain wants to marry Belle?",
+  "a": "Gaston",
+  "w": [
+   "LeFou",
+   "Clayton",
+   "Ratcliffe"
+  ]
+ },
+ {
+  "id": "beetlejuice-1",
+  "movie": "beetlejuice",
+  "q": "In Beetlejuice (1988), how many times must you say his name to summon him?",
+  "a": "Three",
+  "w": [
+   "Two",
+   "Five",
+   "Seven"
+  ]
+ },
+ {
+  "id": "beetlejuice-2",
+  "movie": "beetlejuice",
+  "q": "In Beetlejuice (1988), who plays Beetlejuice?",
+  "a": "Michael Keaton",
+  "w": [
+   "Jim Carrey",
+   "Bill Murray",
+   "Danny DeVito"
+  ]
+ },
+ {
+  "id": "beetlejuice-3",
+  "movie": "beetlejuice",
+  "q": "In Beetlejuice (1988), who plays Lydia Deetz?",
+  "a": "Winona Ryder",
+  "w": [
+   "Christina Ricci",
+   "Molly Ringwald",
+   "Ally Sheedy"
+  ]
+ },
+ {
+  "id": "beetlejuice-4",
+  "movie": "beetlejuice",
+  "q": "In Beetlejuice (1988), which song possesses the guests at the dinner party?",
+  "a": "Day-O (Banana Boat Song)",
+  "w": [
+   "La Bamba",
+   "Twist and Shout",
+   "Under the Sea"
+  ]
+ },
+ {
+  "id": "beetlejuice-5",
+  "movie": "beetlejuice",
+  "q": "In Beetlejuice (1988), who plays Adam Maitland?",
+  "a": "Alec Baldwin",
+  "w": [
+   "Tom Hanks",
+   "Kevin Bacon",
+   "Steve Guttenberg"
+  ]
+ },
+ {
+  "id": "big-1",
+  "movie": "big",
+  "q": "In Big, Josh and his boss play the giant floor piano in which toy store?",
+  "a": "FAO Schwarz",
+  "w": [
+   "Toys \"R\" Us",
+   "Macy's",
+   "Bloomingdale's"
+  ]
+ },
+ {
+  "id": "big-2",
+  "movie": "big",
+  "q": "In Big, what is the name of the fortune-telling machine that grants Josh's wish?",
+  "a": "Zoltar",
+  "w": [
+   "Esmeralda",
+   "Madame Zora",
+   "The Great Kazoo"
+  ]
+ },
+ {
+  "id": "big-3",
+  "movie": "big",
+  "q": "In Big, what kind of company does grown-up Josh go to work for?",
+  "a": "A toy company",
+  "w": [
+   "A bank",
+   "An ad agency",
+   "A computer company"
+  ]
+ },
+ {
+  "id": "big-4",
+  "movie": "big",
+  "q": "Who directed Big (1988)?",
+  "a": "Penny Marshall",
+  "w": [
+   "Rob Reiner",
+   "Ron Howard",
+   "Garry Marshall"
+  ]
+ },
+ {
+  "id": "big-5",
+  "movie": "big",
+  "q": "In Big, at a fancy party, Josh nibbles what tiny food like corn on the cob?",
+  "a": "Baby corn",
+  "w": [
+   "Asparagus",
+   "A pickle",
+   "A carrot"
+  ]
+ },
+ {
+  "id": "the-big-lebowski-1",
+  "movie": "the-big-lebowski",
+  "q": "In The Big Lebowski, what is the Dude's favorite drink?",
+  "a": "White Russian",
+  "w": [
+   "Martini",
+   "Old Fashioned",
+   "Manhattan"
+  ]
+ },
+ {
+  "id": "the-big-lebowski-2",
+  "movie": "the-big-lebowski",
+  "q": "In The Big Lebowski, the thugs ruin what, which \"really tied the room together\"?",
+  "a": "The rug",
+  "w": [
+   "The couch",
+   "The lamp",
+   "The coffee table"
+  ]
+ },
+ {
+  "id": "the-big-lebowski-3",
+  "movie": "the-big-lebowski",
+  "q": "In The Big Lebowski, who plays the Dude?",
+  "a": "Jeff Bridges",
+  "w": [
+   "Bill Murray",
+   "Jeff Daniels",
+   "Kurt Russell"
+  ]
+ },
+ {
+  "id": "the-big-lebowski-4",
+  "movie": "the-big-lebowski",
+  "q": "Who directed The Big Lebowski?",
+  "a": "The Coen brothers",
+  "w": [
+   "The Farrelly brothers",
+   "The Wachowskis",
+   "The Russo brothers"
+  ]
+ },
+ {
+  "id": "the-big-lebowski-5",
+  "movie": "the-big-lebowski",
+  "q": "In The Big Lebowski, what sport do the Dude, Walter and Donny play in a league?",
+  "a": "Bowling",
+  "w": [
+   "Golf",
+   "Softball",
+   "Billiards"
+  ]
+ },
+ {
+  "id": "black-panther-1",
+  "movie": "black-panther",
+  "q": "In Black Panther, what is the name of T'Challa's nation?",
+  "a": "Wakanda",
+  "w": [
+   "Genovia",
+   "Latveria",
+   "Sokovia"
+  ]
+ },
+ {
+  "id": "black-panther-2",
+  "movie": "black-panther",
+  "q": "In Black Panther (2018), who plays T'Challa?",
+  "a": "Chadwick Boseman",
+  "w": [
+   "John Boyega",
+   "Idris Elba",
+   "Anthony Mackie"
+  ]
+ },
+ {
+  "id": "black-panther-3",
+  "movie": "black-panther",
+  "q": "In Black Panther, what rare metal makes Wakanda so advanced?",
+  "a": "Vibranium",
+  "w": [
+   "Adamantium",
+   "Uru",
+   "Kryptonite"
+  ]
+ },
+ {
+  "id": "black-panther-4",
+  "movie": "black-panther",
+  "q": "In Black Panther, who plays the villain Erik Killmonger?",
+  "a": "Michael B. Jordan",
+  "w": [
+   "Mahershala Ali",
+   "John David Washington",
+   "Jonathan Majors"
+  ]
+ },
+ {
+  "id": "black-panther-5",
+  "movie": "black-panther",
+  "q": "In Black Panther, what is the name of T'Challa's genius younger sister?",
+  "a": "Shuri",
+  "w": [
+   "Nakia",
+   "Okoye",
+   "Ramonda"
+  ]
+ },
+ {
+  "id": "the-breakfast-club-1",
+  "movie": "the-breakfast-club",
+  "q": "In The Breakfast Club, on what day of the week is the detention?",
+  "a": "Saturday",
+  "w": [
+   "Friday",
+   "Sunday",
+   "Monday"
+  ]
+ },
+ {
+  "id": "the-breakfast-club-2",
+  "movie": "the-breakfast-club",
+  "q": "Who wrote and directed The Breakfast Club?",
+  "a": "John Hughes",
+  "w": [
+   "Cameron Crowe",
+   "Rob Reiner",
+   "Amy Heckerling"
+  ]
+ },
+ {
+  "id": "the-breakfast-club-3",
+  "movie": "the-breakfast-club",
+  "q": "Which song opens and closes The Breakfast Club?",
+  "a": "Don't You (Forget About Me)",
+  "w": [
+   "Take On Me",
+   "Tainted Love",
+   "Just Like Heaven"
+  ]
+ },
+ {
+  "id": "the-breakfast-club-4",
+  "movie": "the-breakfast-club",
+  "q": "In The Breakfast Club, who plays John Bender?",
+  "a": "Judd Nelson",
+  "w": [
+   "Rob Lowe",
+   "Matt Dillon",
+   "Andrew McCarthy"
+  ]
+ },
+ {
+  "id": "the-breakfast-club-5",
+  "movie": "the-breakfast-club",
+  "q": "In The Breakfast Club, what is the last name of the principal running detention?",
+  "a": "Vernon",
+  "w": [
+   "Rooney",
+   "Strickland",
+   "Belding"
+  ]
+ },
+ {
+  "id": "bridesmaids-1",
+  "movie": "bridesmaids",
+  "q": "In Bridesmaids, who plays Annie, the maid of honor?",
+  "a": "Kristen Wiig",
+  "w": [
+   "Amy Poehler",
+   "Tina Fey",
+   "Kristen Bell"
+  ]
+ },
+ {
+  "id": "bridesmaids-2",
+  "movie": "bridesmaids",
+  "q": "Who got an Oscar nomination for playing Megan in Bridesmaids?",
+  "a": "Melissa McCarthy",
+  "w": [
+   "Mindy Kaling",
+   "Aidy Bryant",
+   "Kathy Najimy"
+  ]
+ },
+ {
+  "id": "bridesmaids-3",
+  "movie": "bridesmaids",
+  "q": "In Bridesmaids, what kind of business did Annie own before it failed?",
+  "a": "A bakery",
+  "w": [
+   "A flower shop",
+   "A bridal boutique",
+   "A coffee shop"
+  ]
+ },
+ {
+  "id": "bridesmaids-4",
+  "movie": "bridesmaids",
+  "q": "In Bridesmaids, in which city do Annie and Lillian live?",
+  "a": "Milwaukee",
+  "w": [
+   "Chicago",
+   "Cleveland",
+   "Minneapolis"
+  ]
+ },
+ {
+  "id": "bridesmaids-5",
+  "movie": "bridesmaids",
+  "q": "In Bridesmaids, where are the women flying for the bachelorette party?",
+  "a": "Las Vegas",
+  "w": [
+   "Miami",
+   "Cancun",
+   "Nashville"
+  ]
+ },
+ {
+  "id": "caddyshack-1",
+  "movie": "caddyshack",
+  "q": "In Caddyshack, what animal is groundskeeper Carl trying to get rid of?",
+  "a": "A gopher",
+  "w": [
+   "A mole",
+   "A raccoon",
+   "A skunk"
+  ]
+ },
+ {
+  "id": "caddyshack-2",
+  "movie": "caddyshack",
+  "q": "In Caddyshack, who plays groundskeeper Carl Spackler?",
+  "a": "Bill Murray",
+  "w": [
+   "Dan Aykroyd",
+   "John Belushi",
+   "Steve Martin"
+  ]
+ },
+ {
+  "id": "caddyshack-3",
+  "movie": "caddyshack",
+  "q": "In Caddyshack, who plays loudmouth Al Czervik?",
+  "a": "Rodney Dangerfield",
+  "w": [
+   "Don Rickles",
+   "Jackie Mason",
+   "Buddy Hackett"
+  ]
+ },
+ {
+  "id": "caddyshack-4",
+  "movie": "caddyshack",
+  "q": "In Caddyshack, which candy bar in the pool causes a panic?",
+  "a": "Baby Ruth",
+  "w": [
+   "Snickers",
+   "Butterfinger",
+   "Milky Way"
+  ]
+ },
+ {
+  "id": "caddyshack-5",
+  "movie": "caddyshack",
+  "q": "In Caddyshack, what is the name of the country club?",
+  "a": "Bushwood",
+  "w": [
+   "Shady Pines",
+   "Riverview",
+   "Oak Hollow"
+  ]
+ },
+ {
+  "id": "cast-away-1",
+  "movie": "cast-away",
+  "q": "In Cast Away, what does Chuck name his volleyball companion?",
+  "a": "Wilson",
+  "w": [
+   "Spalding",
+   "Rawlings",
+   "Mikasa"
+  ]
+ },
+ {
+  "id": "cast-away-2",
+  "movie": "cast-away",
+  "q": "In Cast Away, which company does Chuck Noland work for?",
+  "a": "FedEx",
+  "w": [
+   "UPS",
+   "DHL",
+   "USPS"
+  ]
+ },
+ {
+  "id": "cast-away-3",
+  "movie": "cast-away",
+  "q": "In Cast Away, what is painted on the one package Chuck never opens?",
+  "a": "Angel wings",
+  "w": [
+   "A gold star",
+   "A red heart",
+   "A sunflower"
+  ]
+ },
+ {
+  "id": "cast-away-4",
+  "movie": "cast-away",
+  "q": "In Cast Away, what does Chuck use to knock out his own aching tooth?",
+  "a": "An ice skate",
+  "w": [
+   "A coconut shell",
+   "A flashlight",
+   "A seashell"
+  ]
+ },
+ {
+  "id": "cast-away-5",
+  "movie": "cast-away",
+  "q": "Who directed Cast Away?",
+  "a": "Robert Zemeckis",
+  "w": [
+   "Steven Spielberg",
+   "Ron Howard",
+   "Rob Reiner"
+  ]
+ },
+ {
+  "id": "clueless-1",
+  "movie": "clueless",
+  "q": "In Clueless, who plays Cher Horowitz?",
+  "a": "Alicia Silverstone",
+  "w": [
+   "Sarah Michelle Gellar",
+   "Reese Witherspoon",
+   "Drew Barrymore"
+  ]
+ },
+ {
+  "id": "clueless-2",
+  "movie": "clueless",
+  "q": "Clueless is a modern take on which Jane Austen novel?",
+  "a": "Emma",
+  "w": [
+   "Pride and Prejudice",
+   "Sense and Sensibility",
+   "Persuasion"
+  ]
+ },
+ {
+  "id": "clueless-3",
+  "movie": "clueless",
+  "q": "In Clueless, who plays Cher's ex-stepbrother Josh?",
+  "a": "Paul Rudd",
+  "w": [
+   "Ryan Reynolds",
+   "Jason Biggs",
+   "Freddie Prinze Jr."
+  ]
+ },
+ {
+  "id": "clueless-4",
+  "movie": "clueless",
+  "q": "In Clueless, Cher and her friends go to high school in what city?",
+  "a": "Beverly Hills",
+  "w": [
+   "Malibu",
+   "Santa Monica",
+   "Pasadena"
+  ]
+ },
+ {
+  "id": "clueless-5",
+  "movie": "clueless",
+  "q": "In Clueless, who plays Tai, the new girl Cher makes over?",
+  "a": "Brittany Murphy",
+  "w": [
+   "Christina Ricci",
+   "Kirsten Dunst",
+   "Rachael Leigh Cook"
+  ]
+ },
+ {
+  "id": "coco-1",
+  "movie": "coco",
+  "q": "In Coco, what instrument does Miguel dream of playing?",
+  "a": "Guitar",
+  "w": [
+   "Trumpet",
+   "Violin",
+   "Accordion"
+  ]
+ },
+ {
+  "id": "coco-2",
+  "movie": "coco",
+  "q": "In Coco, which holiday is the story built around?",
+  "a": "Día de los Muertos",
+  "w": [
+   "Cinco de Mayo",
+   "Las Posadas",
+   "Independence Day"
+  ]
+ },
+ {
+  "id": "coco-3",
+  "movie": "coco",
+  "q": "Which song from Coco won the Oscar for Best Original Song?",
+  "a": "Remember Me",
+  "w": [
+   "Un Poco Loco",
+   "Proud Corazón",
+   "La Llorona"
+  ]
+ },
+ {
+  "id": "coco-4",
+  "movie": "coco",
+  "q": "In Coco, what is the name of Miguel's street dog?",
+  "a": "Dante",
+  "w": [
+   "Pepita",
+   "Paco",
+   "Chico"
+  ]
+ },
+ {
+  "id": "coco-5",
+  "movie": "coco",
+  "q": "In Coco, who turns out to be Miguel's great-great-grandfather?",
+  "a": "Héctor",
+  "w": [
+   "Ernesto de la Cruz",
+   "Chicharrón",
+   "Papá Julio"
+  ]
+ },
+ {
+  "id": "coming-to-america-1",
+  "movie": "coming-to-america",
+  "q": "In Coming to America, Prince Akeem is from which African nation?",
+  "a": "Zamunda",
+  "w": [
+   "Wakanda",
+   "Genovia",
+   "Elbonia"
+  ]
+ },
+ {
+  "id": "coming-to-america-2",
+  "movie": "coming-to-america",
+  "q": "In Coming to America, which New York borough do Akeem and Semmi go to?",
+  "a": "Queens",
+  "w": [
+   "Brooklyn",
+   "The Bronx",
+   "Manhattan"
+  ]
+ },
+ {
+  "id": "coming-to-america-3",
+  "movie": "coming-to-america",
+  "q": "In Coming to America, what is the fast-food restaurant where Akeem works?",
+  "a": "McDowell's",
+  "w": [
+   "Burger Barn",
+   "Cluckers",
+   "Wimpy's"
+  ]
+ },
+ {
+  "id": "coming-to-america-4",
+  "movie": "coming-to-america",
+  "q": "In Coming to America, who plays Akeem's friend Semmi?",
+  "a": "Arsenio Hall",
+  "w": [
+   "Chris Rock",
+   "Martin Lawrence",
+   "Chris Tucker"
+  ]
+ },
+ {
+  "id": "coming-to-america-5",
+  "movie": "coming-to-america",
+  "q": "In Coming to America, who plays King Jaffe Joffer?",
+  "a": "James Earl Jones",
+  "w": [
+   "Morgan Freeman",
+   "Danny Glover",
+   "Samuel L. Jackson"
+  ]
+ },
+ {
+  "id": "crazy-rich-asians-1",
+  "movie": "crazy-rich-asians",
+  "q": "In Crazy Rich Asians, what subject does Rachel Chu teach at NYU?",
+  "a": "Economics",
+  "w": [
+   "Mathematics",
+   "History",
+   "Literature"
+  ]
+ },
+ {
+  "id": "crazy-rich-asians-2",
+  "movie": "crazy-rich-asians",
+  "q": "In Crazy Rich Asians, Rachel travels to meet Nick's family in which country?",
+  "a": "Singapore",
+  "w": [
+   "Hong Kong",
+   "Malaysia",
+   "Taiwan"
+  ]
+ },
+ {
+  "id": "crazy-rich-asians-3",
+  "movie": "crazy-rich-asians",
+  "q": "In Crazy Rich Asians, who plays Rachel Chu?",
+  "a": "Constance Wu",
+  "w": [
+   "Sandra Oh",
+   "Ali Wong",
+   "Jamie Chung"
+  ]
+ },
+ {
+  "id": "crazy-rich-asians-4",
+  "movie": "crazy-rich-asians",
+  "q": "In Crazy Rich Asians, what game do Rachel and Eleanor play in their big showdown?",
+  "a": "Mahjong",
+  "w": [
+   "Chess",
+   "Poker",
+   "Go"
+  ]
+ },
+ {
+  "id": "crazy-rich-asians-5",
+  "movie": "crazy-rich-asians",
+  "q": "In Crazy Rich Asians, who plays Nick's mother, Eleanor Young?",
+  "a": "Michelle Yeoh",
+  "w": [
+   "Joan Chen",
+   "Ming-Na Wen",
+   "Lucy Liu"
+  ]
+ },
+ {
+  "id": "despicable-me-1",
+  "movie": "despicable-me",
+  "q": "In Despicable Me, what does Gru plan to steal?",
+  "a": "The Moon",
+  "w": [
+   "The Eiffel Tower",
+   "The Statue of Liberty",
+   "The Sun"
+  ]
+ },
+ {
+  "id": "despicable-me-2",
+  "movie": "despicable-me",
+  "q": "In Despicable Me, which rival villain stole the Great Pyramid?",
+  "a": "Vector",
+  "w": [
+   "El Macho",
+   "Balthazar Bratt",
+   "Dr. Nefario"
+  ]
+ },
+ {
+  "id": "despicable-me-3",
+  "movie": "despicable-me",
+  "q": "In Despicable Me, who voices Gru?",
+  "a": "Steve Carell",
+  "w": [
+   "Will Ferrell",
+   "Jim Carrey",
+   "Ben Stiller"
+  ]
+ },
+ {
+  "id": "despicable-me-4",
+  "movie": "despicable-me",
+  "q": "In Despicable Me, which girl yells \"It's so fluffy!\" about a unicorn?",
+  "a": "Agnes",
+  "w": [
+   "Margo",
+   "Edith",
+   "Lucy"
+  ]
+ },
+ {
+  "id": "despicable-me-5",
+  "movie": "despicable-me",
+  "q": "In Despicable Me, what device does Gru need to pull off his moon heist?",
+  "a": "A shrink ray",
+  "w": [
+   "A freeze ray",
+   "A gravity gun",
+   "A teleporter"
+  ]
+ },
+ {
+  "id": "the-devil-wears-prada-1",
+  "movie": "the-devil-wears-prada",
+  "q": "In The Devil Wears Prada, who plays Miranda Priestly?",
+  "a": "Meryl Streep",
+  "w": [
+   "Glenn Close",
+   "Helen Mirren",
+   "Diane Keaton"
+  ]
+ },
+ {
+  "id": "the-devil-wears-prada-2",
+  "movie": "the-devil-wears-prada",
+  "q": "In The Devil Wears Prada, what is the name of Miranda's fashion magazine?",
+  "a": "Runway",
+  "w": [
+   "Vogue",
+   "Elle",
+   "Glamour"
+  ]
+ },
+ {
+  "id": "the-devil-wears-prada-3",
+  "movie": "the-devil-wears-prada",
+  "q": "In The Devil Wears Prada, who plays Andy Sachs?",
+  "a": "Anne Hathaway",
+  "w": [
+   "Rachel McAdams",
+   "Amy Adams",
+   "Kate Hudson"
+  ]
+ },
+ {
+  "id": "the-devil-wears-prada-4",
+  "movie": "the-devil-wears-prada",
+  "q": "In The Devil Wears Prada, Miranda demands an unpublished manuscript of which book series?",
+  "a": "Harry Potter",
+  "w": [
+   "Twilight",
+   "The Hunger Games",
+   "Lord of the Rings"
+  ]
+ },
+ {
+  "id": "the-devil-wears-prada-5",
+  "movie": "the-devil-wears-prada",
+  "q": "In The Devil Wears Prada, Miranda says Andy's lumpy blue sweater is actually what color?",
+  "a": "Cerulean",
+  "w": [
+   "Turquoise",
+   "Lapis",
+   "Cobalt"
+  ]
+ },
+ {
+  "id": "die-hard-1",
+  "movie": "die-hard",
+  "q": "In Die Hard, who plays villain Hans Gruber?",
+  "a": "Alan Rickman",
+  "w": [
+   "Jeremy Irons",
+   "Gary Oldman",
+   "Ralph Fiennes"
+  ]
+ },
+ {
+  "id": "die-hard-2",
+  "movie": "die-hard",
+  "q": "In Die Hard, what is the name of the skyscraper taken over by terrorists?",
+  "a": "Nakatomi Plaza",
+  "w": [
+   "Pacific Tower",
+   "Union Plaza",
+   "Klaxon Tower"
+  ]
+ },
+ {
+  "id": "die-hard-3",
+  "movie": "die-hard",
+  "q": "In Die Hard, in which city is the skyscraper?",
+  "a": "Los Angeles",
+  "w": [
+   "San Francisco",
+   "Chicago",
+   "Houston"
+  ]
+ },
+ {
+  "id": "die-hard-4",
+  "movie": "die-hard",
+  "q": "In Die Hard, what is John McClane missing for most of the movie?",
+  "a": "His shoes",
+  "w": [
+   "His badge",
+   "His jacket",
+   "His radio"
+  ]
+ },
+ {
+  "id": "die-hard-5",
+  "movie": "die-hard",
+  "q": "In Die Hard, what event is going on in the building when the terrorists arrive?",
+  "a": "A Christmas party",
+  "w": [
+   "A wedding reception",
+   "A retirement party",
+   "A New Year's party"
+  ]
+ },
+ {
+  "id": "dirty-dancing-1",
+  "movie": "dirty-dancing",
+  "q": "In Dirty Dancing, complete Johnny's line: \"Nobody puts ___ in a corner.\"",
+  "a": "Baby",
+  "w": [
+   "Penny",
+   "Lisa",
+   "Sally"
+  ]
+ },
+ {
+  "id": "dirty-dancing-2",
+  "movie": "dirty-dancing",
+  "q": "In Dirty Dancing, who plays Johnny Castle?",
+  "a": "Patrick Swayze",
+  "w": [
+   "Kevin Bacon",
+   "Rob Lowe",
+   "Tom Cruise"
+  ]
+ },
+ {
+  "id": "dirty-dancing-3",
+  "movie": "dirty-dancing",
+  "q": "In Dirty Dancing, what is the name of the Catskills resort?",
+  "a": "Kellerman's",
+  "w": [
+   "Grossinger's",
+   "Sullivan's",
+   "Catskill Lodge"
+  ]
+ },
+ {
+  "id": "dirty-dancing-4",
+  "movie": "dirty-dancing",
+  "q": "In Dirty Dancing, which song plays during the big final dance and lift?",
+  "a": "(I've Had) The Time of My Life",
+  "w": [
+   "Hungry Eyes",
+   "She's Like the Wind",
+   "Be My Baby"
+  ]
+ },
+ {
+  "id": "dirty-dancing-5",
+  "movie": "dirty-dancing",
+  "q": "In Dirty Dancing, what does Baby awkwardly say she carried?",
+  "a": "A watermelon",
+  "w": [
+   "A pumpkin",
+   "A pineapple",
+   "A cantaloupe"
+  ]
+ },
+ {
+  "id": "dumb-and-dumber-1",
+  "movie": "dumb-and-dumber",
+  "q": "In Dumb and Dumber, Mary says Lloyd's chances with her are one out of how many?",
+  "a": "A million",
+  "w": [
+   "A hundred",
+   "A thousand",
+   "A billion"
+  ]
+ },
+ {
+  "id": "dumb-and-dumber-2",
+  "movie": "dumb-and-dumber",
+  "q": "In Dumb and Dumber, Harry's van is made to look like what?",
+  "a": "A shaggy dog",
+  "w": [
+   "A hot dog",
+   "A cat",
+   "A giant shoe"
+  ]
+ },
+ {
+  "id": "dumb-and-dumber-3",
+  "movie": "dumb-and-dumber",
+  "q": "In Dumb and Dumber, Lloyd and Harry travel to which Colorado town?",
+  "a": "Aspen",
+  "w": [
+   "Vail",
+   "Telluride",
+   "Breckenridge"
+  ]
+ },
+ {
+  "id": "dumb-and-dumber-4",
+  "movie": "dumb-and-dumber",
+  "q": "In Dumb and Dumber, who plays Harry Dunne?",
+  "a": "Jeff Daniels",
+  "w": [
+   "Steve Martin",
+   "Chevy Chase",
+   "Bill Pullman"
+  ]
+ },
+ {
+  "id": "dumb-and-dumber-5",
+  "movie": "dumb-and-dumber",
+  "q": "In Dumb and Dumber, the briefcase Lloyd returns is really full of what?",
+  "a": "Ransom money",
+  "w": [
+   "Diamonds",
+   "Love letters",
+   "Secret documents"
+  ]
+ },
+ {
+  "id": "et-the-extra-terrestrial-1",
+  "movie": "et-the-extra-terrestrial",
+  "q": "In E.T., which candy does Elliott use to lure E.T.?",
+  "a": "Reese's Pieces",
+  "w": [
+   "M&M's",
+   "Skittles",
+   "Jelly Belly"
+  ]
+ },
+ {
+  "id": "et-the-extra-terrestrial-2",
+  "movie": "et-the-extra-terrestrial",
+  "q": "In E.T., complete the famous line: \"E.T. phone ___.\"",
+  "a": "Home",
+  "w": [
+   "Mom",
+   "Elliott",
+   "Now"
+  ]
+ },
+ {
+  "id": "et-the-extra-terrestrial-3",
+  "movie": "et-the-extra-terrestrial",
+  "q": "Who directed E.T. the Extra-Terrestrial?",
+  "a": "Steven Spielberg",
+  "w": [
+   "George Lucas",
+   "Ron Howard",
+   "Robert Zemeckis"
+  ]
+ },
+ {
+  "id": "et-the-extra-terrestrial-4",
+  "movie": "et-the-extra-terrestrial",
+  "q": "In E.T., on which holiday do the kids sneak E.T. out disguised as a ghost?",
+  "a": "Halloween",
+  "w": [
+   "Thanksgiving",
+   "Christmas",
+   "Fourth of July"
+  ]
+ },
+ {
+  "id": "et-the-extra-terrestrial-5",
+  "movie": "et-the-extra-terrestrial",
+  "q": "In E.T., who plays Elliott's little sister Gertie?",
+  "a": "Drew Barrymore",
+  "w": [
+   "Christina Ricci",
+   "Kirsten Dunst",
+   "Heather O'Rourke"
+  ]
+ },
+ {
+  "id": "elf-1",
+  "movie": "elf",
+  "q": "In Elf, who plays Buddy?",
+  "a": "Will Ferrell",
+  "w": [
+   "Jim Carrey",
+   "Adam Sandler",
+   "Jack Black"
+  ]
+ },
+ {
+  "id": "elf-2",
+  "movie": "elf",
+  "q": "In Elf, Buddy's father Walter works in which famous New York building?",
+  "a": "Empire State Building",
+  "w": [
+   "Chrysler Building",
+   "Rockefeller Center",
+   "Flatiron Building"
+  ]
+ },
+ {
+  "id": "elf-3",
+  "movie": "elf",
+  "q": "In Elf, the four main elf food groups are candy, candy canes, candy corns and what?",
+  "a": "Syrup",
+  "w": [
+   "Cookies",
+   "Marshmallows",
+   "Gumdrops"
+  ]
+ },
+ {
+  "id": "elf-4",
+  "movie": "elf",
+  "q": "In Elf, who plays Buddy's father, Walter Hobbs?",
+  "a": "James Caan",
+  "w": [
+   "Robert De Niro",
+   "Al Pacino",
+   "Joe Pesci"
+  ]
+ },
+ {
+  "id": "elf-5",
+  "movie": "elf",
+  "q": "In Elf, who plays Jovie, the department store elf Buddy falls for?",
+  "a": "Zooey Deschanel",
+  "w": [
+   "Emma Stone",
+   "Anna Faris",
+   "Kristen Bell"
+  ]
+ },
+ {
+  "id": "encanto-1",
+  "movie": "encanto",
+  "q": "In Encanto, what do the Madrigals call their magical house?",
+  "a": "Casita",
+  "w": [
+   "La Casa",
+   "Villa",
+   "Hacienda"
+  ]
+ },
+ {
+  "id": "encanto-2",
+  "movie": "encanto",
+  "q": "In Encanto, fill in the song title: \"We Don't Talk About ___\"",
+  "a": "Bruno",
+  "w": [
+   "Mirabel",
+   "Camilo",
+   "Abuela"
+  ]
+ },
+ {
+  "id": "encanto-3",
+  "movie": "encanto",
+  "q": "In Encanto, what is Luisa's magical gift?",
+  "a": "Super strength",
+  "w": [
+   "Super hearing",
+   "Shapeshifting",
+   "Healing with food"
+  ]
+ },
+ {
+  "id": "encanto-4",
+  "movie": "encanto",
+  "q": "In Encanto, what country is the story set in?",
+  "a": "Colombia",
+  "w": [
+   "Mexico",
+   "Peru",
+   "Venezuela"
+  ]
+ },
+ {
+  "id": "encanto-5",
+  "movie": "encanto",
+  "q": "Who wrote the songs for Encanto?",
+  "a": "Lin-Manuel Miranda",
+  "w": [
+   "Alan Menken",
+   "Robert Lopez",
+   "Benj Pasek"
+  ]
+ },
+ {
+  "id": "ferris-buellers-day-off-1",
+  "movie": "ferris-buellers-day-off",
+  "q": "In Ferris Bueller's Day Off, what is the name of Ferris's best friend?",
+  "a": "Cameron",
+  "w": [
+   "Duckie",
+   "Gary",
+   "Brian"
+  ]
+ },
+ {
+  "id": "ferris-buellers-day-off-2",
+  "movie": "ferris-buellers-day-off",
+  "q": "In Ferris Bueller's Day Off, what kind of car do they borrow from Cameron's dad?",
+  "a": "Ferrari",
+  "w": [
+   "Porsche",
+   "Corvette",
+   "Jaguar"
+  ]
+ },
+ {
+  "id": "ferris-buellers-day-off-3",
+  "movie": "ferris-buellers-day-off",
+  "q": "In Ferris Bueller's Day Off, what city do Ferris and friends spend the day in?",
+  "a": "Chicago",
+  "w": [
+   "Detroit",
+   "Cleveland",
+   "Milwaukee"
+  ]
+ },
+ {
+  "id": "ferris-buellers-day-off-4",
+  "movie": "ferris-buellers-day-off",
+  "q": "Who plays Ferris in Ferris Bueller's Day Off?",
+  "a": "Matthew Broderick",
+  "w": [
+   "John Cusack",
+   "Anthony Michael Hall",
+   "Rob Lowe"
+  ]
+ },
+ {
+  "id": "ferris-buellers-day-off-5",
+  "movie": "ferris-buellers-day-off",
+  "q": "In Ferris Bueller's Day Off, which song does Ferris lip-sync on a parade float?",
+  "a": "Twist and Shout",
+  "w": [
+   "Johnny B. Goode",
+   "La Bamba",
+   "Shout"
+  ]
+ },
+ {
+  "id": "finding-nemo-1",
+  "movie": "finding-nemo",
+  "q": "In Finding Nemo, what is the name of Nemo's father?",
+  "a": "Marlin",
+  "w": [
+   "Gill",
+   "Bruce",
+   "Crush"
+  ]
+ },
+ {
+  "id": "finding-nemo-2",
+  "movie": "finding-nemo",
+  "q": "Who voices Dory in Finding Nemo?",
+  "a": "Ellen DeGeneres",
+  "w": [
+   "Rosie O'Donnell",
+   "Julia Louis-Dreyfus",
+   "Kristen Wiig"
+  ]
+ },
+ {
+  "id": "finding-nemo-3",
+  "movie": "finding-nemo",
+  "q": "In Finding Nemo, in which city is the dentist's office with the fish tank?",
+  "a": "Sydney",
+  "w": [
+   "Melbourne",
+   "Perth",
+   "Brisbane"
+  ]
+ },
+ {
+  "id": "finding-nemo-4",
+  "movie": "finding-nemo",
+  "q": "In Finding Nemo, the sharks' motto: \"Fish are friends, not ___\"",
+  "a": "Food",
+  "w": [
+   "Snacks",
+   "Dinner",
+   "Enemies"
+  ]
+ },
+ {
+  "id": "finding-nemo-5",
+  "movie": "finding-nemo",
+  "q": "In Finding Nemo, what is the name of the dentist's fish-shaking niece?",
+  "a": "Darla",
+  "w": [
+   "Sid",
+   "Molly",
+   "Hannah"
+  ]
+ },
+ {
+  "id": "footloose-1",
+  "movie": "footloose",
+  "q": "Who stars as the new kid in town in Footloose (1984)?",
+  "a": "Kevin Bacon",
+  "w": [
+   "Tom Cruise",
+   "Matthew Broderick",
+   "Patrick Swayze"
+  ]
+ },
+ {
+  "id": "footloose-2",
+  "movie": "footloose",
+  "q": "In Footloose, what has the town banned?",
+  "a": "Dancing",
+  "w": [
+   "Card games",
+   "Alcohol",
+   "Movies"
+  ]
+ },
+ {
+  "id": "footloose-3",
+  "movie": "footloose",
+  "q": "In Footloose, what is the name of Kevin Bacon's character?",
+  "a": "Ren McCormack",
+  "w": [
+   "Johnny Castle",
+   "Tony Manero",
+   "Danny Zuko"
+  ]
+ },
+ {
+  "id": "footloose-4",
+  "movie": "footloose",
+  "q": "In Footloose, what is the name of the small town?",
+  "a": "Bomont",
+  "w": [
+   "Hill Valley",
+   "Shermer",
+   "Hawkins"
+  ]
+ },
+ {
+  "id": "footloose-5",
+  "movie": "footloose",
+  "q": "Who plays Reverend Shaw Moore in Footloose (1984)?",
+  "a": "John Lithgow",
+  "w": [
+   "Dennis Hopper",
+   "Christopher Lloyd",
+   "Gene Hackman"
+  ]
+ },
+ {
+  "id": "forrest-gump-1",
+  "movie": "forrest-gump",
+  "q": "In Forrest Gump: \"Life is like a box of ___\"",
+  "a": "Chocolates",
+  "w": [
+   "Crayons",
+   "Surprises",
+   "Cookies"
+  ]
+ },
+ {
+  "id": "forrest-gump-2",
+  "movie": "forrest-gump",
+  "q": "In Forrest Gump, what is the name of the girl Forrest loves?",
+  "a": "Jenny",
+  "w": [
+   "Mary",
+   "Sally",
+   "Lucy"
+  ]
+ },
+ {
+  "id": "forrest-gump-3",
+  "movie": "forrest-gump",
+  "q": "In Forrest Gump, what business does Forrest start in Bubba's memory?",
+  "a": "Shrimping",
+  "w": [
+   "Crab fishing",
+   "Peach farming",
+   "Catfish farming"
+  ]
+ },
+ {
+  "id": "forrest-gump-4",
+  "movie": "forrest-gump",
+  "q": "In Forrest Gump, what sport does Forrest play in college?",
+  "a": "Football",
+  "w": [
+   "Baseball",
+   "Basketball",
+   "Track"
+  ]
+ },
+ {
+  "id": "forrest-gump-5",
+  "movie": "forrest-gump",
+  "q": "Who directed Forrest Gump?",
+  "a": "Robert Zemeckis",
+  "w": [
+   "Steven Spielberg",
+   "Ron Howard",
+   "Rob Reiner"
+  ]
+ },
+ {
+  "id": "frozen-1",
+  "movie": "frozen",
+  "q": "In Frozen, which song does Elsa sing as she builds her ice palace?",
+  "a": "Let It Go",
+  "w": [
+   "Into the Unknown",
+   "For the First Time in Forever",
+   "Love Is an Open Door"
+  ]
+ },
+ {
+  "id": "frozen-2",
+  "movie": "frozen",
+  "q": "In Frozen, who is the ice harvester with a reindeer?",
+  "a": "Kristoff",
+  "w": [
+   "Hans",
+   "Oaken",
+   "Flynn"
+  ]
+ },
+ {
+  "id": "frozen-3",
+  "movie": "frozen",
+  "q": "In Frozen, what is the name of Anna and Elsa's kingdom?",
+  "a": "Arendelle",
+  "w": [
+   "Corona",
+   "Atlantica",
+   "Genovia"
+  ]
+ },
+ {
+  "id": "frozen-4",
+  "movie": "frozen",
+  "q": "In Frozen, what is the reindeer's name?",
+  "a": "Sven",
+  "w": [
+   "Bjorn",
+   "Blitzen",
+   "Marshmallow"
+  ]
+ },
+ {
+  "id": "frozen-5",
+  "movie": "frozen",
+  "q": "Who voices Olaf the snowman in Frozen?",
+  "a": "Josh Gad",
+  "w": [
+   "Jonah Hill",
+   "Jack Black",
+   "Kevin Hart"
+  ]
+ },
+ {
+  "id": "ghost-1",
+  "movie": "ghost",
+  "q": "Who plays Molly opposite Patrick Swayze in Ghost (1990)?",
+  "a": "Demi Moore",
+  "w": [
+   "Meg Ryan",
+   "Julia Roberts",
+   "Sharon Stone"
+  ]
+ },
+ {
+  "id": "ghost-2",
+  "movie": "ghost",
+  "q": "In Ghost, which song plays during the famous pottery wheel scene?",
+  "a": "Unchained Melody",
+  "w": [
+   "Stand By Me",
+   "Earth Angel",
+   "Only You"
+  ]
+ },
+ {
+  "id": "ghost-3",
+  "movie": "ghost",
+  "q": "In Ghost, what does Whoopi Goldberg's Oda Mae Brown work as?",
+  "a": "A psychic",
+  "w": [
+   "A nun",
+   "A detective",
+   "A nurse"
+  ]
+ },
+ {
+  "id": "ghost-4",
+  "movie": "ghost",
+  "q": "In Ghost, what one word does Sam say instead of \"I love you\"?",
+  "a": "Ditto",
+  "w": [
+   "Same",
+   "Always",
+   "Forever"
+  ]
+ },
+ {
+  "id": "ghost-5",
+  "movie": "ghost",
+  "q": "In what city is Ghost (1990) set?",
+  "a": "New York",
+  "w": [
+   "Chicago",
+   "Boston",
+   "San Francisco"
+  ]
+ },
+ {
+  "id": "ghostbusters-1",
+  "movie": "ghostbusters",
+  "q": "Ghostbusters theme song: \"Who you gonna ___?\"",
+  "a": "Call",
+  "w": [
+   "Trust",
+   "Phone",
+   "Hire"
+  ]
+ },
+ {
+  "id": "ghostbusters-2",
+  "movie": "ghostbusters",
+  "q": "In Ghostbusters (1984), what giant monster stomps through New York at the end?",
+  "a": "Stay Puft Marshmallow Man",
+  "w": [
+   "Pillsbury Doughboy",
+   "Michelin Man",
+   "Slimer"
+  ]
+ },
+ {
+  "id": "ghostbusters-3",
+  "movie": "ghostbusters",
+  "q": "Who plays Dr. Peter Venkman in Ghostbusters (1984)?",
+  "a": "Bill Murray",
+  "w": [
+   "Dan Aykroyd",
+   "Harold Ramis",
+   "Chevy Chase"
+  ]
+ },
+ {
+  "id": "ghostbusters-4",
+  "movie": "ghostbusters",
+  "q": "Who plays Dana Barrett in Ghostbusters (1984)?",
+  "a": "Sigourney Weaver",
+  "w": [
+   "Jamie Lee Curtis",
+   "Glenn Close",
+   "Kathleen Turner"
+  ]
+ },
+ {
+  "id": "ghostbusters-5",
+  "movie": "ghostbusters",
+  "q": "In Ghostbusters (1984), what building becomes their headquarters?",
+  "a": "An old firehouse",
+  "w": [
+   "An old church",
+   "A warehouse",
+   "A hotel"
+  ]
+ },
+ {
+  "id": "gladiator-1",
+  "movie": "gladiator",
+  "q": "Who plays Maximus in Gladiator (2000)?",
+  "a": "Russell Crowe",
+  "w": [
+   "Mel Gibson",
+   "Gerard Butler",
+   "Hugh Jackman"
+  ]
+ },
+ {
+  "id": "gladiator-2",
+  "movie": "gladiator",
+  "q": "Who plays Emperor Commodus in Gladiator (2000)?",
+  "a": "Joaquin Phoenix",
+  "w": [
+   "Jared Leto",
+   "Christian Bale",
+   "Heath Ledger"
+  ]
+ },
+ {
+  "id": "gladiator-3",
+  "movie": "gladiator",
+  "q": "In Gladiator, Maximus shouts to the crowd: \"Are you not ___?\"",
+  "a": "Entertained",
+  "w": [
+   "Amused",
+   "Satisfied",
+   "Impressed"
+  ]
+ },
+ {
+  "id": "gladiator-4",
+  "movie": "gladiator",
+  "q": "Who directed Gladiator (2000)?",
+  "a": "Ridley Scott",
+  "w": [
+   "James Cameron",
+   "Mel Gibson",
+   "Wolfgang Petersen"
+  ]
+ },
+ {
+  "id": "gladiator-5",
+  "movie": "gladiator",
+  "q": "In Gladiator, what was Maximus before he was sold as a slave?",
+  "a": "A Roman general",
+  "w": [
+   "A senator",
+   "A tax collector",
+   "A priest"
+  ]
+ },
+ {
+  "id": "the-godfather-1",
+  "movie": "the-godfather",
+  "q": "In The Godfather: \"I'm gonna make him an offer he can't ___\"",
+  "a": "Refuse",
+  "w": [
+   "Ignore",
+   "Resist",
+   "Forget"
+  ]
+ },
+ {
+  "id": "the-godfather-2",
+  "movie": "the-godfather",
+  "q": "Who plays Don Vito Corleone in The Godfather (1972)?",
+  "a": "Marlon Brando",
+  "w": [
+   "Al Pacino",
+   "James Caan",
+   "Robert Duvall"
+  ]
+ },
+ {
+  "id": "the-godfather-3",
+  "movie": "the-godfather",
+  "q": "In The Godfather, what does the movie producer find in his bed?",
+  "a": "A horse's head",
+  "w": [
+   "A dead fish",
+   "A pig's head",
+   "A snake"
+  ]
+ },
+ {
+  "id": "the-godfather-4",
+  "movie": "the-godfather",
+  "q": "In The Godfather: \"Leave the gun. Take the ___\"",
+  "a": "Cannoli",
+  "w": [
+   "Money",
+   "Car",
+   "Wine"
+  ]
+ },
+ {
+  "id": "the-godfather-5",
+  "movie": "the-godfather",
+  "q": "Who directed The Godfather (1972)?",
+  "a": "Francis Ford Coppola",
+  "w": [
+   "Martin Scorsese",
+   "Brian De Palma",
+   "Sergio Leone"
+  ]
+ },
+ {
+  "id": "the-goonies-1",
+  "movie": "the-goonies",
+  "q": "In The Goonies, whose pirate treasure are the kids hunting?",
+  "a": "One-Eyed Willy",
+  "w": [
+   "Blackbeard",
+   "Long John Silver",
+   "Captain Kidd"
+  ]
+ },
+ {
+  "id": "the-goonies-2",
+  "movie": "the-goonies",
+  "q": "In The Goonies, what dance is Chunk made to do?",
+  "a": "The Truffle Shuffle",
+  "w": [
+   "The Chunky Monkey",
+   "The Belly Bounce",
+   "The Pudding Pop"
+  ]
+ },
+ {
+  "id": "the-goonies-3",
+  "movie": "the-goonies",
+  "q": "In The Goonies, what is the crime family chasing the kids called?",
+  "a": "The Fratellis",
+  "w": [
+   "The Corleones",
+   "The Malones",
+   "The Bandinis"
+  ]
+ },
+ {
+  "id": "the-goonies-4",
+  "movie": "the-goonies",
+  "q": "In The Goonies: \"Goonies never say ___!\"",
+  "a": "Die",
+  "w": [
+   "Quit",
+   "No",
+   "Goodbye"
+  ]
+ },
+ {
+  "id": "the-goonies-5",
+  "movie": "the-goonies",
+  "q": "In which town is The Goonies set?",
+  "a": "Astoria, Oregon",
+  "w": [
+   "Monterey, California",
+   "Bar Harbor, Maine",
+   "Mystic, Connecticut"
+  ]
+ },
+ {
+  "id": "grease-1",
+  "movie": "grease",
+  "q": "Who plays Sandy in Grease (1978)?",
+  "a": "Olivia Newton-John",
+  "w": [
+   "Stockard Channing",
+   "Goldie Hawn",
+   "Debby Boone"
+  ]
+ },
+ {
+  "id": "grease-2",
+  "movie": "grease",
+  "q": "In Grease, what high school do Danny and Sandy attend?",
+  "a": "Rydell High",
+  "w": [
+   "Ridgemont High",
+   "Shermer High",
+   "Bayside High"
+  ]
+ },
+ {
+  "id": "grease-3",
+  "movie": "grease",
+  "q": "In Grease, what is the name of Danny's gang?",
+  "a": "The T-Birds",
+  "w": [
+   "The Jets",
+   "The Socs",
+   "The Warriors"
+  ]
+ },
+ {
+  "id": "grease-4",
+  "movie": "grease",
+  "q": "In Grease, who is the leader of the Pink Ladies?",
+  "a": "Rizzo",
+  "w": [
+   "Frenchy",
+   "Marty",
+   "Jan"
+  ]
+ },
+ {
+  "id": "grease-5",
+  "movie": "grease",
+  "q": "Grease song: \"You're the One That I ___\"",
+  "a": "Want",
+  "w": [
+   "Need",
+   "Love",
+   "Choose"
+  ]
+ },
+ {
+  "id": "the-greatest-showman-1",
+  "movie": "the-greatest-showman",
+  "q": "Who does Hugh Jackman play in The Greatest Showman?",
+  "a": "P.T. Barnum",
+  "w": [
+   "Harry Houdini",
+   "Buffalo Bill",
+   "John Ringling"
+  ]
+ },
+ {
+  "id": "the-greatest-showman-2",
+  "movie": "the-greatest-showman",
+  "q": "In The Greatest Showman, which anthem does bearded lady Lettie lead?",
+  "a": "This Is Me",
+  "w": [
+   "A Million Dreams",
+   "Rewrite the Stars",
+   "Never Enough"
+  ]
+ },
+ {
+  "id": "the-greatest-showman-3",
+  "movie": "the-greatest-showman",
+  "q": "In The Greatest Showman, what is Zendaya's character's act?",
+  "a": "Trapeze",
+  "w": [
+   "Tightrope",
+   "Lion taming",
+   "Knife throwing"
+  ]
+ },
+ {
+  "id": "the-greatest-showman-4",
+  "movie": "the-greatest-showman",
+  "q": "In The Greatest Showman, what country is singer Jenny Lind from?",
+  "a": "Sweden",
+  "w": [
+   "Norway",
+   "Denmark",
+   "Austria"
+  ]
+ },
+ {
+  "id": "the-greatest-showman-5",
+  "movie": "the-greatest-showman",
+  "q": "Who wrote the songs for The Greatest Showman?",
+  "a": "Pasek and Paul",
+  "w": [
+   "Lin-Manuel Miranda",
+   "Alan Menken",
+   "Andrew Lloyd Webber"
+  ]
+ },
+ {
+  "id": "groundhog-day-1",
+  "movie": "groundhog-day",
+  "q": "Who plays weatherman Phil Connors in Groundhog Day?",
+  "a": "Bill Murray",
+  "w": [
+   "Chevy Chase",
+   "Steve Martin",
+   "Tom Hanks"
+  ]
+ },
+ {
+  "id": "groundhog-day-2",
+  "movie": "groundhog-day",
+  "q": "In Groundhog Day, what town does Phil get stuck in?",
+  "a": "Punxsutawney",
+  "w": [
+   "Pittsburgh",
+   "Harrisburg",
+   "Scranton"
+  ]
+ },
+ {
+  "id": "groundhog-day-3",
+  "movie": "groundhog-day",
+  "q": "In Groundhog Day, what song wakes Phil up every morning?",
+  "a": "I Got You Babe",
+  "w": [
+   "Here Comes the Sun",
+   "Good Day Sunshine",
+   "Wake Me Up Before You Go-Go"
+  ]
+ },
+ {
+  "id": "groundhog-day-4",
+  "movie": "groundhog-day",
+  "q": "In Groundhog Day, what is Phil's job?",
+  "a": "TV weatherman",
+  "w": [
+   "News anchor",
+   "Sports reporter",
+   "Radio DJ"
+  ]
+ },
+ {
+  "id": "groundhog-day-5",
+  "movie": "groundhog-day",
+  "q": "Who plays Rita, Phil's producer, in Groundhog Day?",
+  "a": "Andie MacDowell",
+  "w": [
+   "Meg Ryan",
+   "Geena Davis",
+   "Sharon Stone"
+  ]
+ },
+ {
+  "id": "guardians-of-the-galaxy-1",
+  "movie": "guardians-of-the-galaxy",
+  "q": "In Guardians of the Galaxy, what does Groot say almost every time he speaks?",
+  "a": "I am Groot",
+  "w": [
+   "Groot smash",
+   "I am tree",
+   "Hello friend"
+  ]
+ },
+ {
+  "id": "guardians-of-the-galaxy-2",
+  "movie": "guardians-of-the-galaxy",
+  "q": "Who plays Star-Lord in Guardians of the Galaxy?",
+  "a": "Chris Pratt",
+  "w": [
+   "Chris Evans",
+   "Chris Hemsworth",
+   "Chris Pine"
+  ]
+ },
+ {
+  "id": "guardians-of-the-galaxy-3",
+  "movie": "guardians-of-the-galaxy",
+  "q": "In Guardians of the Galaxy, what is Peter Quill's mixtape called?",
+  "a": "Awesome Mix Vol. 1",
+  "w": [
+   "Mom's Greatest Hits",
+   "Space Jams",
+   "Star-Lord's Mix"
+  ]
+ },
+ {
+  "id": "guardians-of-the-galaxy-4",
+  "movie": "guardians-of-the-galaxy",
+  "q": "In Guardians of the Galaxy, what kind of animal does Rocket look like?",
+  "a": "Raccoon",
+  "w": [
+   "Fox",
+   "Badger",
+   "Otter"
+  ]
+ },
+ {
+  "id": "guardians-of-the-galaxy-5",
+  "movie": "guardians-of-the-galaxy",
+  "q": "Who voices Groot in Guardians of the Galaxy?",
+  "a": "Vin Diesel",
+  "w": [
+   "Dwayne Johnson",
+   "Bradley Cooper",
+   "Dave Bautista"
+  ]
+ },
+ {
+  "id": "the-hangover-1",
+  "movie": "the-hangover",
+  "q": "In The Hangover, what city is the bachelor party in?",
+  "a": "Las Vegas",
+  "w": [
+   "Atlantic City",
+   "Reno",
+   "Miami"
+  ]
+ },
+ {
+  "id": "the-hangover-2",
+  "movie": "the-hangover",
+  "q": "In The Hangover, what animal do they find in their hotel bathroom?",
+  "a": "A tiger",
+  "w": [
+   "A lion",
+   "A bear",
+   "A gorilla"
+  ]
+ },
+ {
+  "id": "the-hangover-3",
+  "movie": "the-hangover",
+  "q": "In The Hangover, which celebrity owns the stolen tiger?",
+  "a": "Mike Tyson",
+  "w": [
+   "Floyd Mayweather",
+   "Evander Holyfield",
+   "Dennis Rodman"
+  ]
+ },
+ {
+  "id": "the-hangover-4",
+  "movie": "the-hangover",
+  "q": "In The Hangover, who goes missing?",
+  "a": "Doug",
+  "w": [
+   "Alan",
+   "Stu",
+   "Phil"
+  ]
+ },
+ {
+  "id": "the-hangover-5",
+  "movie": "the-hangover",
+  "q": "In The Hangover, what does Stu wake up missing?",
+  "a": "A tooth",
+  "w": [
+   "His eyebrows",
+   "His wallet",
+   "His shoes"
+  ]
+ },
+ {
+  "id": "happy-gilmore-1",
+  "movie": "happy-gilmore",
+  "q": "In Happy Gilmore, what sport does Happy really want to play?",
+  "a": "Hockey",
+  "w": [
+   "Baseball",
+   "Football",
+   "Basketball"
+  ]
+ },
+ {
+  "id": "happy-gilmore-2",
+  "movie": "happy-gilmore",
+  "q": "In Happy Gilmore, who is Happy's smug golf rival?",
+  "a": "Shooter McGavin",
+  "w": [
+   "Chubbs Peterson",
+   "Judge Smails",
+   "Ty Webb"
+  ]
+ },
+ {
+  "id": "happy-gilmore-3",
+  "movie": "happy-gilmore",
+  "q": "In Happy Gilmore, which game show host gets into a fistfight with Happy?",
+  "a": "Bob Barker",
+  "w": [
+   "Pat Sajak",
+   "Alex Trebek",
+   "Regis Philbin"
+  ]
+ },
+ {
+  "id": "happy-gilmore-4",
+  "movie": "happy-gilmore",
+  "q": "In Happy Gilmore, why does Happy need to win money?",
+  "a": "To save his grandma's house",
+  "w": [
+   "To pay off a bookie",
+   "To buy a hockey team",
+   "To pay for his wedding"
+  ]
+ },
+ {
+  "id": "happy-gilmore-5",
+  "movie": "happy-gilmore",
+  "q": "In Happy Gilmore, how did Chubbs lose his hand?",
+  "a": "An alligator bit it off",
+  "w": [
+   "A shark bit it off",
+   "A lawnmower accident",
+   "A golf cart crash"
+  ]
+ },
+ {
+  "id": "harry-potter-and-the-sorcerers-stone-1",
+  "movie": "harry-potter-and-the-sorcerers-stone",
+  "q": "In Harry Potter and the Sorcerer's Stone, which platform does the Hogwarts Express leave from?",
+  "a": "9 3/4",
+  "w": [
+   "7 1/2",
+   "10 1/4",
+   "8 3/4"
+  ]
+ },
+ {
+  "id": "harry-potter-and-the-sorcerers-stone-2",
+  "movie": "harry-potter-and-the-sorcerers-stone",
+  "q": "In Harry Potter and the Sorcerer's Stone, what is the name of Harry's owl?",
+  "a": "Hedwig",
+  "w": [
+   "Errol",
+   "Fawkes",
+   "Scabbers"
+  ]
+ },
+ {
+  "id": "harry-potter-and-the-sorcerers-stone-3",
+  "movie": "harry-potter-and-the-sorcerers-stone",
+  "q": "In Harry Potter and the Sorcerer's Stone, what is the three-headed dog called?",
+  "a": "Fluffy",
+  "w": [
+   "Fang",
+   "Spot",
+   "Cerberus"
+  ]
+ },
+ {
+  "id": "harry-potter-and-the-sorcerers-stone-4",
+  "movie": "harry-potter-and-the-sorcerers-stone",
+  "q": "In Harry Potter and the Sorcerer's Stone, what Quidditch position does Harry play?",
+  "a": "Seeker",
+  "w": [
+   "Keeper",
+   "Chaser",
+   "Beater"
+  ]
+ },
+ {
+  "id": "harry-potter-and-the-sorcerers-stone-5",
+  "movie": "harry-potter-and-the-sorcerers-stone",
+  "q": "In Harry Potter and the Sorcerer's Stone, what does Hagrid name his baby dragon?",
+  "a": "Norbert",
+  "w": [
+   "Buckbeak",
+   "Aragog",
+   "Fang"
+  ]
+ },
+ {
+  "id": "hocus-pocus-1",
+  "movie": "hocus-pocus",
+  "q": "Who plays Winifred Sanderson in Hocus Pocus?",
+  "a": "Bette Midler",
+  "w": [
+   "Sarah Jessica Parker",
+   "Kathy Najimy",
+   "Cher"
+  ]
+ },
+ {
+  "id": "hocus-pocus-2",
+  "movie": "hocus-pocus",
+  "q": "In which town is Hocus Pocus set?",
+  "a": "Salem",
+  "w": [
+   "Sleepy Hollow",
+   "Plymouth",
+   "Boston"
+  ]
+ },
+ {
+  "id": "hocus-pocus-3",
+  "movie": "hocus-pocus",
+  "q": "In Hocus Pocus, what is the name of the boy cursed to live as a black cat?",
+  "a": "Thackery Binx",
+  "w": [
+   "Billy Butcherson",
+   "Max Dennison",
+   "Ernie"
+  ]
+ },
+ {
+  "id": "hocus-pocus-4",
+  "movie": "hocus-pocus",
+  "q": "In Hocus Pocus, what does Max light that brings the witches back?",
+  "a": "The Black Flame Candle",
+  "w": [
+   "The Witch's Lantern",
+   "The Blood Moon Candle",
+   "The Silver Torch"
+  ]
+ },
+ {
+  "id": "hocus-pocus-5",
+  "movie": "hocus-pocus",
+  "q": "In Hocus Pocus, which song does Winifred perform at the town party?",
+  "a": "I Put a Spell on You",
+  "w": [
+   "Witchy Woman",
+   "Season of the Witch",
+   "Bewitched"
+  ]
+ },
+ {
+  "id": "the-holiday-1",
+  "movie": "the-holiday",
+  "q": "In The Holiday, who swaps homes with Cameron Diaz's character?",
+  "a": "Kate Winslet",
+  "w": [
+   "Emma Thompson",
+   "Rachel Weisz",
+   "Keira Knightley"
+  ]
+ },
+ {
+  "id": "the-holiday-2",
+  "movie": "the-holiday",
+  "q": "In The Holiday, what country is Iris's cottage in?",
+  "a": "England",
+  "w": [
+   "Scotland",
+   "Ireland",
+   "Wales"
+  ]
+ },
+ {
+  "id": "the-holiday-3",
+  "movie": "the-holiday",
+  "q": "Who plays Graham, Iris's brother, in The Holiday?",
+  "a": "Jude Law",
+  "w": [
+   "Hugh Grant",
+   "Colin Firth",
+   "Ewan McGregor"
+  ]
+ },
+ {
+  "id": "the-holiday-4",
+  "movie": "the-holiday",
+  "q": "In The Holiday, what is Jack Black's character's job?",
+  "a": "Film composer",
+  "w": [
+   "Screenwriter",
+   "Actor",
+   "Movie director"
+  ]
+ },
+ {
+  "id": "the-holiday-5",
+  "movie": "the-holiday",
+  "q": "Who wrote and directed The Holiday?",
+  "a": "Nancy Meyers",
+  "w": [
+   "Nora Ephron",
+   "Richard Curtis",
+   "Garry Marshall"
+  ]
+ },
+ {
+  "id": "home-alone-1",
+  "movie": "home-alone",
+  "q": "In Home Alone, where are the McCallisters flying to?",
+  "a": "Paris",
+  "w": [
+   "London",
+   "Rome",
+   "Miami"
+  ]
+ },
+ {
+  "id": "home-alone-2",
+  "movie": "home-alone",
+  "q": "In Home Alone, what do the two burglars call themselves?",
+  "a": "The Wet Bandits",
+  "w": [
+   "The Night Crawlers",
+   "The Mad Burglars",
+   "The Christmas Crooks"
+  ]
+ },
+ {
+  "id": "home-alone-3",
+  "movie": "home-alone",
+  "q": "Who plays Harry, the shorter burglar, in Home Alone?",
+  "a": "Joe Pesci",
+  "w": [
+   "Danny DeVito",
+   "Robert De Niro",
+   "Daniel Stern"
+  ]
+ },
+ {
+  "id": "home-alone-4",
+  "movie": "home-alone",
+  "q": "In Home Alone, which city's suburbs do the McCallisters live in?",
+  "a": "Chicago",
+  "w": [
+   "New York",
+   "Boston",
+   "Detroit"
+  ]
+ },
+ {
+  "id": "home-alone-5",
+  "movie": "home-alone",
+  "q": "In Home Alone: \"Keep the change, ya filthy ___\"",
+  "a": "Animal",
+  "w": [
+   "Rat",
+   "Crook",
+   "Mutt"
+  ]
+ },
+ {
+  "id": "how-the-grinch-stole-christmas-1",
+  "movie": "how-the-grinch-stole-christmas",
+  "q": "Who plays the Grinch in the 2000 live-action How the Grinch Stole Christmas?",
+  "a": "Jim Carrey",
+  "w": [
+   "Mike Myers",
+   "Robin Williams",
+   "Eddie Murphy"
+  ]
+ },
+ {
+  "id": "how-the-grinch-stole-christmas-2",
+  "movie": "how-the-grinch-stole-christmas",
+  "q": "In How the Grinch Stole Christmas, what is the Whos' town called?",
+  "a": "Whoville",
+  "w": [
+   "Whoburg",
+   "Whoton",
+   "Who Hollow"
+  ]
+ },
+ {
+  "id": "how-the-grinch-stole-christmas-3",
+  "movie": "how-the-grinch-stole-christmas",
+  "q": "In How the Grinch Stole Christmas, what is the Grinch's dog's name?",
+  "a": "Max",
+  "w": [
+   "Rex",
+   "Buddy",
+   "Sparky"
+  ]
+ },
+ {
+  "id": "how-the-grinch-stole-christmas-4",
+  "movie": "how-the-grinch-stole-christmas",
+  "q": "Who directed the 2000 How the Grinch Stole Christmas?",
+  "a": "Ron Howard",
+  "w": [
+   "Tim Burton",
+   "Chris Columbus",
+   "Barry Sonnenfeld"
+  ]
+ },
+ {
+  "id": "how-the-grinch-stole-christmas-5",
+  "movie": "how-the-grinch-stole-christmas",
+  "q": "In How the Grinch Stole Christmas, which little girl befriends the Grinch?",
+  "a": "Cindy Lou Who",
+  "w": [
+   "Mary Lou Who",
+   "Sally Lou Who",
+   "Annie Lou Who"
+  ]
+ },
+ {
+  "id": "the-hunger-games-1",
+  "movie": "the-hunger-games",
+  "q": "Who plays Katniss Everdeen in The Hunger Games?",
+  "a": "Jennifer Lawrence",
+  "w": [
+   "Shailene Woodley",
+   "Emma Stone",
+   "Kristen Stewart"
+  ]
+ },
+ {
+  "id": "the-hunger-games-2",
+  "movie": "the-hunger-games",
+  "q": "In The Hunger Games, which district are Katniss and Peeta from?",
+  "a": "District 12",
+  "w": [
+   "District 1",
+   "District 4",
+   "District 11"
+  ]
+ },
+ {
+  "id": "the-hunger-games-3",
+  "movie": "the-hunger-games",
+  "q": "In The Hunger Games, who does Katniss volunteer in place of?",
+  "a": "Prim",
+  "w": [
+   "Rue",
+   "Madge",
+   "Clove"
+  ]
+ },
+ {
+  "id": "the-hunger-games-4",
+  "movie": "the-hunger-games",
+  "q": "In The Hunger Games, what does Peeta's family run?",
+  "a": "A bakery",
+  "w": [
+   "A butcher shop",
+   "A blacksmith shop",
+   "A general store"
+  ]
+ },
+ {
+  "id": "the-hunger-games-5",
+  "movie": "the-hunger-games",
+  "q": "In The Hunger Games, what bird is on Katniss's pin?",
+  "a": "Mockingjay",
+  "w": [
+   "Phoenix",
+   "Falcon",
+   "Raven"
+  ]
+ },
+ {
+  "id": "the-incredibles-1",
+  "movie": "the-incredibles",
+  "q": "In The Incredibles, Edna Mode's famous rule: \"No ___!\"",
+  "a": "Capes",
+  "w": [
+   "Masks",
+   "Boots",
+   "Sequins"
+  ]
+ },
+ {
+  "id": "the-incredibles-2",
+  "movie": "the-incredibles",
+  "q": "In The Incredibles, what is Mr. Incredible's real name?",
+  "a": "Bob Parr",
+  "w": [
+   "Bob Barr",
+   "Rick Dicker",
+   "Lucius Best"
+  ]
+ },
+ {
+  "id": "the-incredibles-3",
+  "movie": "the-incredibles",
+  "q": "In The Incredibles (2004), who is the main villain?",
+  "a": "Syndrome",
+  "w": [
+   "Bomb Voyage",
+   "The Underminer",
+   "Screenslaver"
+  ]
+ },
+ {
+  "id": "the-incredibles-4",
+  "movie": "the-incredibles",
+  "q": "Who voices Frozone in The Incredibles?",
+  "a": "Samuel L. Jackson",
+  "w": [
+   "Will Smith",
+   "Jamie Foxx",
+   "Eddie Murphy"
+  ]
+ },
+ {
+  "id": "the-incredibles-5",
+  "movie": "the-incredibles",
+  "q": "In The Incredibles, what are Violet's powers?",
+  "a": "Invisibility and force fields",
+  "w": [
+   "Super speed",
+   "Super strength",
+   "Stretching"
+  ]
+ },
+ {
+  "id": "independence-day-1",
+  "movie": "independence-day",
+  "q": "Who plays fighter pilot Steven Hiller in Independence Day?",
+  "a": "Will Smith",
+  "w": [
+   "Denzel Washington",
+   "Wesley Snipes",
+   "Martin Lawrence"
+  ]
+ },
+ {
+  "id": "independence-day-2",
+  "movie": "independence-day",
+  "q": "Who plays the President in Independence Day (1996)?",
+  "a": "Bill Pullman",
+  "w": [
+   "Michael Douglas",
+   "Harrison Ford",
+   "Kevin Costner"
+  ]
+ },
+ {
+  "id": "independence-day-3",
+  "movie": "independence-day",
+  "q": "In Independence Day, how does Jeff Goldblum's character take down the alien shields?",
+  "a": "Uploads a computer virus",
+  "w": [
+   "Sets off a nuclear bomb",
+   "Jams their radio signal",
+   "Fires a laser from space"
+  ]
+ },
+ {
+  "id": "independence-day-4",
+  "movie": "independence-day",
+  "q": "In Independence Day, on what date does the big counterattack happen?",
+  "a": "July 4",
+  "w": [
+   "July 2",
+   "December 25",
+   "January 1"
+  ]
+ },
+ {
+  "id": "independence-day-5",
+  "movie": "independence-day",
+  "q": "In Independence Day, Will Smith punches an alien and says \"Welcome to ___!\"",
+  "a": "Earth",
+  "w": [
+   "America",
+   "Planet Earth",
+   "Our world"
+  ]
+ },
+ {
+  "id": "james-bond-1",
+  "movie": "james-bond",
+  "q": "In the James Bond films, which actor played Bond first, in Dr. No?",
+  "a": "Sean Connery",
+  "w": [
+   "Roger Moore",
+   "George Lazenby",
+   "David Niven"
+  ]
+ },
+ {
+  "id": "james-bond-2",
+  "movie": "james-bond",
+  "q": "In the James Bond films, how does Bond like his martini?",
+  "a": "Shaken, not stirred",
+  "w": [
+   "Stirred, not shaken",
+   "On the rocks",
+   "Dirty, with olives"
+  ]
+ },
+ {
+  "id": "james-bond-3",
+  "movie": "james-bond",
+  "q": "In the James Bond films, what letter is the gadget-maker who equips Bond known by?",
+  "a": "Q",
+  "w": [
+   "M",
+   "X",
+   "Z"
+  ]
+ },
+ {
+  "id": "james-bond-4",
+  "movie": "james-bond",
+  "q": "In the James Bond films, which steel-toothed henchman fights Roger Moore's Bond?",
+  "a": "Jaws",
+  "w": [
+   "Oddjob",
+   "Goldfinger",
+   "Blofeld"
+  ]
+ },
+ {
+  "id": "james-bond-5",
+  "movie": "james-bond",
+  "q": "Who plays James Bond in Casino Royale (2006)?",
+  "a": "Daniel Craig",
+  "w": [
+   "Pierce Brosnan",
+   "Timothy Dalton",
+   "Roger Moore"
+  ]
+ },
+ {
+  "id": "jaws-1",
+  "movie": "jaws",
+  "q": "In Jaws, Chief Brody says: \"You're gonna need a bigger ___\"",
+  "a": "Boat",
+  "w": [
+   "Gun",
+   "Net",
+   "Hook"
+  ]
+ },
+ {
+  "id": "jaws-2",
+  "movie": "jaws",
+  "q": "Who directed Jaws (1975)?",
+  "a": "Steven Spielberg",
+  "w": [
+   "George Lucas",
+   "Francis Ford Coppola",
+   "John Carpenter"
+  ]
+ },
+ {
+  "id": "jaws-3",
+  "movie": "jaws",
+  "q": "In Jaws, what is the name of the island beach town?",
+  "a": "Amity Island",
+  "w": [
+   "Nantucket",
+   "Cape Cod",
+   "Fire Island"
+  ]
+ },
+ {
+  "id": "jaws-4",
+  "movie": "jaws",
+  "q": "In Jaws, what is the name of the grizzled shark hunter?",
+  "a": "Quint",
+  "w": [
+   "Hooper",
+   "Brody",
+   "Vaughn"
+  ]
+ },
+ {
+  "id": "jaws-5",
+  "movie": "jaws",
+  "q": "What nickname did the Jaws crew give the mechanical shark?",
+  "a": "Bruce",
+  "w": [
+   "Fred",
+   "Big Al",
+   "Moby"
+  ]
+ },
+ {
+  "id": "jerry-maguire-1",
+  "movie": "jerry-maguire",
+  "q": "In Jerry Maguire, Rod Tidwell yells: \"Show me the ___!\"",
+  "a": "Money",
+  "w": [
+   "Contract",
+   "Love",
+   "Deal"
+  ]
+ },
+ {
+  "id": "jerry-maguire-2",
+  "movie": "jerry-maguire",
+  "q": "In Jerry Maguire, Dorothy says: \"You had me at ___\"",
+  "a": "Hello",
+  "w": [
+   "Goodbye",
+   "First sight",
+   "I'm sorry"
+  ]
+ },
+ {
+  "id": "jerry-maguire-3",
+  "movie": "jerry-maguire",
+  "q": "In Jerry Maguire, what is Tom Cruise's job?",
+  "a": "Sports agent",
+  "w": [
+   "Lawyer",
+   "Football coach",
+   "Sportscaster"
+  ]
+ },
+ {
+  "id": "jerry-maguire-4",
+  "movie": "jerry-maguire",
+  "q": "Who plays football player Rod Tidwell in Jerry Maguire?",
+  "a": "Cuba Gooding Jr.",
+  "w": [
+   "Jamie Foxx",
+   "Will Smith",
+   "Denzel Washington"
+  ]
+ },
+ {
+  "id": "jerry-maguire-5",
+  "movie": "jerry-maguire",
+  "q": "Who plays Dorothy Boyd in Jerry Maguire?",
+  "a": "Renée Zellweger",
+  "w": [
+   "Kelly Preston",
+   "Julia Roberts",
+   "Meg Ryan"
+  ]
+ },
+ {
+  "id": "jurassic-park-1",
+  "movie": "jurassic-park",
+  "q": "In Jurassic Park, Ian Malcolm says: \"Life, uh, finds a ___\"",
+  "a": "Way",
+  "w": [
+   "Path",
+   "Home",
+   "Door"
+  ]
+ },
+ {
+  "id": "jurassic-park-2",
+  "movie": "jurassic-park",
+  "q": "In Jurassic Park, what is the name of the park's island?",
+  "a": "Isla Nublar",
+  "w": [
+   "Skull Island",
+   "Isla Verde",
+   "Monster Island"
+  ]
+ },
+ {
+  "id": "jurassic-park-3",
+  "movie": "jurassic-park",
+  "q": "Who plays Dr. Ian Malcolm in Jurassic Park?",
+  "a": "Jeff Goldblum",
+  "w": [
+   "Sam Neill",
+   "Bill Pullman",
+   "Kevin Kline"
+  ]
+ },
+ {
+  "id": "jurassic-park-4",
+  "movie": "jurassic-park",
+  "q": "In Jurassic Park, where did the scientists get dinosaur DNA?",
+  "a": "Mosquitoes in amber",
+  "w": [
+   "Frozen bones",
+   "Fossilized eggs",
+   "Dinosaur teeth"
+  ]
+ },
+ {
+  "id": "jurassic-park-5",
+  "movie": "jurassic-park",
+  "q": "In Jurassic Park, who built the park?",
+  "a": "John Hammond",
+  "w": [
+   "Dennis Nedry",
+   "Alan Grant",
+   "Ian Malcolm"
+  ]
+ },
+ {
+  "id": "the-karate-kid-1",
+  "movie": "the-karate-kid",
+  "q": "In The Karate Kid (1984), Mr. Miyagi's lesson: \"Wax on, wax ___\"",
+  "a": "Off",
+  "w": [
+   "Out",
+   "Down",
+   "Around"
+  ]
+ },
+ {
+  "id": "the-karate-kid-2",
+  "movie": "the-karate-kid",
+  "q": "Who plays Mr. Miyagi in The Karate Kid (1984)?",
+  "a": "Pat Morita",
+  "w": [
+   "George Takei",
+   "James Hong",
+   "Mako"
+  ]
+ },
+ {
+  "id": "the-karate-kid-3",
+  "movie": "the-karate-kid",
+  "q": "In The Karate Kid (1984), who is Daniel's main rival?",
+  "a": "Johnny Lawrence",
+  "w": [
+   "Dutch",
+   "Bobby Brown",
+   "Tommy"
+  ]
+ },
+ {
+  "id": "the-karate-kid-4",
+  "movie": "the-karate-kid",
+  "q": "In The Karate Kid (1984), what is the name of the bullies' dojo?",
+  "a": "Cobra Kai",
+  "w": [
+   "Eagle Fang",
+   "Miyagi-Do",
+   "Black Dragon"
+  ]
+ },
+ {
+  "id": "the-karate-kid-5",
+  "movie": "the-karate-kid",
+  "q": "In The Karate Kid (1984), what move wins Daniel the tournament?",
+  "a": "The crane kick",
+  "w": [
+   "The tiger punch",
+   "The dragon sweep",
+   "The snake strike"
+  ]
+ },
+ {
+  "id": "knives-out-1",
+  "movie": "knives-out",
+  "q": "Who plays detective Benoit Blanc in Knives Out?",
+  "a": "Daniel Craig",
+  "w": [
+   "Kenneth Branagh",
+   "Hugh Laurie",
+   "Colin Firth"
+  ]
+ },
+ {
+  "id": "knives-out-2",
+  "movie": "knives-out",
+  "q": "In Knives Out, what happens to Marta whenever she lies?",
+  "a": "She throws up",
+  "w": [
+   "She stutters",
+   "She hiccups",
+   "She blushes"
+  ]
+ },
+ {
+  "id": "knives-out-3",
+  "movie": "knives-out",
+  "q": "In Knives Out, what was Harlan Thrombey's career?",
+  "a": "Mystery novelist",
+  "w": [
+   "Movie director",
+   "Surgeon",
+   "Real estate tycoon"
+  ]
+ },
+ {
+  "id": "knives-out-4",
+  "movie": "knives-out",
+  "q": "Who plays Ransom Drysdale in Knives Out?",
+  "a": "Chris Evans",
+  "w": [
+   "Chris Pine",
+   "Chris Hemsworth",
+   "Chris Pratt"
+  ]
+ },
+ {
+  "id": "knives-out-5",
+  "movie": "knives-out",
+  "q": "Who wrote and directed Knives Out?",
+  "a": "Rian Johnson",
+  "w": [
+   "Kenneth Branagh",
+   "J.J. Abrams",
+   "David Fincher"
+  ]
+ },
+ {
+  "id": "kung-fu-panda-1",
+  "movie": "kung-fu-panda",
+  "q": "In Kung Fu Panda, who voices Po?",
+  "a": "Jack Black",
+  "w": [
+   "Seth Rogen",
+   "Jackie Chan",
+   "Ben Stiller"
+  ]
+ },
+ {
+  "id": "kung-fu-panda-2",
+  "movie": "kung-fu-panda",
+  "q": "In Kung Fu Panda, what does Po's dad run?",
+  "a": "A noodle shop",
+  "w": [
+   "A tea house",
+   "A bakery",
+   "A fireworks shop"
+  ]
+ },
+ {
+  "id": "kung-fu-panda-3",
+  "movie": "kung-fu-panda",
+  "q": "In Kung Fu Panda, what is the snow leopard villain's name?",
+  "a": "Tai Lung",
+  "w": [
+   "Lord Shen",
+   "Kai",
+   "Fung"
+  ]
+ },
+ {
+  "id": "kung-fu-panda-4",
+  "movie": "kung-fu-panda",
+  "q": "In Kung Fu Panda, what is the secret ingredient in the secret ingredient soup?",
+  "a": "Nothing",
+  "w": [
+   "Ginger",
+   "Love",
+   "Soy sauce"
+  ]
+ },
+ {
+  "id": "kung-fu-panda-5",
+  "movie": "kung-fu-panda",
+  "q": "In Kung Fu Panda, what animal is Master Shifu?",
+  "a": "Red panda",
+  "w": [
+   "Raccoon",
+   "Lemur",
+   "Fox"
+  ]
+ },
+ {
+  "id": "la-la-land-1",
+  "movie": "la-la-land",
+  "q": "Who plays Mia in La La Land?",
+  "a": "Emma Stone",
+  "w": [
+   "Anne Hathaway",
+   "Emma Watson",
+   "Jennifer Lawrence"
+  ]
+ },
+ {
+  "id": "la-la-land-2",
+  "movie": "la-la-land",
+  "q": "In La La Land, what does Sebastian dream of opening?",
+  "a": "A jazz club",
+  "w": [
+   "A piano store",
+   "A recording studio",
+   "A music school"
+  ]
+ },
+ {
+  "id": "la-la-land-3",
+  "movie": "la-la-land",
+  "q": "Who directed La La Land?",
+  "a": "Damien Chazelle",
+  "w": [
+   "Tom Hooper",
+   "Baz Luhrmann",
+   "Rob Marshall"
+  ]
+ },
+ {
+  "id": "la-la-land-4",
+  "movie": "la-la-land",
+  "q": "In La La Land, Mia works at a coffee shop on which studio lot?",
+  "a": "Warner Bros.",
+  "w": [
+   "Paramount",
+   "Universal",
+   "Sony"
+  ]
+ },
+ {
+  "id": "la-la-land-5",
+  "movie": "la-la-land",
+  "q": "La La Land was wrongly announced as Best Picture. Which film really won?",
+  "a": "Moonlight",
+  "w": [
+   "Hidden Figures",
+   "Arrival",
+   "Manchester by the Sea"
+  ]
+ },
+ {
+  "id": "legally-blonde-1",
+  "movie": "legally-blonde",
+  "q": "In Legally Blonde, which law school does Elle get into?",
+  "a": "Harvard",
+  "w": [
+   "Yale",
+   "Stanford",
+   "Columbia"
+  ]
+ },
+ {
+  "id": "legally-blonde-2",
+  "movie": "legally-blonde",
+  "q": "In Legally Blonde, what is Elle's dog's name?",
+  "a": "Bruiser",
+  "w": [
+   "Buster",
+   "Biscuit",
+   "Tinkerbell"
+  ]
+ },
+ {
+  "id": "legally-blonde-3",
+  "movie": "legally-blonde",
+  "q": "Who plays Elle Woods in Legally Blonde?",
+  "a": "Reese Witherspoon",
+  "w": [
+   "Kate Hudson",
+   "Alicia Silverstone",
+   "Cameron Diaz"
+  ]
+ },
+ {
+  "id": "legally-blonde-4",
+  "movie": "legally-blonde",
+  "q": "In Legally Blonde, what is Elle's sorority?",
+  "a": "Delta Nu",
+  "w": [
+   "Kappa Kappa Gamma",
+   "Alpha Phi",
+   "Theta Pi"
+  ]
+ },
+ {
+  "id": "legally-blonde-5",
+  "movie": "legally-blonde",
+  "q": "In Legally Blonde, Elle cracks the murder case with her knowledge of what?",
+  "a": "Perm hair care",
+  "w": [
+   "Designer shoes",
+   "Fitness videos",
+   "Makeup brands"
+  ]
+ },
+ {
+  "id": "the-lion-king-1",
+  "movie": "the-lion-king",
+  "q": "In The Lion King, who kills Mufasa?",
+  "a": "Scar",
+  "w": [
+   "Shenzi",
+   "Banzai",
+   "Zazu"
+  ]
+ },
+ {
+  "id": "the-lion-king-2",
+  "movie": "the-lion-king",
+  "q": "In The Lion King, what does 'Hakuna Matata' mean?",
+  "a": "No worries",
+  "w": [
+   "Live free",
+   "Be happy",
+   "Long live the king"
+  ]
+ },
+ {
+  "id": "the-lion-king-3",
+  "movie": "the-lion-king",
+  "q": "Who voices adult Simba in The Lion King (1994)?",
+  "a": "Matthew Broderick",
+  "w": [
+   "Rob Lowe",
+   "Michael J. Fox",
+   "Jonathan Taylor Thomas"
+  ]
+ },
+ {
+  "id": "the-lion-king-4",
+  "movie": "the-lion-king",
+  "q": "Who voices Mufasa in The Lion King (1994)?",
+  "a": "James Earl Jones",
+  "w": [
+   "Morgan Freeman",
+   "Denzel Washington",
+   "Samuel L. Jackson"
+  ]
+ },
+ {
+  "id": "the-lion-king-5",
+  "movie": "the-lion-king",
+  "q": "Who wrote The Lion King's songs with lyricist Tim Rice?",
+  "a": "Elton John",
+  "w": [
+   "Phil Collins",
+   "Billy Joel",
+   "Sting"
+  ]
+ },
+ {
+  "id": "the-little-mermaid-1",
+  "movie": "the-little-mermaid",
+  "q": "In The Little Mermaid, what is the name of the crab?",
+  "a": "Sebastian",
+  "w": [
+   "Flounder",
+   "Scuttle",
+   "Max"
+  ]
+ },
+ {
+  "id": "the-little-mermaid-2",
+  "movie": "the-little-mermaid",
+  "q": "In The Little Mermaid, what does Ariel give Ursula to become human?",
+  "a": "Her voice",
+  "w": [
+   "Her tail",
+   "Her memories",
+   "Her crown"
+  ]
+ },
+ {
+  "id": "the-little-mermaid-3",
+  "movie": "the-little-mermaid",
+  "q": "In The Little Mermaid, what is the prince's name?",
+  "a": "Eric",
+  "w": [
+   "Philip",
+   "Adam",
+   "Naveen"
+  ]
+ },
+ {
+  "id": "the-little-mermaid-4",
+  "movie": "the-little-mermaid",
+  "q": "In The Little Mermaid, what does Scuttle call a fork?",
+  "a": "A dinglehopper",
+  "w": [
+   "A snarfblatt",
+   "A whosit",
+   "A thingamabob"
+  ]
+ },
+ {
+  "id": "the-little-mermaid-5",
+  "movie": "the-little-mermaid",
+  "q": "In The Little Mermaid, who is Ariel's father?",
+  "a": "King Triton",
+  "w": [
+   "King Neptune",
+   "King Poseidon",
+   "King Oceanus"
+  ]
+ },
+ {
+  "id": "the-lord-of-the-rings-the-fellowship-of-the-ring-1",
+  "movie": "the-lord-of-the-rings-the-fellowship-of-the-ring",
+  "q": "In The Fellowship of the Ring, who gives Frodo the sword Sting?",
+  "a": "Bilbo",
+  "w": [
+   "Gandalf",
+   "Aragorn",
+   "Elrond"
+  ]
+ },
+ {
+  "id": "the-lord-of-the-rings-the-fellowship-of-the-ring-2",
+  "movie": "the-lord-of-the-rings-the-fellowship-of-the-ring",
+  "q": "In The Fellowship of the Ring, Gandalf tells the Balrog: 'You shall not ___!'",
+  "a": "Pass",
+  "w": [
+   "Enter",
+   "Cross",
+   "Escape"
+  ]
+ },
+ {
+  "id": "the-lord-of-the-rings-the-fellowship-of-the-ring-3",
+  "movie": "the-lord-of-the-rings-the-fellowship-of-the-ring",
+  "q": "In The Fellowship of the Ring, where does Gandalf fall fighting the Balrog?",
+  "a": "The Mines of Moria",
+  "w": [
+   "Helm's Deep",
+   "Rivendell",
+   "Isengard"
+  ]
+ },
+ {
+  "id": "the-lord-of-the-rings-the-fellowship-of-the-ring-4",
+  "movie": "the-lord-of-the-rings-the-fellowship-of-the-ring",
+  "q": "In The Fellowship of the Ring, who dies defending Merry and Pippin?",
+  "a": "Boromir",
+  "w": [
+   "Aragorn",
+   "Legolas",
+   "Gimli"
+  ]
+ },
+ {
+  "id": "the-lord-of-the-rings-the-fellowship-of-the-ring-5",
+  "movie": "the-lord-of-the-rings-the-fellowship-of-the-ring",
+  "q": "In which country was The Fellowship of the Ring filmed?",
+  "a": "New Zealand",
+  "w": [
+   "Ireland",
+   "Scotland",
+   "Iceland"
+  ]
+ },
+ {
+  "id": "love-actually-1",
+  "movie": "love-actually",
+  "q": "In Love Actually, what is Hugh Grant's character's job?",
+  "a": "Prime Minister",
+  "w": [
+   "Rock star",
+   "Writer",
+   "Teacher"
+  ]
+ },
+ {
+  "id": "love-actually-2",
+  "movie": "love-actually",
+  "q": "In Love Actually, what is Billy Mack's Christmas single?",
+  "a": "Christmas Is All Around",
+  "w": [
+   "Christmas Time Is Here",
+   "It's Christmas, Baby",
+   "Rockin' Christmas Love"
+  ]
+ },
+ {
+  "id": "love-actually-3",
+  "movie": "love-actually",
+  "q": "In Love Actually, how does Mark tell Juliet he loves her?",
+  "a": "With cue cards",
+  "w": [
+   "In a letter",
+   "With a song",
+   "In a video"
+  ]
+ },
+ {
+  "id": "love-actually-4",
+  "movie": "love-actually",
+  "q": "In Love Actually, what language does Jamie learn to propose to Aurelia?",
+  "a": "Portuguese",
+  "w": [
+   "Spanish",
+   "Italian",
+   "French"
+  ]
+ },
+ {
+  "id": "love-actually-5",
+  "movie": "love-actually",
+  "q": "Who wrote and directed Love Actually?",
+  "a": "Richard Curtis",
+  "w": [
+   "Nancy Meyers",
+   "Mike Newell",
+   "Nora Ephron"
+  ]
+ },
+ {
+  "id": "mamma-mia-1",
+  "movie": "mamma-mia",
+  "q": "Mamma Mia! is built on the songs of which band?",
+  "a": "ABBA",
+  "w": [
+   "Bee Gees",
+   "Fleetwood Mac",
+   "Queen"
+  ]
+ },
+ {
+  "id": "mamma-mia-2",
+  "movie": "mamma-mia",
+  "q": "In Mamma Mia!, how many possible fathers does Sophie invite?",
+  "a": "3",
+  "w": [
+   "2",
+   "4",
+   "5"
+  ]
+ },
+ {
+  "id": "mamma-mia-3",
+  "movie": "mamma-mia",
+  "q": "Who plays Donna in Mamma Mia!?",
+  "a": "Meryl Streep",
+  "w": [
+   "Diane Keaton",
+   "Susan Sarandon",
+   "Glenn Close"
+  ]
+ },
+ {
+  "id": "mamma-mia-4",
+  "movie": "mamma-mia",
+  "q": "In Mamma Mia!, where does Donna run her hotel?",
+  "a": "A Greek island",
+  "w": [
+   "An Italian island",
+   "A Spanish island",
+   "A French island"
+  ]
+ },
+ {
+  "id": "mamma-mia-5",
+  "movie": "mamma-mia",
+  "q": "Who plays Sam in Mamma Mia!?",
+  "a": "Pierce Brosnan",
+  "w": [
+   "Hugh Grant",
+   "Liam Neeson",
+   "Richard Gere"
+  ]
+ },
+ {
+  "id": "mary-poppins-1",
+  "movie": "mary-poppins",
+  "q": "Who plays Mary Poppins in the 1964 film?",
+  "a": "Julie Andrews",
+  "w": [
+   "Audrey Hepburn",
+   "Debbie Reynolds",
+   "Judy Garland"
+  ]
+ },
+ {
+  "id": "mary-poppins-2",
+  "movie": "mary-poppins",
+  "q": "In Mary Poppins: 'Just a spoonful of sugar helps the ___ go down.'",
+  "a": "Medicine",
+  "w": [
+   "Vegetables",
+   "Porridge",
+   "Tea"
+  ]
+ },
+ {
+  "id": "mary-poppins-3",
+  "movie": "mary-poppins",
+  "q": "In Mary Poppins, Bert dances across the rooftops as what?",
+  "a": "A chimney sweep",
+  "w": [
+   "A window washer",
+   "A mailman",
+   "A milkman"
+  ]
+ },
+ {
+  "id": "mary-poppins-4",
+  "movie": "mary-poppins",
+  "q": "Who plays Bert in Mary Poppins?",
+  "a": "Dick Van Dyke",
+  "w": [
+   "Gene Kelly",
+   "Danny Kaye",
+   "Bing Crosby"
+  ]
+ },
+ {
+  "id": "mary-poppins-5",
+  "movie": "mary-poppins",
+  "q": "In Mary Poppins, how does Mary arrive at the Banks house?",
+  "a": "Floating with her umbrella",
+  "w": [
+   "On a kite",
+   "In a hot air balloon",
+   "On a carousel horse"
+  ]
+ },
+ {
+  "id": "the-matrix-1",
+  "movie": "the-matrix",
+  "q": "In The Matrix, which color pill does Neo take?",
+  "a": "Red",
+  "w": [
+   "Blue",
+   "Green",
+   "White"
+  ]
+ },
+ {
+  "id": "the-matrix-2",
+  "movie": "the-matrix",
+  "q": "Who plays Morpheus in The Matrix?",
+  "a": "Laurence Fishburne",
+  "w": [
+   "Samuel L. Jackson",
+   "Denzel Washington",
+   "Wesley Snipes"
+  ]
+ },
+ {
+  "id": "the-matrix-3",
+  "movie": "the-matrix",
+  "q": "In The Matrix, what is Neo's real name?",
+  "a": "Thomas Anderson",
+  "w": [
+   "Thomas Wilson",
+   "John Murphy",
+   "Michael Reed"
+  ]
+ },
+ {
+  "id": "the-matrix-4",
+  "movie": "the-matrix",
+  "q": "In The Matrix, what is Morpheus's ship called?",
+  "a": "Nebuchadnezzar",
+  "w": [
+   "Hammer",
+   "Logos",
+   "Osiris"
+  ]
+ },
+ {
+  "id": "the-matrix-5",
+  "movie": "the-matrix",
+  "q": "In The Matrix, the boy bending a spoon tells Neo: 'There is no ___.'",
+  "a": "Spoon",
+  "w": [
+   "Fork",
+   "Cup",
+   "Door"
+  ]
+ },
+ {
+  "id": "mean-girls-1",
+  "movie": "mean-girls",
+  "q": "In Mean Girls: 'On Wednesdays we wear ___.'",
+  "a": "Pink",
+  "w": [
+   "Black",
+   "Red",
+   "White"
+  ]
+ },
+ {
+  "id": "mean-girls-2",
+  "movie": "mean-girls",
+  "q": "In Mean Girls, where did Cady live before moving to Illinois?",
+  "a": "Africa",
+  "w": [
+   "Australia",
+   "Canada",
+   "India"
+  ]
+ },
+ {
+  "id": "mean-girls-3",
+  "movie": "mean-girls",
+  "q": "Who wrote Mean Girls?",
+  "a": "Tina Fey",
+  "w": [
+   "Amy Poehler",
+   "Kristen Wiig",
+   "Mindy Kaling"
+  ]
+ },
+ {
+  "id": "mean-girls-4",
+  "movie": "mean-girls",
+  "q": "In Mean Girls, what word does Gretchen keep trying to make happen?",
+  "a": "Fetch",
+  "w": [
+   "Grool",
+   "Fab",
+   "Rad"
+  ]
+ },
+ {
+  "id": "mean-girls-5",
+  "movie": "mean-girls",
+  "q": "In Mean Girls, what is the Plastics' book of insults called?",
+  "a": "The Burn Book",
+  "w": [
+   "The Slam Book",
+   "The Hate Book",
+   "The Mean Book"
+  ]
+ },
+ {
+  "id": "meet-the-parents-1",
+  "movie": "meet-the-parents",
+  "q": "In Meet the Parents, what is Greg Focker's real first name?",
+  "a": "Gaylord",
+  "w": [
+   "Gregory",
+   "Graham",
+   "Garfield"
+  ]
+ },
+ {
+  "id": "meet-the-parents-2",
+  "movie": "meet-the-parents",
+  "q": "In Meet the Parents, Jack Byrnes is a retired agent of what?",
+  "a": "The CIA",
+  "w": [
+   "The FBI",
+   "The NSA",
+   "The Secret Service"
+  ]
+ },
+ {
+  "id": "meet-the-parents-3",
+  "movie": "meet-the-parents",
+  "q": "In Meet the Parents, what is Greg's job?",
+  "a": "Nurse",
+  "w": [
+   "Doctor",
+   "Paramedic",
+   "Teacher"
+  ]
+ },
+ {
+  "id": "meet-the-parents-4",
+  "movie": "meet-the-parents",
+  "q": "In Meet the Parents, what is the Byrnes family cat called?",
+  "a": "Mr. Jinx",
+  "w": [
+   "Mr. Whiskers",
+   "Mr. Bigglesworth",
+   "Mr. Mittens"
+  ]
+ },
+ {
+  "id": "meet-the-parents-5",
+  "movie": "meet-the-parents",
+  "q": "Who plays Jack Byrnes in Meet the Parents?",
+  "a": "Robert De Niro",
+  "w": [
+   "Al Pacino",
+   "Dustin Hoffman",
+   "Jack Nicholson"
+  ]
+ },
+ {
+  "id": "men-in-black-1",
+  "movie": "men-in-black",
+  "q": "In Men in Black, what device erases people's memories?",
+  "a": "The neuralyzer",
+  "w": [
+   "The deatomizer",
+   "The mind wiper",
+   "The flasher ray"
+  ]
+ },
+ {
+  "id": "men-in-black-2",
+  "movie": "men-in-black",
+  "q": "Who plays Agent K in Men in Black?",
+  "a": "Tommy Lee Jones",
+  "w": [
+   "Harrison Ford",
+   "Gene Hackman",
+   "Kevin Costner"
+  ]
+ },
+ {
+  "id": "men-in-black-3",
+  "movie": "men-in-black",
+  "q": "In Men in Black, what is Agent J's tiny but powerful gun called?",
+  "a": "The Noisy Cricket",
+  "w": [
+   "The Big Bang",
+   "The Tiny Thunder",
+   "The Pocket Rocket"
+  ]
+ },
+ {
+  "id": "men-in-black-4",
+  "movie": "men-in-black",
+  "q": "In Men in Black, what kind of alien wears Edgar's skin?",
+  "a": "A giant bug",
+  "w": [
+   "A lizard",
+   "A squid",
+   "A worm"
+  ]
+ },
+ {
+  "id": "men-in-black-5",
+  "movie": "men-in-black",
+  "q": "In Men in Black, where is the missing galaxy hidden?",
+  "a": "On a cat's collar",
+  "w": [
+   "In a pocket watch",
+   "In a ring box",
+   "On a dog tag"
+  ]
+ },
+ {
+  "id": "miss-congeniality-1",
+  "movie": "miss-congeniality",
+  "q": "Who plays FBI agent Gracie Hart in Miss Congeniality?",
+  "a": "Sandra Bullock",
+  "w": [
+   "Julia Roberts",
+   "Meg Ryan",
+   "Reese Witherspoon"
+  ]
+ },
+ {
+  "id": "miss-congeniality-2",
+  "movie": "miss-congeniality",
+  "q": "In Miss Congeniality, Gracie goes undercover in which pageant?",
+  "a": "Miss United States",
+  "w": [
+   "Miss America",
+   "Miss USA",
+   "Miss Universe"
+  ]
+ },
+ {
+  "id": "miss-congeniality-3",
+  "movie": "miss-congeniality",
+  "q": "In Miss Congeniality, which state does 'Gracie Lou Freebush' represent?",
+  "a": "New Jersey",
+  "w": [
+   "New York",
+   "Texas",
+   "Ohio"
+  ]
+ },
+ {
+  "id": "miss-congeniality-4",
+  "movie": "miss-congeniality",
+  "q": "In Miss Congeniality, what is Gracie's 'perfect date'?",
+  "a": "April 25th",
+  "w": [
+   "May 1st",
+   "June 21st",
+   "October 3rd"
+  ]
+ },
+ {
+  "id": "miss-congeniality-5",
+  "movie": "miss-congeniality",
+  "q": "Who plays pageant coach Victor Melling in Miss Congeniality?",
+  "a": "Michael Caine",
+  "w": [
+   "Anthony Hopkins",
+   "Ian McKellen",
+   "Christopher Plummer"
+  ]
+ },
+ {
+  "id": "moana-1",
+  "movie": "moana",
+  "q": "Who voices Maui in Moana?",
+  "a": "Dwayne Johnson",
+  "w": [
+   "Jason Momoa",
+   "Vin Diesel",
+   "Kevin Hart"
+  ]
+ },
+ {
+  "id": "moana-2",
+  "movie": "moana",
+  "q": "In Moana, what is the name of the rooster?",
+  "a": "Heihei",
+  "w": [
+   "Pua",
+   "Tamatoa",
+   "Kakamora"
+  ]
+ },
+ {
+  "id": "moana-3",
+  "movie": "moana",
+  "q": "In Moana, whose heart did Maui steal?",
+  "a": "Te Fiti",
+  "w": [
+   "Tamatoa",
+   "Lalotai",
+   "Motunui"
+  ]
+ },
+ {
+  "id": "moana-4",
+  "movie": "moana",
+  "q": "In Moana, which song does Maui sing?",
+  "a": "You're Welcome",
+  "w": [
+   "How Far I'll Go",
+   "Shiny",
+   "Where You Are"
+  ]
+ },
+ {
+  "id": "moana-5",
+  "movie": "moana",
+  "q": "Who co-wrote the songs for Moana?",
+  "a": "Lin-Manuel Miranda",
+  "w": [
+   "Alan Menken",
+   "Elton John",
+   "Benj Pasek"
+  ]
+ },
+ {
+  "id": "monsters-inc-1",
+  "movie": "monsters-inc",
+  "q": "Who voices Mike Wazowski in Monsters, Inc.?",
+  "a": "Billy Crystal",
+  "w": [
+   "Robin Williams",
+   "Steve Martin",
+   "Eddie Murphy"
+  ]
+ },
+ {
+  "id": "monsters-inc-2",
+  "movie": "monsters-inc",
+  "q": "Who voices Sulley in Monsters, Inc.?",
+  "a": "John Goodman",
+  "w": [
+   "Kevin James",
+   "James Gandolfini",
+   "Tim Allen"
+  ]
+ },
+ {
+  "id": "monsters-inc-3",
+  "movie": "monsters-inc",
+  "q": "In Monsters, Inc., what does Sulley name the little girl?",
+  "a": "Boo",
+  "w": [
+   "Dot",
+   "Bean",
+   "Peanut"
+  ]
+ },
+ {
+  "id": "monsters-inc-4",
+  "movie": "monsters-inc",
+  "q": "In Monsters, Inc., what powers Monstropolis at the start of the film?",
+  "a": "Children's screams",
+  "w": [
+   "Children's dreams",
+   "Children's tears",
+   "Monster sweat"
+  ]
+ },
+ {
+  "id": "monsters-inc-5",
+  "movie": "monsters-inc",
+  "q": "In Monsters, Inc., which monster can turn invisible?",
+  "a": "Randall",
+  "w": [
+   "Fungus",
+   "Roz",
+   "Celia"
+  ]
+ },
+ {
+  "id": "mrs-doubtfire-1",
+  "movie": "mrs-doubtfire",
+  "q": "Who plays Mrs. Doubtfire?",
+  "a": "Robin Williams",
+  "w": [
+   "Dustin Hoffman",
+   "Steve Martin",
+   "Martin Short"
+  ]
+ },
+ {
+  "id": "mrs-doubtfire-2",
+  "movie": "mrs-doubtfire",
+  "q": "In which city is Mrs. Doubtfire set?",
+  "a": "San Francisco",
+  "w": [
+   "Seattle",
+   "Boston",
+   "Chicago"
+  ]
+ },
+ {
+  "id": "mrs-doubtfire-3",
+  "movie": "mrs-doubtfire",
+  "q": "Who plays Daniel's wife Miranda in Mrs. Doubtfire?",
+  "a": "Sally Field",
+  "w": [
+   "Meryl Streep",
+   "Diane Keaton",
+   "Goldie Hawn"
+  ]
+ },
+ {
+  "id": "mrs-doubtfire-4",
+  "movie": "mrs-doubtfire",
+  "q": "Who plays Stu, Miranda's new boyfriend, in Mrs. Doubtfire?",
+  "a": "Pierce Brosnan",
+  "w": [
+   "Kevin Kline",
+   "Tom Selleck",
+   "Richard Gere"
+  ]
+ },
+ {
+  "id": "mrs-doubtfire-5",
+  "movie": "mrs-doubtfire",
+  "q": "In Mrs. Doubtfire, what does Daniel slip into Stu's dinner?",
+  "a": "Cayenne pepper",
+  "w": [
+   "Garlic",
+   "Peanuts",
+   "Hot sauce"
+  ]
+ },
+ {
+  "id": "the-muppet-christmas-carol-1",
+  "movie": "the-muppet-christmas-carol",
+  "q": "Who plays Scrooge in The Muppet Christmas Carol?",
+  "a": "Michael Caine",
+  "w": [
+   "Patrick Stewart",
+   "Albert Finney",
+   "Ian McKellen"
+  ]
+ },
+ {
+  "id": "the-muppet-christmas-carol-2",
+  "movie": "the-muppet-christmas-carol",
+  "q": "In The Muppet Christmas Carol, who narrates as Charles Dickens?",
+  "a": "Gonzo",
+  "w": [
+   "Kermit",
+   "Fozzie",
+   "Rizzo"
+  ]
+ },
+ {
+  "id": "the-muppet-christmas-carol-3",
+  "movie": "the-muppet-christmas-carol",
+  "q": "In The Muppet Christmas Carol, which role does Kermit play?",
+  "a": "Bob Cratchit",
+  "w": [
+   "Jacob Marley",
+   "Fred",
+   "Fezziwig"
+  ]
+ },
+ {
+  "id": "the-muppet-christmas-carol-4",
+  "movie": "the-muppet-christmas-carol",
+  "q": "In The Muppet Christmas Carol, who play the ghosts of the Marley brothers?",
+  "a": "Statler and Waldorf",
+  "w": [
+   "Gonzo and Rizzo",
+   "Bunsen and Beaker",
+   "Fozzie and Animal"
+  ]
+ },
+ {
+  "id": "the-muppet-christmas-carol-5",
+  "movie": "the-muppet-christmas-carol",
+  "q": "In The Muppet Christmas Carol, which role does Miss Piggy play?",
+  "a": "Mrs. Cratchit",
+  "w": [
+   "Belle",
+   "Mrs. Fezziwig",
+   "Ghost of Christmas Past"
+  ]
+ },
+ {
+  "id": "my-big-fat-greek-wedding-1",
+  "movie": "my-big-fat-greek-wedding",
+  "q": "In My Big Fat Greek Wedding, what does Gus use to cure everything?",
+  "a": "Windex",
+  "w": [
+   "Olive oil",
+   "Vinegar",
+   "Ouzo"
+  ]
+ },
+ {
+  "id": "my-big-fat-greek-wedding-2",
+  "movie": "my-big-fat-greek-wedding",
+  "q": "In My Big Fat Greek Wedding, Aunt Voula is shocked that Ian doesn't eat what?",
+  "a": "Meat",
+  "w": [
+   "Bread",
+   "Cheese",
+   "Fish"
+  ]
+ },
+ {
+  "id": "my-big-fat-greek-wedding-3",
+  "movie": "my-big-fat-greek-wedding",
+  "q": "Who wrote and stars as Toula in My Big Fat Greek Wedding?",
+  "a": "Nia Vardalos",
+  "w": [
+   "Marisa Tomei",
+   "Rita Wilson",
+   "Debra Messing"
+  ]
+ },
+ {
+  "id": "my-big-fat-greek-wedding-4",
+  "movie": "my-big-fat-greek-wedding",
+  "q": "In My Big Fat Greek Wedding, which cake from Ian's mom confuses the family?",
+  "a": "A Bundt cake",
+  "w": [
+   "An angel food cake",
+   "A pound cake",
+   "A cheesecake"
+  ]
+ },
+ {
+  "id": "my-big-fat-greek-wedding-5",
+  "movie": "my-big-fat-greek-wedding",
+  "q": "Who plays Ian Miller in My Big Fat Greek Wedding?",
+  "a": "John Corbett",
+  "w": [
+   "John Cusack",
+   "Matthew Perry",
+   "Mark Ruffalo"
+  ]
+ },
+ {
+  "id": "napoleon-dynamite-1",
+  "movie": "napoleon-dynamite",
+  "q": "In Napoleon Dynamite, what does Pedro run for?",
+  "a": "Class president",
+  "w": [
+   "Prom king",
+   "Student treasurer",
+   "Team captain"
+  ]
+ },
+ {
+  "id": "napoleon-dynamite-2",
+  "movie": "napoleon-dynamite",
+  "q": "In Napoleon Dynamite, which song does Napoleon dance to at the assembly?",
+  "a": "Canned Heat",
+  "w": [
+   "Footloose",
+   "Billie Jean",
+   "Ice Ice Baby"
+  ]
+ },
+ {
+  "id": "napoleon-dynamite-3",
+  "movie": "napoleon-dynamite",
+  "q": "In Napoleon Dynamite, what is the name of the llama?",
+  "a": "Tina",
+  "w": [
+   "Lucy",
+   "Bessie",
+   "Daisy"
+  ]
+ },
+ {
+  "id": "napoleon-dynamite-4",
+  "movie": "napoleon-dynamite",
+  "q": "In which state is Napoleon Dynamite set?",
+  "a": "Idaho",
+  "w": [
+   "Utah",
+   "Wyoming",
+   "Montana"
+  ]
+ },
+ {
+  "id": "napoleon-dynamite-5",
+  "movie": "napoleon-dynamite",
+  "q": "In Napoleon Dynamite, what is the name of Kip's online girlfriend?",
+  "a": "LaFawnduh",
+  "w": [
+   "Deb",
+   "Trisha",
+   "Summer"
+  ]
+ },
+ {
+  "id": "national-lampoons-christmas-vacation-1",
+  "movie": "national-lampoons-christmas-vacation",
+  "q": "Who plays Clark Griswold in Christmas Vacation?",
+  "a": "Chevy Chase",
+  "w": [
+   "Steve Martin",
+   "Bill Murray",
+   "John Candy"
+  ]
+ },
+ {
+  "id": "national-lampoons-christmas-vacation-2",
+  "movie": "national-lampoons-christmas-vacation",
+  "q": "Who plays Cousin Eddie in Christmas Vacation?",
+  "a": "Randy Quaid",
+  "w": [
+   "John Candy",
+   "Dan Aykroyd",
+   "John Goodman"
+  ]
+ },
+ {
+  "id": "national-lampoons-christmas-vacation-3",
+  "movie": "national-lampoons-christmas-vacation",
+  "q": "In Christmas Vacation, what does Clark get instead of his Christmas bonus?",
+  "a": "Jelly of the Month Club",
+  "w": [
+   "Fruitcake of the Month Club",
+   "Cheese of the Month Club",
+   "Wine of the Month Club"
+  ]
+ },
+ {
+  "id": "national-lampoons-christmas-vacation-4",
+  "movie": "national-lampoons-christmas-vacation",
+  "q": "In Christmas Vacation, how many twinkle lights does Clark put on the house?",
+  "a": "25,000",
+  "w": [
+   "10,000",
+   "50,000",
+   "100,000"
+  ]
+ },
+ {
+  "id": "national-lampoons-christmas-vacation-5",
+  "movie": "national-lampoons-christmas-vacation",
+  "q": "In Christmas Vacation, what does Clark plan to buy with his bonus?",
+  "a": "A swimming pool",
+  "w": [
+   "A hot tub",
+   "A new car",
+   "A boat"
+  ]
+ },
+ {
+  "id": "the-notebook-1",
+  "movie": "the-notebook",
+  "q": "Who plays Allie in The Notebook?",
+  "a": "Rachel McAdams",
+  "w": [
+   "Amanda Seyfried",
+   "Anne Hathaway",
+   "Kate Hudson"
+  ]
+ },
+ {
+  "id": "the-notebook-2",
+  "movie": "the-notebook",
+  "q": "In The Notebook, how many letters does Noah write to Allie?",
+  "a": "365",
+  "w": [
+   "52",
+   "100",
+   "1,000"
+  ]
+ },
+ {
+  "id": "the-notebook-3",
+  "movie": "the-notebook",
+  "q": "Who wrote the novel The Notebook?",
+  "a": "Nicholas Sparks",
+  "w": [
+   "John Grisham",
+   "Stephen King",
+   "James Patterson"
+  ]
+ },
+ {
+  "id": "the-notebook-4",
+  "movie": "the-notebook",
+  "q": "In The Notebook, what does Noah restore, hoping for Allie?",
+  "a": "An old house",
+  "w": [
+   "A boat",
+   "A barn",
+   "A car"
+  ]
+ },
+ {
+  "id": "the-notebook-5",
+  "movie": "the-notebook",
+  "q": "In The Notebook, Allie says: 'If you're a bird, I'm a ___.'",
+  "a": "Bird",
+  "w": [
+   "Tree",
+   "Cloud",
+   "Fish"
+  ]
+ },
+ {
+  "id": "oceans-eleven-1",
+  "movie": "oceans-eleven",
+  "q": "In Ocean's Eleven, how many casinos' money is in the vault they rob?",
+  "a": "3",
+  "w": [
+   "1",
+   "2",
+   "4"
+  ]
+ },
+ {
+  "id": "oceans-eleven-2",
+  "movie": "oceans-eleven",
+  "q": "Who plays Rusty Ryan in Ocean's Eleven (2001)?",
+  "a": "Brad Pitt",
+  "w": [
+   "Matt Damon",
+   "Ben Affleck",
+   "Mark Wahlberg"
+  ]
+ },
+ {
+  "id": "oceans-eleven-3",
+  "movie": "oceans-eleven",
+  "q": "Who plays casino owner Terry Benedict in Ocean's Eleven?",
+  "a": "Andy Garcia",
+  "w": [
+   "Al Pacino",
+   "Ray Liotta",
+   "Joe Pesci"
+  ]
+ },
+ {
+  "id": "oceans-eleven-4",
+  "movie": "oceans-eleven",
+  "q": "In Ocean's Eleven, which casino's vault does the crew rob?",
+  "a": "The Bellagio",
+  "w": [
+   "Caesars Palace",
+   "The Venetian",
+   "Luxor"
+  ]
+ },
+ {
+  "id": "oceans-eleven-5",
+  "movie": "oceans-eleven",
+  "q": "Who plays Danny's ex-wife Tess in Ocean's Eleven?",
+  "a": "Julia Roberts",
+  "w": [
+   "Catherine Zeta-Jones",
+   "Sandra Bullock",
+   "Nicole Kidman"
+  ]
+ },
+ {
+  "id": "office-space-1",
+  "movie": "office-space",
+  "q": "In Office Space, what object does Milton refuse to give up?",
+  "a": "His red stapler",
+  "w": [
+   "His coffee mug",
+   "His desk lamp",
+   "His radio"
+  ]
+ },
+ {
+  "id": "office-space-2",
+  "movie": "office-space",
+  "q": "In Office Space, which reports need the new cover sheets?",
+  "a": "TPS reports",
+  "w": [
+   "QA reports",
+   "TMS reports",
+   "ROI reports"
+  ]
+ },
+ {
+  "id": "office-space-3",
+  "movie": "office-space",
+  "q": "In Office Space, where do the guys smash the printer?",
+  "a": "In a field",
+  "w": [
+   "In the parking lot",
+   "In a dumpster",
+   "On the roof"
+  ]
+ },
+ {
+  "id": "office-space-4",
+  "movie": "office-space",
+  "q": "In Office Space, what does Joanna's boss want more of on her uniform?",
+  "a": "Flair",
+  "w": [
+   "Buttons",
+   "Sparkle",
+   "Pep"
+  ]
+ },
+ {
+  "id": "office-space-5",
+  "movie": "office-space",
+  "q": "Who wrote and directed Office Space?",
+  "a": "Mike Judge",
+  "w": [
+   "Kevin Smith",
+   "Judd Apatow",
+   "Adam McKay"
+  ]
+ },
+ {
+  "id": "the-parent-trap-1",
+  "movie": "the-parent-trap",
+  "q": "Who plays the twins in The Parent Trap (1998)?",
+  "a": "Lindsay Lohan",
+  "w": [
+   "Mary-Kate Olsen",
+   "Hilary Duff",
+   "Amanda Bynes"
+  ]
+ },
+ {
+  "id": "the-parent-trap-2",
+  "movie": "the-parent-trap",
+  "q": "In The Parent Trap (1998), at which summer camp do the twins meet?",
+  "a": "Camp Walden",
+  "w": [
+   "Camp Crystal Lake",
+   "Camp Wildwood",
+   "Camp Pine Lake"
+  ]
+ },
+ {
+  "id": "the-parent-trap-3",
+  "movie": "the-parent-trap",
+  "q": "In The Parent Trap (1998), Hallie lives in California. Where does Annie live?",
+  "a": "London",
+  "w": [
+   "Paris",
+   "Dublin",
+   "Edinburgh"
+  ]
+ },
+ {
+  "id": "the-parent-trap-4",
+  "movie": "the-parent-trap",
+  "q": "In The Parent Trap (1998), what does the twins' dad own in Napa?",
+  "a": "A vineyard",
+  "w": [
+   "A ranch",
+   "A horse farm",
+   "An orchard"
+  ]
+ },
+ {
+  "id": "the-parent-trap-5",
+  "movie": "the-parent-trap",
+  "q": "In The Parent Trap (1998), what is the name of Nick's young fiancee?",
+  "a": "Meredith",
+  "w": [
+   "Vanessa",
+   "Chessy",
+   "Monica"
+  ]
+ },
+ {
+  "id": "pirates-of-the-caribbean-the-curse-of-the-black-pearl-1",
+  "movie": "pirates-of-the-caribbean-the-curse-of-the-black-pearl",
+  "q": "Who plays Captain Barbossa in Pirates of the Caribbean?",
+  "a": "Geoffrey Rush",
+  "w": [
+   "Bill Nighy",
+   "Ian McShane",
+   "Jonathan Pryce"
+  ]
+ },
+ {
+  "id": "pirates-of-the-caribbean-the-curse-of-the-black-pearl-2",
+  "movie": "pirates-of-the-caribbean-the-curse-of-the-black-pearl",
+  "q": "In Curse of the Black Pearl, what do the cursed pirates become in moonlight?",
+  "a": "Skeletons",
+  "w": [
+   "Ghosts",
+   "Zombies",
+   "Sea monsters"
+  ]
+ },
+ {
+  "id": "pirates-of-the-caribbean-the-curse-of-the-black-pearl-3",
+  "movie": "pirates-of-the-caribbean-the-curse-of-the-black-pearl",
+  "q": "In Curse of the Black Pearl, what stolen treasure caused the curse?",
+  "a": "Aztec gold",
+  "w": [
+   "Spanish silver",
+   "Mayan jade",
+   "Pirate rubies"
+  ]
+ },
+ {
+  "id": "pirates-of-the-caribbean-the-curse-of-the-black-pearl-4",
+  "movie": "pirates-of-the-caribbean-the-curse-of-the-black-pearl",
+  "q": "Who plays Elizabeth Swann in Pirates of the Caribbean?",
+  "a": "Keira Knightley",
+  "w": [
+   "Natalie Portman",
+   "Kate Beckinsale",
+   "Kate Winslet"
+  ]
+ },
+ {
+  "id": "pirates-of-the-caribbean-the-curse-of-the-black-pearl-5",
+  "movie": "pirates-of-the-caribbean-the-curse-of-the-black-pearl",
+  "q": "Pirates of the Caribbean is based on what?",
+  "a": "A Disney theme park ride",
+  "w": [
+   "A novel",
+   "A comic book",
+   "A video game"
+  ]
+ },
+ {
+  "id": "pitch-perfect-1",
+  "movie": "pitch-perfect",
+  "q": "In Pitch Perfect, which a cappella group does Beca join?",
+  "a": "The Barden Bellas",
+  "w": [
+   "The Treblemakers",
+   "The Footnotes",
+   "The Harmonics"
+  ]
+ },
+ {
+  "id": "pitch-perfect-2",
+  "movie": "pitch-perfect",
+  "q": "Who plays Beca in Pitch Perfect?",
+  "a": "Anna Kendrick",
+  "w": [
+   "Emma Stone",
+   "Mila Kunis",
+   "Kristen Bell"
+  ]
+ },
+ {
+  "id": "pitch-perfect-3",
+  "movie": "pitch-perfect",
+  "q": "In Pitch Perfect, what does Beca use as a prop in her audition song?",
+  "a": "A cup",
+  "w": [
+   "A pencil",
+   "A shoe",
+   "A drum"
+  ]
+ },
+ {
+  "id": "pitch-perfect-4",
+  "movie": "pitch-perfect",
+  "q": "Who plays Fat Amy in Pitch Perfect?",
+  "a": "Rebel Wilson",
+  "w": [
+   "Melissa McCarthy",
+   "Kristen Wiig",
+   "Mindy Kaling"
+  ]
+ },
+ {
+  "id": "pitch-perfect-5",
+  "movie": "pitch-perfect",
+  "q": "In Pitch Perfect, which movie does Jesse push Beca to watch, inspiring the Bellas' final song?",
+  "a": "The Breakfast Club",
+  "w": [
+   "Sixteen Candles",
+   "Pretty in Pink",
+   "Ferris Bueller's Day Off"
+  ]
+ },
+ {
+  "id": "pretty-woman-1",
+  "movie": "pretty-woman",
+  "q": "Who plays Edward Lewis in Pretty Woman?",
+  "a": "Richard Gere",
+  "w": [
+   "Tom Cruise",
+   "Michael Douglas",
+   "Kevin Costner"
+  ]
+ },
+ {
+  "id": "pretty-woman-2",
+  "movie": "pretty-woman",
+  "q": "In Pretty Woman, Vivian tells the shop clerks: 'Big mistake. Big. ___.'",
+  "a": "Huge",
+  "w": [
+   "Massive",
+   "Giant",
+   "Enormous"
+  ]
+ },
+ {
+  "id": "pretty-woman-3",
+  "movie": "pretty-woman",
+  "q": "Who sang the song 'Oh, Pretty Woman'?",
+  "a": "Roy Orbison",
+  "w": [
+   "Elvis Presley",
+   "Buddy Holly",
+   "Chuck Berry"
+  ]
+ },
+ {
+  "id": "pretty-woman-4",
+  "movie": "pretty-woman",
+  "q": "In Pretty Woman, which opera does Edward take Vivian to?",
+  "a": "La Traviata",
+  "w": [
+   "Carmen",
+   "Madama Butterfly",
+   "The Magic Flute"
+  ]
+ },
+ {
+  "id": "pretty-woman-5",
+  "movie": "pretty-woman",
+  "q": "In Pretty Woman, which hotel does Edward stay at?",
+  "a": "The Beverly Wilshire",
+  "w": [
+   "The Beverly Hills Hotel",
+   "Chateau Marmont",
+   "The Ritz-Carlton"
+  ]
+ },
+ {
+  "id": "the-princess-bride-1",
+  "movie": "the-princess-bride",
+  "q": "In The Princess Bride, what does Westley always say to Buttercup?",
+  "a": "As you wish",
+  "w": [
+   "As you like",
+   "As you say",
+   "If you please"
+  ]
+ },
+ {
+  "id": "the-princess-bride-2",
+  "movie": "the-princess-bride",
+  "q": "In The Princess Bride: 'My name is Inigo Montoya. You killed my ___.'",
+  "a": "Father",
+  "w": [
+   "Brother",
+   "Mother",
+   "Master"
+  ]
+ },
+ {
+  "id": "the-princess-bride-3",
+  "movie": "the-princess-bride",
+  "q": "In The Princess Bride, which word does Vizzini keep repeating?",
+  "a": "Inconceivable",
+  "w": [
+   "Unbelievable",
+   "Impossible",
+   "Outrageous"
+  ]
+ },
+ {
+  "id": "the-princess-bride-4",
+  "movie": "the-princess-bride",
+  "q": "In The Princess Bride, what does R.O.U.S. stand for?",
+  "a": "Rodents of Unusual Size",
+  "w": [
+   "Rats of Unusual Strength",
+   "Rodents of Uncommon Speed",
+   "Rats of Unnatural Size"
+  ]
+ },
+ {
+  "id": "the-princess-bride-5",
+  "movie": "the-princess-bride",
+  "q": "In The Princess Bride, Westley returns as which feared pirate?",
+  "a": "The Dread Pirate Roberts",
+  "w": [
+   "Captain Blackheart",
+   "Black Bart",
+   "Long John Silver"
+  ]
+ },
+ {
+  "id": "the-princess-diaries-1",
+  "movie": "the-princess-diaries",
+  "q": "Who plays Queen Clarisse in The Princess Diaries?",
+  "a": "Julie Andrews",
+  "w": [
+   "Maggie Smith",
+   "Judi Dench",
+   "Helen Mirren"
+  ]
+ },
+ {
+  "id": "the-princess-diaries-2",
+  "movie": "the-princess-diaries",
+  "q": "In The Princess Diaries, which country will Mia rule?",
+  "a": "Genovia",
+  "w": [
+   "Aldovia",
+   "Florin",
+   "Belgravia"
+  ]
+ },
+ {
+  "id": "the-princess-diaries-3",
+  "movie": "the-princess-diaries",
+  "q": "In which city does Mia live in The Princess Diaries?",
+  "a": "San Francisco",
+  "w": [
+   "Seattle",
+   "Chicago",
+   "Boston"
+  ]
+ },
+ {
+  "id": "the-princess-diaries-4",
+  "movie": "the-princess-diaries",
+  "q": "In The Princess Diaries, what kind of building do Mia and her mom live in?",
+  "a": "An old firehouse",
+  "w": [
+   "A lighthouse",
+   "A church",
+   "A warehouse"
+  ]
+ },
+ {
+  "id": "the-princess-diaries-5",
+  "movie": "the-princess-diaries",
+  "q": "Who directed The Princess Diaries?",
+  "a": "Garry Marshall",
+  "w": [
+   "Nora Ephron",
+   "Rob Reiner",
+   "Nancy Meyers"
+  ]
+ },
+ {
+  "id": "raiders-of-the-lost-ark-1",
+  "movie": "raiders-of-the-lost-ark",
+  "q": "In Raiders of the Lost Ark, what is Indiana Jones afraid of?",
+  "a": "Snakes",
+  "w": [
+   "Spiders",
+   "Rats",
+   "Scorpions"
+  ]
+ },
+ {
+  "id": "raiders-of-the-lost-ark-2",
+  "movie": "raiders-of-the-lost-ark",
+  "q": "In Raiders of the Lost Ark, in which country do the Nazis dig for the Ark?",
+  "a": "Egypt",
+  "w": [
+   "Jordan",
+   "Turkey",
+   "Iraq"
+  ]
+ },
+ {
+  "id": "raiders-of-the-lost-ark-3",
+  "movie": "raiders-of-the-lost-ark",
+  "q": "In Raiders of the Lost Ark's opening, what chases Indy out of the temple?",
+  "a": "A giant boulder",
+  "w": [
+   "A flood",
+   "A wall of fire",
+   "A swarm of spiders"
+  ]
+ },
+ {
+  "id": "raiders-of-the-lost-ark-4",
+  "movie": "raiders-of-the-lost-ark",
+  "q": "Who directed Raiders of the Lost Ark?",
+  "a": "Steven Spielberg",
+  "w": [
+   "George Lucas",
+   "Robert Zemeckis",
+   "Ron Howard"
+  ]
+ },
+ {
+  "id": "raiders-of-the-lost-ark-5",
+  "movie": "raiders-of-the-lost-ark",
+  "q": "Who plays Marion Ravenwood in Raiders of the Lost Ark?",
+  "a": "Karen Allen",
+  "w": [
+   "Kate Capshaw",
+   "Sigourney Weaver",
+   "Carrie Fisher"
+  ]
+ },
+ {
+  "id": "rocky-1",
+  "movie": "rocky",
+  "q": "In Rocky, what city does Rocky Balboa live in?",
+  "a": "Philadelphia",
+  "w": [
+   "Pittsburgh",
+   "Boston",
+   "New York"
+  ]
+ },
+ {
+  "id": "rocky-2",
+  "movie": "rocky",
+  "q": "In Rocky, who does Rocky fight for the heavyweight title?",
+  "a": "Apollo Creed",
+  "w": [
+   "Clubber Lang",
+   "Ivan Drago",
+   "Spider Rico"
+  ]
+ },
+ {
+  "id": "rocky-3",
+  "movie": "rocky",
+  "q": "In Rocky, what is the name of the shy pet-store clerk Rocky falls for?",
+  "a": "Adrian",
+  "w": [
+   "Marie",
+   "Gloria",
+   "Angela"
+  ]
+ },
+ {
+  "id": "rocky-4",
+  "movie": "rocky",
+  "q": "In Rocky, what is Rocky Balboa's boxing nickname?",
+  "a": "The Italian Stallion",
+  "w": [
+   "The Brooklyn Bomber",
+   "The Philly Hammer",
+   "Iron Mike"
+  ]
+ },
+ {
+  "id": "rocky-5",
+  "movie": "rocky",
+  "q": "Who wrote the screenplay for Rocky?",
+  "a": "Sylvester Stallone",
+  "w": [
+   "Paul Schrader",
+   "William Goldman",
+   "Robert Towne"
+  ]
+ },
+ {
+  "id": "rush-hour-1",
+  "movie": "rush-hour",
+  "q": "In Rush Hour, Jackie Chan's Inspector Lee comes from which city?",
+  "a": "Hong Kong",
+  "w": [
+   "Shanghai",
+   "Beijing",
+   "Taipei"
+  ]
+ },
+ {
+  "id": "rush-hour-2",
+  "movie": "rush-hour",
+  "q": "Who plays LAPD Detective James Carter in Rush Hour?",
+  "a": "Chris Tucker",
+  "w": [
+   "Eddie Murphy",
+   "Martin Lawrence",
+   "Chris Rock"
+  ]
+ },
+ {
+  "id": "rush-hour-3",
+  "movie": "rush-hour",
+  "q": "In Rush Hour, which city does most of the action take place in?",
+  "a": "Los Angeles",
+  "w": [
+   "New York",
+   "Chicago",
+   "San Francisco"
+  ]
+ },
+ {
+  "id": "rush-hour-4",
+  "movie": "rush-hour",
+  "q": "In Rush Hour, who is kidnapped at the start of the case?",
+  "a": "The Chinese consul's daughter",
+  "w": [
+   "The consul's wife",
+   "Carter's partner",
+   "Lee's brother"
+  ]
+ },
+ {
+  "id": "rush-hour-5",
+  "movie": "rush-hour",
+  "q": "Rush Hour: \"Do you understand the words that are coming out of my ___?\"",
+  "a": "Mouth",
+  "w": [
+   "Lips",
+   "Face",
+   "Head"
+  ]
+ },
+ {
+  "id": "the-sandlot-1",
+  "movie": "the-sandlot",
+  "q": "In The Sandlot, what do the kids call the huge dog behind the fence?",
+  "a": "The Beast",
+  "w": [
+   "The Monster",
+   "The Giant",
+   "The Brute"
+  ]
+ },
+ {
+  "id": "the-sandlot-2",
+  "movie": "the-sandlot",
+  "q": "In The Sandlot, whose autograph is on the baseball Smalls borrows?",
+  "a": "Babe Ruth",
+  "w": [
+   "Mickey Mantle",
+   "Lou Gehrig",
+   "Ty Cobb"
+  ]
+ },
+ {
+  "id": "the-sandlot-3",
+  "movie": "the-sandlot",
+  "q": "The Sandlot: \"You're killing me, ___!\"",
+  "a": "Smalls",
+  "w": [
+   "Squints",
+   "Ham",
+   "Benny"
+  ]
+ },
+ {
+  "id": "the-sandlot-4",
+  "movie": "the-sandlot",
+  "q": "In The Sandlot, what does Squints fake at the pool to get a kiss from Wendy?",
+  "a": "Drowning",
+  "w": [
+   "A broken leg",
+   "Fainting",
+   "A bee sting"
+  ]
+ },
+ {
+  "id": "the-sandlot-5",
+  "movie": "the-sandlot",
+  "q": "In The Sandlot, what is Benny Rodriguez's nickname?",
+  "a": "The Jet",
+  "w": [
+   "The Rocket",
+   "The Flash",
+   "The Bullet"
+  ]
+ },
+ {
+  "id": "the-santa-clause-1",
+  "movie": "the-santa-clause",
+  "q": "Who plays Scott Calvin in The Santa Clause?",
+  "a": "Tim Allen",
+  "w": [
+   "Steve Martin",
+   "Chevy Chase",
+   "Robin Williams"
+  ]
+ },
+ {
+  "id": "the-santa-clause-2",
+  "movie": "the-santa-clause",
+  "q": "In The Santa Clause, what happens to the original Santa on Scott's roof?",
+  "a": "He falls off",
+  "w": [
+   "He gets stuck in the chimney",
+   "His sleigh breaks down",
+   "He announces he is retiring"
+  ]
+ },
+ {
+  "id": "the-santa-clause-3",
+  "movie": "the-santa-clause",
+  "q": "In The Santa Clause, what is the name of Scott's son?",
+  "a": "Charlie",
+  "w": [
+   "Danny",
+   "Kevin",
+   "Tommy"
+  ]
+ },
+ {
+  "id": "the-santa-clause-4",
+  "movie": "the-santa-clause",
+  "q": "In The Santa Clause, what is the name of the head elf?",
+  "a": "Bernard",
+  "w": [
+   "Hermey",
+   "Buddy",
+   "Jingle"
+  ]
+ },
+ {
+  "id": "the-santa-clause-5",
+  "movie": "the-santa-clause",
+  "q": "In The Santa Clause, what is Neil's job?",
+  "a": "Psychiatrist",
+  "w": [
+   "Dentist",
+   "Lawyer",
+   "Accountant"
+  ]
+ },
+ {
+  "id": "school-of-rock-1",
+  "movie": "school-of-rock",
+  "q": "Who plays Dewey Finn in School of Rock?",
+  "a": "Jack Black",
+  "w": [
+   "Will Ferrell",
+   "Seth Rogen",
+   "Jason Segel"
+  ]
+ },
+ {
+  "id": "school-of-rock-2",
+  "movie": "school-of-rock",
+  "q": "In School of Rock, whose name does Dewey use to get the substitute teaching job?",
+  "a": "His roommate's",
+  "w": [
+   "His brother's",
+   "His father's",
+   "His landlord's"
+  ]
+ },
+ {
+  "id": "school-of-rock-3",
+  "movie": "school-of-rock",
+  "q": "Who plays Principal Rosalie Mullins in School of Rock?",
+  "a": "Joan Cusack",
+  "w": [
+   "Sarah Silverman",
+   "Kathy Bates",
+   "Allison Janney"
+  ]
+ },
+ {
+  "id": "school-of-rock-4",
+  "movie": "school-of-rock",
+  "q": "In School of Rock, what contest does Dewey's class band enter?",
+  "a": "Battle of the Bands",
+  "w": [
+   "A school talent show",
+   "A state fair contest",
+   "A TV singing show"
+  ]
+ },
+ {
+  "id": "school-of-rock-5",
+  "movie": "school-of-rock",
+  "q": "Who directed School of Rock (2003)?",
+  "a": "Richard Linklater",
+  "w": [
+   "Judd Apatow",
+   "Wes Anderson",
+   "Todd Phillips"
+  ]
+ },
+ {
+  "id": "shrek-1",
+  "movie": "shrek",
+  "q": "Who voices Shrek in the 2001 film?",
+  "a": "Mike Myers",
+  "w": [
+   "Adam Sandler",
+   "Jim Carrey",
+   "Chris Farley"
+  ]
+ },
+ {
+  "id": "shrek-2",
+  "movie": "shrek",
+  "q": "Who voices Donkey in Shrek?",
+  "a": "Eddie Murphy",
+  "w": [
+   "Chris Rock",
+   "Martin Lawrence",
+   "Kevin Hart"
+  ]
+ },
+ {
+  "id": "shrek-3",
+  "movie": "shrek",
+  "q": "In Shrek, which ruler sends Shrek to rescue Princess Fiona?",
+  "a": "Lord Farquaad",
+  "w": [
+   "Prince Charming",
+   "Rumpelstiltskin",
+   "King Harold"
+  ]
+ },
+ {
+  "id": "shrek-4",
+  "movie": "shrek",
+  "q": "Which Smash Mouth song plays over the opening of Shrek?",
+  "a": "All Star",
+  "w": [
+   "Walking on Sunshine",
+   "Mr. Blue Sky",
+   "Livin' on a Prayer"
+  ]
+ },
+ {
+  "id": "shrek-5",
+  "movie": "shrek",
+  "q": "Shrek: \"Ogres are like ___. We both have layers.\"",
+  "a": "Onions",
+  "w": [
+   "Cabbages",
+   "Mountains",
+   "Castles"
+  ]
+ },
+ {
+  "id": "the-silence-of-the-lambs-1",
+  "movie": "the-silence-of-the-lambs",
+  "q": "Who plays FBI trainee Clarice Starling in The Silence of the Lambs?",
+  "a": "Jodie Foster",
+  "w": [
+   "Julianne Moore",
+   "Michelle Pfeiffer",
+   "Meg Ryan"
+  ]
+ },
+ {
+  "id": "the-silence-of-the-lambs-2",
+  "movie": "the-silence-of-the-lambs",
+  "q": "Who plays Hannibal Lecter in The Silence of the Lambs?",
+  "a": "Anthony Hopkins",
+  "w": [
+   "Brian Cox",
+   "Gary Oldman",
+   "Ralph Fiennes"
+  ]
+ },
+ {
+  "id": "the-silence-of-the-lambs-3",
+  "movie": "the-silence-of-the-lambs",
+  "q": "In The Silence of the Lambs, what nickname is given to the killer Clarice hunts?",
+  "a": "Buffalo Bill",
+  "w": [
+   "The Tooth Fairy",
+   "Zodiac",
+   "The Night Stalker"
+  ]
+ },
+ {
+  "id": "the-silence-of-the-lambs-4",
+  "movie": "the-silence-of-the-lambs",
+  "q": "Lecter: \"I ate his liver with some fava beans and a nice ___.\"",
+  "a": "Chianti",
+  "w": [
+   "Merlot",
+   "Cabernet",
+   "Pinot noir"
+  ]
+ },
+ {
+  "id": "the-silence-of-the-lambs-5",
+  "movie": "the-silence-of-the-lambs",
+  "q": "In The Silence of the Lambs, which agency is Clarice Starling training with?",
+  "a": "FBI",
+  "w": [
+   "CIA",
+   "DEA",
+   "ATF"
+  ]
+ },
+ {
+  "id": "sister-act-1",
+  "movie": "sister-act",
+  "q": "Who plays lounge singer Deloris Van Cartier in Sister Act?",
+  "a": "Whoopi Goldberg",
+  "w": [
+   "Oprah Winfrey",
+   "Tina Turner",
+   "Queen Latifah"
+  ]
+ },
+ {
+  "id": "sister-act-2",
+  "movie": "sister-act",
+  "q": "In Sister Act, Deloris is a lounge singer in which city at the start?",
+  "a": "Reno",
+  "w": [
+   "Las Vegas",
+   "Atlantic City",
+   "Lake Tahoe"
+  ]
+ },
+ {
+  "id": "sister-act-3",
+  "movie": "sister-act",
+  "q": "In Sister Act, in which city is the convent where Deloris hides?",
+  "a": "San Francisco",
+  "w": [
+   "Los Angeles",
+   "Chicago",
+   "Boston"
+  ]
+ },
+ {
+  "id": "sister-act-4",
+  "movie": "sister-act",
+  "q": "Who plays the strict Mother Superior in Sister Act?",
+  "a": "Maggie Smith",
+  "w": [
+   "Judi Dench",
+   "Julie Andrews",
+   "Angela Lansbury"
+  ]
+ },
+ {
+  "id": "sister-act-5",
+  "movie": "sister-act",
+  "q": "In Sister Act, what name does Deloris go by while hiding in the convent?",
+  "a": "Sister Mary Clarence",
+  "w": [
+   "Sister Mary Margaret",
+   "Sister Mary Catherine",
+   "Sister Mary Frances"
+  ]
+ },
+ {
+  "id": "the-sound-of-music-1",
+  "movie": "the-sound-of-music",
+  "q": "Who plays Maria in The Sound of Music?",
+  "a": "Julie Andrews",
+  "w": [
+   "Audrey Hepburn",
+   "Debbie Reynolds",
+   "Shirley Jones"
+  ]
+ },
+ {
+  "id": "the-sound-of-music-2",
+  "movie": "the-sound-of-music",
+  "q": "In which country is The Sound of Music set?",
+  "a": "Austria",
+  "w": [
+   "Switzerland",
+   "Germany",
+   "Hungary"
+  ]
+ },
+ {
+  "id": "the-sound-of-music-3",
+  "movie": "the-sound-of-music",
+  "q": "In The Sound of Music, how many von Trapp children are there?",
+  "a": "Seven",
+  "w": [
+   "Five",
+   "Six",
+   "Eight"
+  ]
+ },
+ {
+  "id": "the-sound-of-music-4",
+  "movie": "the-sound-of-music",
+  "q": "In The Sound of Music, \"Raindrops on roses and whiskers on kittens\" opens which song?",
+  "a": "My Favorite Things",
+  "w": [
+   "Do-Re-Mi",
+   "Edelweiss",
+   "Sixteen Going on Seventeen"
+  ]
+ },
+ {
+  "id": "the-sound-of-music-5",
+  "movie": "the-sound-of-music",
+  "q": "Who plays Captain von Trapp in The Sound of Music?",
+  "a": "Christopher Plummer",
+  "w": [
+   "Gregory Peck",
+   "Rex Harrison",
+   "Richard Burton"
+  ]
+ },
+ {
+  "id": "star-trek-1",
+  "movie": "star-trek",
+  "q": "In the original Star Trek, who is the captain of the USS Enterprise?",
+  "a": "James T. Kirk",
+  "w": [
+   "Jean-Luc Picard",
+   "Kathryn Janeway",
+   "Benjamin Sisko"
+  ]
+ },
+ {
+  "id": "star-trek-2",
+  "movie": "star-trek",
+  "q": "In Star Trek, what is Mr. Spock's home planet?",
+  "a": "Vulcan",
+  "w": [
+   "Romulus",
+   "Kronos",
+   "Andoria"
+  ]
+ },
+ {
+  "id": "star-trek-3",
+  "movie": "star-trek",
+  "q": "Which villain returns to battle Kirk in Star Trek II (1982)?",
+  "a": "Khan",
+  "w": [
+   "Kruge",
+   "General Chang",
+   "Sybok"
+  ]
+ },
+ {
+  "id": "star-trek-4",
+  "movie": "star-trek",
+  "q": "Who played Mr. Spock in the original Star Trek?",
+  "a": "Leonard Nimoy",
+  "w": [
+   "William Shatner",
+   "DeForest Kelley",
+   "George Takei"
+  ]
+ },
+ {
+  "id": "star-trek-5",
+  "movie": "star-trek",
+  "q": "In Star Trek IV: The Voyage Home, what animals does the crew bring to the future?",
+  "a": "Humpback whales",
+  "w": [
+   "Dolphins",
+   "Bald eagles",
+   "Elephants"
+  ]
+ },
+ {
+  "id": "star-wars-1",
+  "movie": "star-wars",
+  "q": "In Star Wars (1977), what is Luke Skywalker's home planet?",
+  "a": "Tatooine",
+  "w": [
+   "Hoth",
+   "Endor",
+   "Dagobah"
+  ]
+ },
+ {
+  "id": "star-wars-2",
+  "movie": "star-wars",
+  "q": "Who plays Han Solo in Star Wars (1977)?",
+  "a": "Harrison Ford",
+  "w": [
+   "Mark Hamill",
+   "Kurt Russell",
+   "Jeff Bridges"
+  ]
+ },
+ {
+  "id": "star-wars-3",
+  "movie": "star-wars",
+  "q": "Star Wars (1977): \"Help me, Obi-Wan Kenobi. You're my only ___.\"",
+  "a": "Hope",
+  "w": [
+   "Chance",
+   "Friend",
+   "Way"
+  ]
+ },
+ {
+  "id": "star-wars-4",
+  "movie": "star-wars",
+  "q": "In Star Wars (1977), what is the name of Han Solo's ship?",
+  "a": "Millennium Falcon",
+  "w": [
+   "Star Destroyer",
+   "Razor Crest",
+   "Ghost"
+  ]
+ },
+ {
+  "id": "star-wars-5",
+  "movie": "star-wars",
+  "q": "In Star Wars (1977), which planet does the Death Star destroy?",
+  "a": "Alderaan",
+  "w": [
+   "Naboo",
+   "Corellia",
+   "Coruscant"
+  ]
+ },
+ {
+  "id": "steel-magnolias-1",
+  "movie": "steel-magnolias",
+  "q": "Who plays Shelby in Steel Magnolias?",
+  "a": "Julia Roberts",
+  "w": [
+   "Meg Ryan",
+   "Demi Moore",
+   "Sandra Bullock"
+  ]
+ },
+ {
+  "id": "steel-magnolias-2",
+  "movie": "steel-magnolias",
+  "q": "In which state is Steel Magnolias set?",
+  "a": "Louisiana",
+  "w": [
+   "Georgia",
+   "Mississippi",
+   "Alabama"
+  ]
+ },
+ {
+  "id": "steel-magnolias-3",
+  "movie": "steel-magnolias",
+  "q": "In Steel Magnolias, what kind of business does Truvy run?",
+  "a": "A beauty salon",
+  "w": [
+   "A diner",
+   "A bakery",
+   "A flower shop"
+  ]
+ },
+ {
+  "id": "steel-magnolias-4",
+  "movie": "steel-magnolias",
+  "q": "Who plays Truvy in Steel Magnolias?",
+  "a": "Dolly Parton",
+  "w": [
+   "Reba McEntire",
+   "Bette Midler",
+   "Loretta Lynn"
+  ]
+ },
+ {
+  "id": "steel-magnolias-5",
+  "movie": "steel-magnolias",
+  "q": "In Steel Magnolias, Shelby's wedding colors are \"blush and ___.\"",
+  "a": "Bashful",
+  "w": [
+   "Bubbly",
+   "Blossom",
+   "Beauty"
+  ]
+ },
+ {
+  "id": "step-brothers-1",
+  "movie": "step-brothers",
+  "q": "In Step Brothers, who plays Dale opposite Will Ferrell's Brennan?",
+  "a": "John C. Reilly",
+  "w": [
+   "Seth Rogen",
+   "Jonah Hill",
+   "Owen Wilson"
+  ]
+ },
+ {
+  "id": "step-brothers-2",
+  "movie": "step-brothers",
+  "q": "In Step Brothers, what is Brennan and Dale's entertainment company called?",
+  "a": "Prestige Worldwide",
+  "w": [
+   "Catalina Productions",
+   "Wildcat Worldwide",
+   "Huff Entertainment"
+  ]
+ },
+ {
+  "id": "step-brothers-3",
+  "movie": "step-brothers",
+  "q": "In Step Brothers, which event do Brennan and Dale save at the end?",
+  "a": "The Catalina Wine Mixer",
+  "w": [
+   "The Malibu Beer Bash",
+   "The Napa Wine Festival",
+   "The Santa Monica Gala"
+  ]
+ },
+ {
+  "id": "step-brothers-4",
+  "movie": "step-brothers",
+  "q": "Who plays Brennan's obnoxious younger brother Derek in Step Brothers?",
+  "a": "Adam Scott",
+  "w": [
+   "Paul Rudd",
+   "Ed Helms",
+   "Rob Riggle"
+  ]
+ },
+ {
+  "id": "step-brothers-5",
+  "movie": "step-brothers",
+  "q": "In Step Brothers, which of Dale's possessions is Brennan told never to touch?",
+  "a": "His drum set",
+  "w": [
+   "His guitar",
+   "His keyboard",
+   "His trumpet"
+  ]
+ },
+ {
+  "id": "talladega-nights-1",
+  "movie": "talladega-nights",
+  "q": "Talladega Nights: \"If you ain't first, you're ___.\"",
+  "a": "Last",
+  "w": [
+   "Lost",
+   "Losing",
+   "Done"
+  ]
+ },
+ {
+  "id": "talladega-nights-2",
+  "movie": "talladega-nights",
+  "q": "Who plays French driver Jean Girard in Talladega Nights?",
+  "a": "Sacha Baron Cohen",
+  "w": [
+   "Steve Carell",
+   "Will Arnett",
+   "Jack McBrayer"
+  ]
+ },
+ {
+  "id": "talladega-nights-3",
+  "movie": "talladega-nights",
+  "q": "In Talladega Nights, what do Ricky Bobby and Cal say after \"Shake and...\"?",
+  "a": "Bake",
+  "w": [
+   "Roll",
+   "Quake",
+   "Shimmy"
+  ]
+ },
+ {
+  "id": "talladega-nights-4",
+  "movie": "talladega-nights",
+  "q": "In Talladega Nights, which racing series does Ricky Bobby drive in?",
+  "a": "NASCAR",
+  "w": [
+   "IndyCar",
+   "Formula One",
+   "World Rally"
+  ]
+ },
+ {
+  "id": "talladega-nights-5",
+  "movie": "talladega-nights",
+  "q": "In Talladega Nights, what are Ricky Bobby's two sons named?",
+  "a": "Walker and Texas Ranger",
+  "w": [
+   "Smokey and Bandit",
+   "Rocky and Balboa",
+   "Chuck and Norris"
+  ]
+ },
+ {
+  "id": "tangled-1",
+  "movie": "tangled",
+  "q": "Who voices Rapunzel in Tangled?",
+  "a": "Mandy Moore",
+  "w": [
+   "Kristen Bell",
+   "Idina Menzel",
+   "Anna Kendrick"
+  ]
+ },
+ {
+  "id": "tangled-2",
+  "movie": "tangled",
+  "q": "In Tangled, what is Flynn Rider's real name?",
+  "a": "Eugene Fitzherbert",
+  "w": [
+   "Edward Fairweather",
+   "Frederick Rider",
+   "Henry Fitzwilliam"
+  ]
+ },
+ {
+  "id": "tangled-3",
+  "movie": "tangled",
+  "q": "In Tangled, what kind of animal is Rapunzel's pet Pascal?",
+  "a": "Chameleon",
+  "w": [
+   "Frog",
+   "Squirrel",
+   "Mouse"
+  ]
+ },
+ {
+  "id": "tangled-4",
+  "movie": "tangled",
+  "q": "In Tangled, what household item does Rapunzel use as a weapon?",
+  "a": "A frying pan",
+  "w": [
+   "A rolling pin",
+   "A broom",
+   "A candlestick"
+  ]
+ },
+ {
+  "id": "tangled-5",
+  "movie": "tangled",
+  "q": "In Tangled, who keeps Rapunzel locked away in the tower?",
+  "a": "Mother Gothel",
+  "w": [
+   "Lady Tremaine",
+   "Maleficent",
+   "Madame Medusa"
+  ]
+ },
+ {
+  "id": "titanic-1",
+  "movie": "titanic",
+  "q": "Who plays Jack Dawson in Titanic (1997)?",
+  "a": "Leonardo DiCaprio",
+  "w": [
+   "Matt Damon",
+   "Brad Pitt",
+   "Johnny Depp"
+  ]
+ },
+ {
+  "id": "titanic-2",
+  "movie": "titanic",
+  "q": "Who sings \"My Heart Will Go On\" from Titanic?",
+  "a": "Celine Dion",
+  "w": [
+   "Whitney Houston",
+   "Mariah Carey",
+   "Shania Twain"
+  ]
+ },
+ {
+  "id": "titanic-3",
+  "movie": "titanic",
+  "q": "In Titanic, what is the famous blue diamond necklace called?",
+  "a": "The Heart of the Ocean",
+  "w": [
+   "The Star of India",
+   "The Hope Diamond",
+   "The Eye of the Sea"
+  ]
+ },
+ {
+  "id": "titanic-4",
+  "movie": "titanic",
+  "q": "How many Oscars did Titanic (1997) win?",
+  "a": "11",
+  "w": [
+   "8",
+   "9",
+   "14"
+  ]
+ },
+ {
+  "id": "titanic-5",
+  "movie": "titanic",
+  "q": "Titanic: Jack shouts from the bow, \"I'm the king of the ___!\"",
+  "a": "World",
+  "w": [
+   "Ocean",
+   "Sea",
+   "Ship"
+  ]
+ },
+ {
+  "id": "top-gun-1",
+  "movie": "top-gun",
+  "q": "Who plays Maverick in Top Gun (1986)?",
+  "a": "Tom Cruise",
+  "w": [
+   "Val Kilmer",
+   "Kevin Costner",
+   "Patrick Swayze"
+  ]
+ },
+ {
+  "id": "top-gun-2",
+  "movie": "top-gun",
+  "q": "Who plays Maverick's best friend Goose in Top Gun?",
+  "a": "Anthony Edwards",
+  "w": [
+   "Bill Paxton",
+   "Kevin Bacon",
+   "Matthew Modine"
+  ]
+ },
+ {
+  "id": "top-gun-3",
+  "movie": "top-gun",
+  "q": "In Top Gun (1986), which fighter jet do Maverick and Goose fly?",
+  "a": "F-14 Tomcat",
+  "w": [
+   "F-16 Falcon",
+   "F-15 Eagle",
+   "F/A-18 Hornet"
+  ]
+ },
+ {
+  "id": "top-gun-4",
+  "movie": "top-gun",
+  "q": "Top Gun: \"I feel the need... the need for ___!\"",
+  "a": "Speed",
+  "w": [
+   "Flight",
+   "Power",
+   "Danger"
+  ]
+ },
+ {
+  "id": "top-gun-5",
+  "movie": "top-gun",
+  "q": "In Top Gun, which song do Maverick and Goose sing to Charlie in the bar?",
+  "a": "You've Lost That Lovin' Feelin'",
+  "w": [
+   "Unchained Melody",
+   "Stand by Me",
+   "Twist and Shout"
+  ]
+ },
+ {
+  "id": "toy-story-1",
+  "movie": "toy-story",
+  "q": "Who voices Woody in Toy Story?",
+  "a": "Tom Hanks",
+  "w": [
+   "Tim Allen",
+   "Billy Crystal",
+   "Robin Williams"
+  ]
+ },
+ {
+  "id": "toy-story-2",
+  "movie": "toy-story",
+  "q": "Toy Story: Buzz Lightyear's catchphrase is \"To infinity and ___!\"",
+  "a": "Beyond",
+  "w": [
+   "Back",
+   "Forever",
+   "Above"
+  ]
+ },
+ {
+  "id": "toy-story-3",
+  "movie": "toy-story",
+  "q": "In Toy Story, what is the name of Andy's toy-wrecking neighbor?",
+  "a": "Sid",
+  "w": [
+   "Al",
+   "Max",
+   "Ernie"
+  ]
+ },
+ {
+  "id": "toy-story-4",
+  "movie": "toy-story",
+  "q": "In Toy Story, at which restaurant do Woody and Buzz find the claw machine aliens?",
+  "a": "Pizza Planet",
+  "w": [
+   "Pizza Palace",
+   "Chuck E. Cheese",
+   "Rocket Burger"
+  ]
+ },
+ {
+  "id": "toy-story-5",
+  "movie": "toy-story",
+  "q": "Toy Story (1995) was the first feature film made entirely with what?",
+  "a": "Computer animation",
+  "w": [
+   "Stop-motion puppets",
+   "Hand-drawn cels",
+   "Claymation"
+  ]
+ },
+ {
+  "id": "the-truman-show-1",
+  "movie": "the-truman-show",
+  "q": "Who plays Truman Burbank in The Truman Show?",
+  "a": "Jim Carrey",
+  "w": [
+   "Robin Williams",
+   "Tom Hanks",
+   "Steve Carell"
+  ]
+ },
+ {
+  "id": "the-truman-show-2",
+  "movie": "the-truman-show",
+  "q": "In The Truman Show, what is the name of Truman's island town?",
+  "a": "Seahaven",
+  "w": [
+   "Harbor Bay",
+   "Port Haven",
+   "Pleasantville"
+  ]
+ },
+ {
+  "id": "the-truman-show-3",
+  "movie": "the-truman-show",
+  "q": "In The Truman Show, what is the name of the show's creator?",
+  "a": "Christof",
+  "w": [
+   "Marcus",
+   "Sebastian",
+   "Victor"
+  ]
+ },
+ {
+  "id": "the-truman-show-4",
+  "movie": "the-truman-show",
+  "q": "Truman: \"...good afternoon, good evening, and good ___!\"",
+  "a": "Night",
+  "w": [
+   "Luck",
+   "Morning",
+   "Day"
+  ]
+ },
+ {
+  "id": "the-truman-show-5",
+  "movie": "the-truman-show",
+  "q": "In The Truman Show, what is Truman afraid of that keeps him on the island?",
+  "a": "Water",
+  "w": [
+   "Heights",
+   "The dark",
+   "Crowds"
+  ]
+ },
+ {
+  "id": "up-1",
+  "movie": "up",
+  "q": "In Up, how does Carl Fredricksen make his house fly?",
+  "a": "Thousands of balloons",
+  "w": [
+   "Rocket engines",
+   "A giant kite",
+   "A hot-air burner"
+  ]
+ },
+ {
+  "id": "up-2",
+  "movie": "up",
+  "q": "In Up, what is the name of the friendly talking dog?",
+  "a": "Dug",
+  "w": [
+   "Rex",
+   "Buddy",
+   "Scout"
+  ]
+ },
+ {
+  "id": "up-3",
+  "movie": "up",
+  "q": "In Up, what is the name of the young Wilderness Explorer?",
+  "a": "Russell",
+  "w": [
+   "Charlie",
+   "Tommy",
+   "Danny"
+  ]
+ },
+ {
+  "id": "up-4",
+  "movie": "up",
+  "q": "In Up, what is the name of Carl's late wife?",
+  "a": "Ellie",
+  "w": [
+   "Annie",
+   "Rose",
+   "Mary"
+  ]
+ },
+ {
+  "id": "up-5",
+  "movie": "up",
+  "q": "In Up, which famous explorer turns out to be the villain?",
+  "a": "Charles Muntz",
+  "w": [
+   "Rupert Hale",
+   "Victor Crane",
+   "Edgar Stone"
+  ]
+ },
+ {
+  "id": "wayne-s-world-1",
+  "movie": "wayne-s-world",
+  "q": "Who plays Garth in Wayne's World?",
+  "a": "Dana Carvey",
+  "w": [
+   "Chris Farley",
+   "David Spade",
+   "Adam Sandler"
+  ]
+ },
+ {
+  "id": "wayne-s-world-2",
+  "movie": "wayne-s-world",
+  "q": "In Wayne's World, which Queen song do they headbang to in the car?",
+  "a": "Bohemian Rhapsody",
+  "w": [
+   "We Will Rock You",
+   "Another One Bites the Dust",
+   "Don't Stop Me Now"
+  ]
+ },
+ {
+  "id": "wayne-s-world-3",
+  "movie": "wayne-s-world",
+  "q": "Wayne's World began as a sketch on which TV show?",
+  "a": "Saturday Night Live",
+  "w": [
+   "MADtv",
+   "In Living Color",
+   "SCTV"
+  ]
+ },
+ {
+  "id": "wayne-s-world-4",
+  "movie": "wayne-s-world",
+  "q": "In Wayne's World, which Illinois town do Wayne and Garth live in?",
+  "a": "Aurora",
+  "w": [
+   "Naperville",
+   "Joliet",
+   "Peoria"
+  ]
+ },
+ {
+  "id": "wayne-s-world-5",
+  "movie": "wayne-s-world",
+  "q": "In Wayne's World, which rock star do Wayne and Garth bow to, saying \"We're not worthy\"?",
+  "a": "Alice Cooper",
+  "w": [
+   "Ozzy Osbourne",
+   "Gene Simmons",
+   "Steven Tyler"
+  ]
+ },
+ {
+  "id": "the-wedding-singer-1",
+  "movie": "the-wedding-singer",
+  "q": "Who plays Robbie Hart in The Wedding Singer?",
+  "a": "Adam Sandler",
+  "w": [
+   "Jim Carrey",
+   "Ben Stiller",
+   "Chris Farley"
+  ]
+ },
+ {
+  "id": "the-wedding-singer-2",
+  "movie": "the-wedding-singer",
+  "q": "Who plays Julia in The Wedding Singer?",
+  "a": "Drew Barrymore",
+  "w": [
+   "Cameron Diaz",
+   "Meg Ryan",
+   "Sandra Bullock"
+  ]
+ },
+ {
+  "id": "the-wedding-singer-3",
+  "movie": "the-wedding-singer",
+  "q": "In what year is The Wedding Singer set?",
+  "a": "1985",
+  "w": [
+   "1965",
+   "1975",
+   "1995"
+  ]
+ },
+ {
+  "id": "the-wedding-singer-4",
+  "movie": "the-wedding-singer",
+  "q": "In The Wedding Singer, where does Robbie sing to Julia at the end?",
+  "a": "On an airplane",
+  "w": [
+   "At the church",
+   "On a boat",
+   "At a bowling alley"
+  ]
+ },
+ {
+  "id": "the-wedding-singer-5",
+  "movie": "the-wedding-singer",
+  "q": "In The Wedding Singer, which '80s rock star helps Robbie on the plane?",
+  "a": "Billy Idol",
+  "w": [
+   "Boy George",
+   "Rick Springfield",
+   "Jon Bon Jovi"
+  ]
+ },
+ {
+  "id": "when-harry-met-sally-1",
+  "movie": "when-harry-met-sally",
+  "q": "Who plays Harry in When Harry Met Sally...?",
+  "a": "Billy Crystal",
+  "w": [
+   "Tom Hanks",
+   "Steve Martin",
+   "Chevy Chase"
+  ]
+ },
+ {
+  "id": "when-harry-met-sally-2",
+  "movie": "when-harry-met-sally",
+  "q": "In When Harry Met Sally..., where is the \"I'll have what she's having\" scene?",
+  "a": "Katz's Delicatessen",
+  "w": [
+   "Carnegie Deli",
+   "Tom's Restaurant",
+   "Sardi's"
+  ]
+ },
+ {
+  "id": "when-harry-met-sally-3",
+  "movie": "when-harry-met-sally",
+  "q": "Who wrote the screenplay for When Harry Met Sally...?",
+  "a": "Nora Ephron",
+  "w": [
+   "Nancy Meyers",
+   "Amy Heckerling",
+   "Diablo Cody"
+  ]
+ },
+ {
+  "id": "when-harry-met-sally-4",
+  "movie": "when-harry-met-sally",
+  "q": "In When Harry Met Sally..., they first meet on a drive to New York from which city?",
+  "a": "Chicago",
+  "w": [
+   "Boston",
+   "Philadelphia",
+   "Detroit"
+  ]
+ },
+ {
+  "id": "when-harry-met-sally-5",
+  "movie": "when-harry-met-sally",
+  "q": "In When Harry Met Sally..., on what night does Harry declare his love to Sally?",
+  "a": "New Year's Eve",
+  "w": [
+   "Christmas Eve",
+   "Thanksgiving",
+   "Valentine's Day"
+  ]
+ },
+ {
+  "id": "wicked-1",
+  "movie": "wicked",
+  "q": "Who plays Elphaba in Wicked (2024)?",
+  "a": "Cynthia Erivo",
+  "w": [
+   "Ariana Grande",
+   "Idina Menzel",
+   "Jennifer Hudson"
+  ]
+ },
+ {
+  "id": "wicked-2",
+  "movie": "wicked",
+  "q": "Which song closes the movie Wicked (2024)?",
+  "a": "Defying Gravity",
+  "w": [
+   "Popular",
+   "The Wizard and I",
+   "Dancing Through Life"
+  ]
+ },
+ {
+  "id": "wicked-3",
+  "movie": "wicked",
+  "q": "In Wicked, what university do Elphaba and Galinda attend?",
+  "a": "Shiz University",
+  "w": [
+   "Emerald University",
+   "Oz Academy",
+   "Gillikin College"
+  ]
+ },
+ {
+  "id": "wicked-4",
+  "movie": "wicked",
+  "q": "Who directed Wicked (2024)?",
+  "a": "Jon M. Chu",
+  "w": [
+   "Rob Marshall",
+   "Bill Condon",
+   "Tom Hooper"
+  ]
+ },
+ {
+  "id": "wicked-5",
+  "movie": "wicked",
+  "q": "In Wicked, what is the name of Elphaba's younger sister?",
+  "a": "Nessarose",
+  "w": [
+   "Pfannee",
+   "ShenShen",
+   "Rosalind"
+  ]
+ },
+ {
+  "id": "willy-wonka-and-the-chocolate-factory-1",
+  "movie": "willy-wonka-and-the-chocolate-factory",
+  "q": "Who plays Willy Wonka in the 1971 film?",
+  "a": "Gene Wilder",
+  "w": [
+   "Dick Van Dyke",
+   "Danny Kaye",
+   "Jerry Lewis"
+  ]
+ },
+ {
+  "id": "willy-wonka-and-the-chocolate-factory-2",
+  "movie": "willy-wonka-and-the-chocolate-factory",
+  "q": "In Willy Wonka (1971), what are kids searching for inside Wonka bars?",
+  "a": "Golden tickets",
+  "w": [
+   "Silver coins",
+   "Secret maps",
+   "Diamond keys"
+  ]
+ },
+ {
+  "id": "willy-wonka-and-the-chocolate-factory-3",
+  "movie": "willy-wonka-and-the-chocolate-factory",
+  "q": "In Willy Wonka (1971), what are Wonka's small orange-skinned workers called?",
+  "a": "Oompa Loompas",
+  "w": [
+   "Munchkins",
+   "Snorks",
+   "Fizzwigs"
+  ]
+ },
+ {
+  "id": "willy-wonka-and-the-chocolate-factory-4",
+  "movie": "willy-wonka-and-the-chocolate-factory",
+  "q": "In Willy Wonka (1971), which child turns into a giant blueberry?",
+  "a": "Violet Beauregarde",
+  "w": [
+   "Veruca Salt",
+   "Mike Teevee",
+   "Augustus Gloop"
+  ]
+ },
+ {
+  "id": "willy-wonka-and-the-chocolate-factory-5",
+  "movie": "willy-wonka-and-the-chocolate-factory",
+  "q": "In Willy Wonka (1971), what do Charlie and Grandpa Joe secretly drink?",
+  "a": "Fizzy Lifting Drinks",
+  "w": [
+   "Snozzberry Juice",
+   "Hover Cola",
+   "Bubble Soda"
+  ]
+ },
+ {
+  "id": "the-wizard-of-oz-1",
+  "movie": "the-wizard-of-oz",
+  "q": "In The Wizard of Oz, what is the name of Dorothy's dog?",
+  "a": "Toto",
+  "w": [
+   "Rex",
+   "Benji",
+   "Spot"
+  ]
+ },
+ {
+  "id": "the-wizard-of-oz-2",
+  "movie": "the-wizard-of-oz",
+  "q": "Who plays Dorothy in The Wizard of Oz (1939)?",
+  "a": "Judy Garland",
+  "w": [
+   "Shirley Temple",
+   "Deanna Durbin",
+   "Mickey Rooney"
+  ]
+ },
+ {
+  "id": "the-wizard-of-oz-3",
+  "movie": "the-wizard-of-oz",
+  "q": "In The Wizard of Oz (1939), Dorothy's magic slippers are called ___ slippers.",
+  "a": "Ruby",
+  "w": [
+   "Emerald",
+   "Golden",
+   "Crystal"
+  ]
+ },
+ {
+  "id": "the-wizard-of-oz-4",
+  "movie": "the-wizard-of-oz",
+  "q": "In The Wizard of Oz, what state is Dorothy from?",
+  "a": "Kansas",
+  "w": [
+   "Nebraska",
+   "Oklahoma",
+   "Iowa"
+  ]
+ },
+ {
+  "id": "the-wizard-of-oz-5",
+  "movie": "the-wizard-of-oz",
+  "q": "In The Wizard of Oz, what does the Tin Man want from the Wizard?",
+  "a": "A heart",
+  "w": [
+   "A brain",
+   "Courage",
+   "A way home"
+  ]
+ },
+ {
+  "id": "youve-got-mail-1",
+  "movie": "youve-got-mail",
+  "q": "Who plays bookshop owner Kathleen Kelly in You've Got Mail?",
+  "a": "Meg Ryan",
+  "w": [
+   "Julia Roberts",
+   "Sandra Bullock",
+   "Sarah Jessica Parker"
+  ]
+ },
+ {
+  "id": "youve-got-mail-2",
+  "movie": "youve-got-mail",
+  "q": "In You've Got Mail, what is Kathleen's children's bookshop called?",
+  "a": "The Shop Around the Corner",
+  "w": [
+   "The Little Bookshop",
+   "Corner Pages",
+   "Storybook Lane"
+  ]
+ },
+ {
+  "id": "youve-got-mail-3",
+  "movie": "youve-got-mail",
+  "q": "In You've Got Mail, what is the big bookstore chain run by Tom Hanks' character?",
+  "a": "Fox Books",
+  "w": [
+   "Mega Books",
+   "Hart Books",
+   "Bookworld"
+  ]
+ },
+ {
+  "id": "youve-got-mail-4",
+  "movie": "youve-got-mail",
+  "q": "In You've Got Mail, which internet service do Joe and Kathleen email through?",
+  "a": "AOL",
+  "w": [
+   "Yahoo",
+   "CompuServe",
+   "Prodigy"
+  ]
+ },
+ {
+  "id": "youve-got-mail-5",
+  "movie": "youve-got-mail",
+  "q": "In You've Got Mail, what is the name of Joe Fox's dog?",
+  "a": "Brinkley",
+  "w": [
+   "Buster",
+   "Murphy",
+   "Max"
+  ]
+ },
+ {
+  "id": "zoolander-1",
+  "movie": "zoolander",
+  "q": "Who plays Derek Zoolander?",
+  "a": "Ben Stiller",
+  "w": [
+   "Will Ferrell",
+   "Owen Wilson",
+   "Vince Vaughn"
+  ]
+ },
+ {
+  "id": "zoolander-2",
+  "movie": "zoolander",
+  "q": "Who plays rival male model Hansel in Zoolander?",
+  "a": "Owen Wilson",
+  "w": [
+   "Luke Wilson",
+   "Vince Vaughn",
+   "Paul Rudd"
+  ]
+ },
+ {
+  "id": "zoolander-3",
+  "movie": "zoolander",
+  "q": "In Zoolander, what is Derek's famous signature look called?",
+  "a": "Blue Steel",
+  "w": [
+   "Red Steel",
+   "Silver Fox",
+   "Iron Gaze"
+  ]
+ },
+ {
+  "id": "zoolander-4",
+  "movie": "zoolander",
+  "q": "In Zoolander, Derek is brainwashed to kill the prime minister of which country?",
+  "a": "Malaysia",
+  "w": [
+   "Thailand",
+   "Indonesia",
+   "Singapore"
+  ]
+ },
+ {
+  "id": "zoolander-5",
+  "movie": "zoolander",
+  "q": "Zoolander: \"What is this? A center for ___?\"",
+  "a": "Ants",
+  "w": [
+   "Mice",
+   "Dolls",
+   "Babies"
+  ]
+ },
+ {
+  "id": "zootopia-1",
+  "movie": "zootopia",
+  "q": "In Zootopia, what kind of animal is con artist Nick Wilde?",
+  "a": "Fox",
+  "w": [
+   "Wolf",
+   "Raccoon",
+   "Coyote"
+  ]
+ },
+ {
+  "id": "zootopia-2",
+  "movie": "zootopia",
+  "q": "Who voices Officer Judy Hopps in Zootopia?",
+  "a": "Ginnifer Goodwin",
+  "w": [
+   "Anna Kendrick",
+   "Emma Stone",
+   "Rashida Jones"
+  ]
+ },
+ {
+  "id": "zootopia-3",
+  "movie": "zootopia",
+  "q": "In Zootopia, what animals work at the DMV?",
+  "a": "Sloths",
+  "w": [
+   "Tortoises",
+   "Koalas",
+   "Snails"
+  ]
+ },
+ {
+  "id": "zootopia-4",
+  "movie": "zootopia",
+  "q": "In Zootopia, who turns out to be behind the animals going savage?",
+  "a": "Assistant Mayor Bellwether",
+  "w": [
+   "Mayor Lionheart",
+   "Mr. Big",
+   "Chief Bogo"
+  ]
+ },
+ {
+  "id": "zootopia-5",
+  "movie": "zootopia",
+  "q": "Which singer voices pop star Gazelle in Zootopia?",
+  "a": "Shakira",
+  "w": [
+   "Beyonce",
+   "Rihanna",
+   "Jennifer Lopez"
+  ]
+ },
+ {
+  "id": "cat-mcu-1",
+  "movie": null,
+  "q": "At the end of Iron Man (2008), Tony Stark tells the press: 'I am ___.'",
+  "a": "Iron Man",
+  "w": [
+   "not a hero",
+   "Tony Stark",
+   "an Avenger"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-2",
+  "movie": null,
+  "q": "Which actor plays Tony Stark in the MCU films?",
+  "a": "Robert Downey Jr.",
+  "w": [
+   "Chris Evans",
+   "Chris Hemsworth",
+   "Mark Ruffalo"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-3",
+  "movie": null,
+  "q": "In Captain America: The First Avenger, who is Steve Rogers' best friend from Brooklyn?",
+  "a": "Bucky Barnes",
+  "w": [
+   "Sam Wilson",
+   "Nick Fury",
+   "Howard Stark"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-4",
+  "movie": null,
+  "q": "In Thor (2011), what is the name of Thor's hammer?",
+  "a": "Mjolnir",
+  "w": [
+   "Stormbreaker",
+   "Gungnir",
+   "Jarnbjorn"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-5",
+  "movie": null,
+  "q": "In Avengers: Infinity War, how many Infinity Stones is Thanos trying to collect?",
+  "a": "Six",
+  "w": [
+   "Four",
+   "Five",
+   "Seven"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-6",
+  "movie": null,
+  "q": "In Avengers: Endgame, Morgan Stark tells her dad 'I love you ___.'",
+  "a": "3000",
+  "w": [
+   "to the moon",
+   "forever",
+   "a million"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-7",
+  "movie": null,
+  "q": "Which actor plays Doctor Strange in the MCU?",
+  "a": "Benedict Cumberbatch",
+  "w": [
+   "Tom Hiddleston",
+   "Eddie Redmayne",
+   "Martin Freeman"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-8",
+  "movie": null,
+  "q": "In Spider-Man: Homecoming, which villain does Michael Keaton play?",
+  "a": "The Vulture",
+  "w": [
+   "Mysterio",
+   "Electro",
+   "Green Goblin"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-9",
+  "movie": null,
+  "q": "In Captain America: Civil War, which document splits the Avengers into two sides?",
+  "a": "Sokovia Accords",
+  "w": [
+   "Avengers Treaty",
+   "Stark Protocol",
+   "Wakanda Accords"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-10",
+  "movie": null,
+  "q": "In Thor: Ragnarok, on which planet does Thor end up fighting the Hulk as a gladiator?",
+  "a": "Sakaar",
+  "w": [
+   "Xandar",
+   "Vormir",
+   "Titan"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-11",
+  "movie": null,
+  "q": "In Avengers: Infinity War, in which nation is the big final battle fought?",
+  "a": "Wakanda",
+  "w": [
+   "Sokovia",
+   "Genosha",
+   "Madripoor"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-12",
+  "movie": null,
+  "q": "In Iron Man (2008), what is the name of Tony Stark's AI assistant?",
+  "a": "JARVIS",
+  "w": [
+   "FRIDAY",
+   "EDITH",
+   "KAREN"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-13",
+  "movie": null,
+  "q": "Who directed Avengers: Infinity War and Avengers: Endgame?",
+  "a": "The Russo brothers",
+  "w": [
+   "Joss Whedon",
+   "Jon Favreau",
+   "Taika Waititi"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-14",
+  "movie": null,
+  "q": "Which actor plays Loki in the MCU?",
+  "a": "Tom Hiddleston",
+  "w": [
+   "Benedict Cumberbatch",
+   "Sebastian Stan",
+   "Chris Pratt"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-15",
+  "movie": null,
+  "q": "Which actor plays Scott Lang in Ant-Man (2015)?",
+  "a": "Paul Rudd",
+  "w": [
+   "Seth Rogen",
+   "Jason Bateman",
+   "Adam Scott"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-16",
+  "movie": null,
+  "q": "In the MCU, what metal is Captain America's round shield made of?",
+  "a": "Vibranium",
+  "w": [
+   "Adamantium",
+   "Uru",
+   "Titanium"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-17",
+  "movie": null,
+  "q": "In Captain Marvel (2019), what is the name of the cat (really a Flerken)?",
+  "a": "Goose",
+  "w": [
+   "Maverick",
+   "Iceman",
+   "Jet"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-18",
+  "movie": null,
+  "q": "In what year did Iron Man, the first MCU film, come out?",
+  "a": "2008",
+  "w": [
+   "2002",
+   "2014",
+   "1999"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-19",
+  "movie": null,
+  "q": "Which actor plays Peter Parker in Spider-Man: Homecoming?",
+  "a": "Tom Holland",
+  "w": [
+   "Andrew Garfield",
+   "Tobey Maguire",
+   "Asa Butterfield"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-20",
+  "movie": null,
+  "q": "In Spider-Man: No Way Home, which sorcerer does Peter ask to cast a memory spell?",
+  "a": "Doctor Strange",
+  "w": [
+   "Wong",
+   "Loki",
+   "Wanda Maximoff"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-21",
+  "movie": null,
+  "q": "In the after-credits scene of Iron Man (2008), who tells Tony about the 'Avengers Initiative'?",
+  "a": "Nick Fury",
+  "w": [
+   "Phil Coulson",
+   "Maria Hill",
+   "Howard Stark"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-22",
+  "movie": null,
+  "q": "In Guardians of the Galaxy Vol. 2, who turns out to be Peter Quill's father?",
+  "a": "Ego",
+  "w": [
+   "Yondu",
+   "Thanos",
+   "Ronan"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-23",
+  "movie": null,
+  "q": "In Avengers: Age of Ultron, which hero dies shielding Hawkeye from gunfire?",
+  "a": "Quicksilver",
+  "w": [
+   "Vision",
+   "War Machine",
+   "Falcon"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-24",
+  "movie": null,
+  "q": "Which actor plays Thanos in the Avengers films?",
+  "a": "Josh Brolin",
+  "w": [
+   "Javier Bardem",
+   "Dave Bautista",
+   "Idris Elba"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-mcu-25",
+  "movie": null,
+  "q": "In Captain America: The Winter Soldier, which group is revealed to be hiding inside S.H.I.E.L.D.?",
+  "a": "Hydra",
+  "w": [
+   "A.I.M.",
+   "The Hand",
+   "The Ten Rings"
+  ],
+  "cat": "MCU"
+ },
+ {
+  "id": "cat-lord-of-the-rings-1",
+  "movie": null,
+  "q": "Who directed The Lord of the Rings film trilogy?",
+  "a": "Peter Jackson",
+  "w": [
+   "Ridley Scott",
+   "Sam Raimi",
+   "Christopher Nolan"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-lord-of-the-rings-2",
+  "movie": null,
+  "q": "In which country were The Lord of the Rings films shot?",
+  "a": "New Zealand",
+  "w": [
+   "Ireland",
+   "Iceland",
+   "Scotland"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-lord-of-the-rings-3",
+  "movie": null,
+  "q": "Which actor plays Frodo Baggins in The Lord of the Rings films?",
+  "a": "Elijah Wood",
+  "w": [
+   "Sean Astin",
+   "Dominic Monaghan",
+   "Billy Boyd"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-lord-of-the-rings-4",
+  "movie": null,
+  "q": "Which actor plays Gandalf in The Lord of the Rings films?",
+  "a": "Ian McKellen",
+  "w": [
+   "Christopher Lee",
+   "Patrick Stewart",
+   "Michael Gambon"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-lord-of-the-rings-5",
+  "movie": null,
+  "q": "In The Two Towers, which fortress do the people of Rohan defend against Saruman's army?",
+  "a": "Helm's Deep",
+  "w": [
+   "Minas Tirith",
+   "Osgiliath",
+   "Edoras"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-lord-of-the-rings-6",
+  "movie": null,
+  "q": "In The Two Towers, which ancient Ent carries Merry and Pippin through the forest?",
+  "a": "Treebeard",
+  "w": [
+   "Old Man Willow",
+   "Radagast",
+   "Beorn"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-lord-of-the-rings-7",
+  "movie": null,
+  "q": "In The Lord of the Rings films, what was Gollum's name before the Ring changed him?",
+  "a": "Smeagol",
+  "w": [
+   "Deagol",
+   "Grima",
+   "Grishnakh"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-lord-of-the-rings-8",
+  "movie": null,
+  "q": "Which actor plays Gollum through motion capture in The Lord of the Rings films?",
+  "a": "Andy Serkis",
+  "w": [
+   "Doug Jones",
+   "Hugo Weaving",
+   "Bernard Hill"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-lord-of-the-rings-9",
+  "movie": null,
+  "q": "In The Return of the King, where is the One Ring finally destroyed?",
+  "a": "Mount Doom",
+  "w": [
+   "Barad-dur",
+   "Minas Morgul",
+   "Weathertop"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-lord-of-the-rings-10",
+  "movie": null,
+  "q": "In The Return of the King, who kills the Witch-king of Angmar in battle?",
+  "a": "Eowyn",
+  "w": [
+   "Aragorn",
+   "Faramir",
+   "Gandalf"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-lord-of-the-rings-11",
+  "movie": null,
+  "q": "At the end of The Return of the King, Aragorn is crowned king of which realm?",
+  "a": "Gondor",
+  "w": [
+   "Rohan",
+   "Rivendell",
+   "Mordor"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-lord-of-the-rings-12",
+  "movie": null,
+  "q": "In The Return of the King, who is the Steward of Gondor ruling Minas Tirith?",
+  "a": "Denethor",
+  "w": [
+   "Theoden",
+   "Grima",
+   "Elrond"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-lord-of-the-rings-13",
+  "movie": null,
+  "q": "In The Two Towers, who is the King of Rohan?",
+  "a": "Theoden",
+  "w": [
+   "Denethor",
+   "Elrond",
+   "Celeborn"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-lord-of-the-rings-14",
+  "movie": null,
+  "q": "In The Lord of the Rings films, what does Gollum call the One Ring?",
+  "a": "My precious",
+  "w": [
+   "My treasure",
+   "My beauty",
+   "My shiny"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-lord-of-the-rings-15",
+  "movie": null,
+  "q": "In The Lord of the Rings films, what is Samwise's last name?",
+  "a": "Gamgee",
+  "w": [
+   "Baggins",
+   "Brandybuck",
+   "Took"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-lord-of-the-rings-16",
+  "movie": null,
+  "q": "How many Oscars did The Return of the King win?",
+  "a": "11",
+  "w": [
+   "7",
+   "9",
+   "14"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-lord-of-the-rings-17",
+  "movie": null,
+  "q": "After his fight with the Balrog, Gandalf returns in The Two Towers as Gandalf the ___.",
+  "a": "White",
+  "w": [
+   "Grey",
+   "Blue",
+   "Wise"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-lord-of-the-rings-18",
+  "movie": null,
+  "q": "Which actor plays the young Bilbo Baggins in The Hobbit films?",
+  "a": "Martin Freeman",
+  "w": [
+   "James McAvoy",
+   "Simon Pegg",
+   "Tom Hollander"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-lord-of-the-rings-19",
+  "movie": null,
+  "q": "In The Hobbit films, what is the name of the dragon guarding the Lonely Mountain?",
+  "a": "Smaug",
+  "w": [
+   "Glaurung",
+   "Ancalagon",
+   "Scatha"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-lord-of-the-rings-20",
+  "movie": null,
+  "q": "In The Return of the King, the lit beacons of Gondor call for help from which kingdom?",
+  "a": "Rohan",
+  "w": [
+   "Arnor",
+   "Erebor",
+   "Harad"
+  ],
+  "cat": "Lord of the Rings"
+ },
+ {
+  "id": "cat-disney-1",
+  "movie": null,
+  "q": "In Snow White and the Seven Dwarfs, which dwarf never speaks?",
+  "a": "Dopey",
+  "w": [
+   "Sleepy",
+   "Bashful",
+   "Sneezy"
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-disney-2",
+  "movie": null,
+  "q": "What was Disney's first full-length animated feature film?",
+  "a": "Snow White and the Seven Dwarfs",
+  "w": [
+   "Pinocchio",
+   "Fantasia",
+   "Bambi"
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-disney-3",
+  "movie": null,
+  "q": "In Cinderella (1950), by what time must Cinderella leave the ball?",
+  "a": "Midnight",
+  "w": [
+   "10 o'clock",
+   "11 o'clock",
+   "1 a.m."
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-disney-4",
+  "movie": null,
+  "q": "In Sleeping Beauty (1959), which villain curses Princess Aurora?",
+  "a": "Maleficent",
+  "w": [
+   "Ursula",
+   "Cruella de Vil",
+   "Lady Tremaine"
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-disney-5",
+  "movie": null,
+  "q": "In Pinocchio (1940), what is the name of the cricket who acts as Pinocchio's conscience?",
+  "a": "Jiminy",
+  "w": [
+   "Figaro",
+   "Cleo",
+   "Gideon"
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-disney-6",
+  "movie": null,
+  "q": "In Dumbo, what object does Dumbo believe gives him the power to fly?",
+  "a": "A magic feather",
+  "w": [
+   "A lucky peanut",
+   "A golden bell",
+   "A magic hat"
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-disney-7",
+  "movie": null,
+  "q": "In Bambi, what is the name of Bambi's rabbit friend?",
+  "a": "Thumper",
+  "w": [
+   "Flower",
+   "Gus",
+   "Pumbaa"
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-disney-8",
+  "movie": null,
+  "q": "In Peter Pan (1953), what is the name of Peter's fairy companion?",
+  "a": "Tinker Bell",
+  "w": [
+   "Silvermist",
+   "Flora",
+   "Fauna"
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-disney-9",
+  "movie": null,
+  "q": "In 101 Dalmatians, which villain wants to make a coat out of puppies?",
+  "a": "Cruella de Vil",
+  "w": [
+   "Madame Medusa",
+   "Lady Tremaine",
+   "Maleficent"
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-disney-10",
+  "movie": null,
+  "q": "In The Jungle Book (1967), which easygoing bear sings 'The Bare Necessities'?",
+  "a": "Baloo",
+  "w": [
+   "Bagheera",
+   "Shere Khan",
+   "King Louie"
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-disney-11",
+  "movie": null,
+  "q": "In Lady and the Tramp, what dish do the two dogs share in the famous kiss scene?",
+  "a": "Spaghetti",
+  "w": [
+   "Lasagna",
+   "Ravioli",
+   "Pizza"
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-disney-12",
+  "movie": null,
+  "q": "In Mulan (1998), what is the name of the small dragon who guards Mulan?",
+  "a": "Mushu",
+  "w": [
+   "Cri-Kee",
+   "Khan",
+   "Shan Yu"
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-disney-13",
+  "movie": null,
+  "q": "In Hercules (1997), which god of the underworld is the villain?",
+  "a": "Hades",
+  "w": [
+   "Zeus",
+   "Ares",
+   "Cronus"
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-disney-14",
+  "movie": null,
+  "q": "In Lilo & Stitch, what is Stitch's experiment number?",
+  "a": "626",
+  "w": [
+   "525",
+   "616",
+   "999"
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-disney-15",
+  "movie": null,
+  "q": "In The Princess and the Frog, in which city does Tiana live?",
+  "a": "New Orleans",
+  "w": [
+   "Atlanta",
+   "Memphis",
+   "Savannah"
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-disney-16",
+  "movie": null,
+  "q": "In Pocahontas (1995), what is the name of Pocahontas' raccoon friend?",
+  "a": "Meeko",
+  "w": [
+   "Flit",
+   "Percy",
+   "Rajah"
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-disney-17",
+  "movie": null,
+  "q": "In the Pirates of the Caribbean films, what is the name of Jack Sparrow's beloved ship?",
+  "a": "The Black Pearl",
+  "w": [
+   "The Flying Dutchman",
+   "Queen Anne's Revenge",
+   "The Jolly Roger"
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-disney-18",
+  "movie": null,
+  "q": "In Big Hero 6, what is the name of Hiro's inflatable healthcare robot?",
+  "a": "Baymax",
+  "w": [
+   "Megabot",
+   "Mochi",
+   "Wasabi"
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-disney-19",
+  "movie": null,
+  "q": "In Wreck-It Ralph, which racing video game is Vanellope von Schweetz from?",
+  "a": "Sugar Rush",
+  "w": [
+   "Hero's Duty",
+   "Fix-It Felix Jr.",
+   "Pac-Man"
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-disney-20",
+  "movie": null,
+  "q": "In Alice in Wonderland (1951), which cat can vanish leaving only its grin behind?",
+  "a": "The Cheshire Cat",
+  "w": [
+   "Dinah",
+   "Figaro",
+   "Lucifer"
+  ],
+  "cat": "Disney"
+ },
+ {
+  "id": "cat-pixar-1",
+  "movie": null,
+  "q": "What is the name of Pixar's hopping desk lamp mascot?",
+  "a": "Luxo Jr.",
+  "w": [
+   "Pixie",
+   "Lumi",
+   "Lampy"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-pixar-2",
+  "movie": null,
+  "q": "In Ratatouille, what is the name of the rat who dreams of becoming a chef?",
+  "a": "Remy",
+  "w": [
+   "Emile",
+   "Django",
+   "Linguini"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-pixar-3",
+  "movie": null,
+  "q": "In Ratatouille, Chef Gusteau's motto is 'Anyone can ___.'",
+  "a": "cook",
+  "w": [
+   "bake",
+   "eat",
+   "dream"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-pixar-4",
+  "movie": null,
+  "q": "In WALL-E, what is the name of the sleek robot WALL-E falls in love with?",
+  "a": "EVE",
+  "w": [
+   "MO",
+   "AUTO",
+   "ARIA"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-pixar-5",
+  "movie": null,
+  "q": "In WALL-E, which old movie musical does WALL-E watch over and over?",
+  "a": "Hello, Dolly!",
+  "w": [
+   "The Sound of Music",
+   "Singin' in the Rain",
+   "My Fair Lady"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-pixar-6",
+  "movie": null,
+  "q": "In Cars (2006), what is Lightning McQueen's racing number?",
+  "a": "95",
+  "w": [
+   "43",
+   "86",
+   "51"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-pixar-7",
+  "movie": null,
+  "q": "In Cars (2006), in which small Route 66 town does Lightning McQueen get stuck?",
+  "a": "Radiator Springs",
+  "w": [
+   "Thunder Hollow",
+   "Piston Peak",
+   "Tailpipe Junction"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-pixar-8",
+  "movie": null,
+  "q": "In Inside Out, which emotion is voiced by Amy Poehler?",
+  "a": "Joy",
+  "w": [
+   "Sadness",
+   "Disgust",
+   "Fear"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-pixar-9",
+  "movie": null,
+  "q": "In Inside Out, what is the name of Riley's forgotten imaginary friend?",
+  "a": "Bing Bong",
+  "w": [
+   "Bun Bun",
+   "Jangles",
+   "Mr. Snuggles"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-pixar-10",
+  "movie": null,
+  "q": "In Brave, what animal does Queen Elinor turn into after eating the witch's cake?",
+  "a": "A bear",
+  "w": [
+   "A wolf",
+   "A stag",
+   "A horse"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-pixar-11",
+  "movie": null,
+  "q": "In A Bug's Life, what is the name of the inventive ant who hires the 'warriors'?",
+  "a": "Flik",
+  "w": [
+   "Atta",
+   "Hopper",
+   "Dim"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-pixar-12",
+  "movie": null,
+  "q": "In Toy Story 2, which yodeling cowgirl doll is part of Woody's Roundup?",
+  "a": "Jessie",
+  "w": [
+   "Bo Peep",
+   "Barbie",
+   "Annie"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-pixar-13",
+  "movie": null,
+  "q": "In Toy Story 3, what is the name of the daycare the toys are donated to?",
+  "a": "Sunnyside",
+  "w": [
+   "Sunnyvale",
+   "Happy Days",
+   "Little Sprouts"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-pixar-14",
+  "movie": null,
+  "q": "In Toy Story 3, which strawberry-scented bear runs the daycare like a prison?",
+  "a": "Lotso",
+  "w": [
+   "Big Baby",
+   "Stinky Pete",
+   "Ken"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-pixar-15",
+  "movie": null,
+  "q": "In Toy Story 4, what is the name of the toy Bonnie makes from a spork?",
+  "a": "Forky",
+  "w": [
+   "Sporky",
+   "Ducky",
+   "Gabby Gabby"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-pixar-16",
+  "movie": null,
+  "q": "In Finding Dory, what is the name of the grumpy seven-armed octopus who helps Dory?",
+  "a": "Hank",
+  "w": [
+   "Destiny",
+   "Bailey",
+   "Fluke"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-pixar-17",
+  "movie": null,
+  "q": "In Incredibles 2, what is the name of the villain who hypnotizes people through screens?",
+  "a": "Screenslaver",
+  "w": [
+   "Syndrome",
+   "Underminer",
+   "Bomb Voyage"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-pixar-18",
+  "movie": null,
+  "q": "In Monsters University, which fraternity do Mike and Sulley join?",
+  "a": "Oozma Kappa",
+  "w": [
+   "Roar Omega Roar",
+   "Python Nu Kappa",
+   "Jaws Theta Chi"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-pixar-19",
+  "movie": null,
+  "q": "In Soul (2020), what instrument does Joe Gardner play?",
+  "a": "Piano",
+  "w": [
+   "Saxophone",
+   "Trumpet",
+   "Drums"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-pixar-20",
+  "movie": null,
+  "q": "In Luca (2021), Luca and Alberto dream of owning what?",
+  "a": "A Vespa",
+  "w": [
+   "A sailboat",
+   "A race car",
+   "A bicycle"
+  ],
+  "cat": "Pixar"
+ },
+ {
+  "id": "cat-dc-1",
+  "movie": null,
+  "q": "Who plays the Joker in The Dark Knight (2008)?",
+  "a": "Heath Ledger",
+  "w": [
+   "Jared Leto",
+   "Joaquin Phoenix",
+   "Jack Nicholson"
+  ],
+  "cat": "DC"
+ },
+ {
+  "id": "cat-dc-2",
+  "movie": null,
+  "q": "Who directed Batman Begins, The Dark Knight and The Dark Knight Rises?",
+  "a": "Christopher Nolan",
+  "w": [
+   "Zack Snyder",
+   "Tim Burton",
+   "Sam Raimi"
+  ],
+  "cat": "DC"
+ },
+ {
+  "id": "cat-dc-3",
+  "movie": null,
+  "q": "Who plays the title role in Superman (1978)?",
+  "a": "Christopher Reeve",
+  "w": [
+   "Henry Cavill",
+   "Brandon Routh",
+   "Dean Cain"
+  ],
+  "cat": "DC"
+ },
+ {
+  "id": "cat-dc-4",
+  "movie": null,
+  "q": "In the Superman films, what is Superman's home planet?",
+  "a": "Krypton",
+  "w": [
+   "Daxam",
+   "Apokolips",
+   "Thanagar"
+  ],
+  "cat": "DC"
+ },
+ {
+  "id": "cat-dc-5",
+  "movie": null,
+  "q": "In Wonder Woman (2017), what is the name of Diana's hidden island home?",
+  "a": "Themyscira",
+  "w": [
+   "Atlantis",
+   "Avalon",
+   "Skull Island"
+  ],
+  "cat": "DC"
+ },
+ {
+  "id": "cat-dc-6",
+  "movie": null,
+  "q": "Who plays Diana Prince in Wonder Woman (2017)?",
+  "a": "Gal Gadot",
+  "w": [
+   "Margot Robbie",
+   "Amber Heard",
+   "Amy Adams"
+  ],
+  "cat": "DC"
+ },
+ {
+  "id": "cat-dc-7",
+  "movie": null,
+  "q": "Wonder Woman (2017) is mostly set during which war?",
+  "a": "World War I",
+  "w": [
+   "World War II",
+   "Vietnam War",
+   "Civil War"
+  ],
+  "cat": "DC"
+ },
+ {
+  "id": "cat-dc-8",
+  "movie": null,
+  "q": "Who plays the title role in Aquaman (2018)?",
+  "a": "Jason Momoa",
+  "w": [
+   "Dwayne Johnson",
+   "Henry Cavill",
+   "Ray Fisher"
+  ],
+  "cat": "DC"
+ },
+ {
+  "id": "cat-dc-9",
+  "movie": null,
+  "q": "In The Dark Knight Rises, which masked villain, played by Tom Hardy, breaks Batman's back?",
+  "a": "Bane",
+  "w": [
+   "Two-Face",
+   "Scarecrow",
+   "Killer Croc"
+  ],
+  "cat": "DC"
+ },
+ {
+  "id": "cat-dc-10",
+  "movie": null,
+  "q": "In Batman Begins, who is the leader of the League of Shadows?",
+  "a": "Ra's al Ghul",
+  "w": [
+   "Scarecrow",
+   "Carmine Falcone",
+   "Hugo Strange"
+  ],
+  "cat": "DC"
+ },
+ {
+  "id": "cat-dc-11",
+  "movie": null,
+  "q": "In The Dark Knight, District Attorney Harvey Dent becomes which villain?",
+  "a": "Two-Face",
+  "w": [
+   "The Riddler",
+   "The Penguin",
+   "Mr. Freeze"
+  ],
+  "cat": "DC"
+ },
+ {
+  "id": "cat-dc-12",
+  "movie": null,
+  "q": "In The Dark Knight, the Joker asks: 'Why so ___?'",
+  "a": "serious",
+  "w": [
+   "sad",
+   "nervous",
+   "scared"
+  ],
+  "cat": "DC"
+ },
+ {
+  "id": "cat-dc-13",
+  "movie": null,
+  "q": "Who won the Best Actor Oscar for the title role in Joker (2019)?",
+  "a": "Joaquin Phoenix",
+  "w": [
+   "Jake Gyllenhaal",
+   "Adam Driver",
+   "Jared Leto"
+  ],
+  "cat": "DC"
+ },
+ {
+  "id": "cat-dc-14",
+  "movie": null,
+  "q": "In the Superman films, which newspaper does Clark Kent work for?",
+  "a": "The Daily Planet",
+  "w": [
+   "The Daily Bugle",
+   "The Gotham Gazette",
+   "The Metropolis Times"
+  ],
+  "cat": "DC"
+ },
+ {
+  "id": "cat-dc-15",
+  "movie": null,
+  "q": "Who plays Bruce Wayne in The Batman (2022)?",
+  "a": "Robert Pattinson",
+  "w": [
+   "Ben Affleck",
+   "Christian Bale",
+   "Michael Keaton"
+  ],
+  "cat": "DC"
+ },
+ {
+  "id": "cat-superheroes-1",
+  "movie": null,
+  "q": "Who directed Spider-Man (2002) starring Tobey Maguire?",
+  "a": "Sam Raimi",
+  "w": [
+   "Bryan Singer",
+   "Marc Webb",
+   "Jon Watts"
+  ],
+  "cat": "Superheroes"
+ },
+ {
+  "id": "cat-superheroes-2",
+  "movie": null,
+  "q": "In Spider-Man (2002), which villain does Willem Dafoe play?",
+  "a": "The Green Goblin",
+  "w": [
+   "Doctor Octopus",
+   "Venom",
+   "Sandman"
+  ],
+  "cat": "Superheroes"
+ },
+ {
+  "id": "cat-superheroes-3",
+  "movie": null,
+  "q": "In Spider-Man (2002), Uncle Ben's lesson: 'With great power comes great ___.'",
+  "a": "responsibility",
+  "w": [
+   "danger",
+   "sacrifice",
+   "courage"
+  ],
+  "cat": "Superheroes"
+ },
+ {
+  "id": "cat-superheroes-4",
+  "movie": null,
+  "q": "Who plays Wolverine in the X-Men films?",
+  "a": "Hugh Jackman",
+  "w": [
+   "Russell Crowe",
+   "Ryan Reynolds",
+   "James Marsden"
+  ],
+  "cat": "Superheroes"
+ },
+ {
+  "id": "cat-superheroes-5",
+  "movie": null,
+  "q": "In the X-Men films, what metal coats Wolverine's skeleton and claws?",
+  "a": "Adamantium",
+  "w": [
+   "Vibranium",
+   "Titanium",
+   "Uru"
+  ],
+  "cat": "Superheroes"
+ },
+ {
+  "id": "cat-superheroes-6",
+  "movie": null,
+  "q": "Who plays Professor Charles Xavier in X-Men (2000)?",
+  "a": "Patrick Stewart",
+  "w": [
+   "Ian McKellen",
+   "James McAvoy",
+   "Michael Fassbender"
+  ],
+  "cat": "Superheroes"
+ },
+ {
+  "id": "cat-superheroes-7",
+  "movie": null,
+  "q": "In the X-Men films, what can Magneto control with his mind?",
+  "a": "Metal",
+  "w": [
+   "The weather",
+   "Fire",
+   "Water"
+  ],
+  "cat": "Superheroes"
+ },
+ {
+  "id": "cat-superheroes-8",
+  "movie": null,
+  "q": "Who plays the wisecracking title character in Deadpool (2016)?",
+  "a": "Ryan Reynolds",
+  "w": [
+   "Chris Pratt",
+   "Ryan Gosling",
+   "Chris Evans"
+  ],
+  "cat": "Superheroes"
+ },
+ {
+  "id": "cat-superheroes-9",
+  "movie": null,
+  "q": "In Spider-Man: Into the Spider-Verse, which Brooklyn teen becomes the new Spider-Man?",
+  "a": "Miles Morales",
+  "w": [
+   "Miguel O'Hara",
+   "Ben Reilly",
+   "Flash Thompson"
+  ],
+  "cat": "Superheroes"
+ },
+ {
+  "id": "cat-superheroes-10",
+  "movie": null,
+  "q": "In the Fantastic Four films, which member of the team can turn invisible?",
+  "a": "Sue Storm",
+  "w": [
+   "Johnny Storm",
+   "Reed Richards",
+   "Ben Grimm"
+  ],
+  "cat": "Superheroes"
+ },
+ {
+  "id": "cat-superheroes-11",
+  "movie": null,
+  "q": "Who plays Peter Parker in The Amazing Spider-Man (2012)?",
+  "a": "Andrew Garfield",
+  "w": [
+   "Tobey Maguire",
+   "Tom Holland",
+   "Miles Teller"
+  ],
+  "cat": "Superheroes"
+ },
+ {
+  "id": "cat-superheroes-12",
+  "movie": null,
+  "q": "Who plays the title role in Guillermo del Toro's Hellboy (2004)?",
+  "a": "Ron Perlman",
+  "w": [
+   "David Harbour",
+   "Michael Chiklis",
+   "Clancy Brown"
+  ],
+  "cat": "Superheroes"
+ },
+ {
+  "id": "cat-superheroes-13",
+  "movie": null,
+  "q": "Who plays Johnny Blaze in Ghost Rider (2007)?",
+  "a": "Nicolas Cage",
+  "w": [
+   "John Travolta",
+   "Keanu Reeves",
+   "Ben Affleck"
+  ],
+  "cat": "Superheroes"
+ },
+ {
+  "id": "cat-superheroes-14",
+  "movie": null,
+  "q": "In Spider-Man 2 (2004), who plays Doctor Octopus?",
+  "a": "Alfred Molina",
+  "w": [
+   "Willem Dafoe",
+   "Thomas Haden Church",
+   "J.K. Simmons"
+  ],
+  "cat": "Superheroes"
+ },
+ {
+  "id": "cat-superheroes-15",
+  "movie": null,
+  "q": "In Logan (2017), which young mutant was created from Logan's DNA?",
+  "a": "Laura (X-23)",
+  "w": [
+   "Jubilee",
+   "Rogue",
+   "Kitty Pryde"
+  ],
+  "cat": "Superheroes"
+ }
+]

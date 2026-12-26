@@ -10,6 +10,11 @@ ends the game. A guest who picks a movie after the start gets a character at onc
 Scoring: a right guess is 1 point to the guesser and 1 point to the person guessed. Tie-break: the sum over your right
 guesses of how long before the end you made them (a changed guess counts from the change).
 
+Movie trivia (separate scores): the host starts it on /trivia (cast to the TV). It runs by itself: a question is
+open for T_ANSWER seconds, then the answer shows for T_REVEAL seconds, then the next. Questions favour the movies the
+guests picked (data/trivia.json). One locked answer per question; 1 point per right answer. The host can pause, skip,
+void a question (it stops counting) and end. Guests come and go: questions they miss don't count against them.
+
 A guest is remembered by a cookie; /p/<token> logs a guest in on another phone (the host page and the guest's own page
 show it). Host pages: /admin#KEY and /reveal#KEY, KEY = $PARTY_ADMIN_KEY; their API calls send X-Admin-Key.
 
@@ -25,6 +30,7 @@ import sqlite3
 import threading
 import time
 from fractions import Fraction
+from typing import Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import FileResponse, RedirectResponse
@@ -51,6 +57,10 @@ CREATE TABLE IF NOT EXISTS choices (guesser_id INTEGER NOT NULL, target_id INTEG
     target_character TEXT NOT NULL, options TEXT NOT NULL, PRIMARY KEY (guesser_id, target_id));
 CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS off (id TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS trivia_rounds (seq INTEGER PRIMARY KEY, qid TEXT NOT NULL, q TEXT NOT NULL,
+    options TEXT NOT NULL, answer INTEGER NOT NULL, opens REAL NOT NULL, voided INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS trivia_answers (seq INTEGER NOT NULL, player_id INTEGER NOT NULL, choice INTEGER NOT NULL,
+    at REAL NOT NULL, PRIMARY KEY (seq, player_id));
 """
 
 
@@ -66,6 +76,19 @@ def load_movies(path=MOVIES_FILE):
 
 
 MOVIES, MOVIE_BY_ID, CHARS = load_movies()
+
+TRIVIA_FILE = os.environ.get("PARTY_TRIVIA", os.path.join(HERE, "data", "trivia.json"))
+
+
+def load_trivia(path=TRIVIA_FILE):
+    """Trivia questions: {id, movie (a movie id) or cat (a franchise), q, a (right answer), w (3 wrong)}."""
+    if not os.path.isfile(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        return [t for t in json.load(f) if t.get("id") and t.get("q") and t.get("a") and len(t.get("w") or []) == 3]
+
+
+TRIVIA = load_trivia()
 
 _lock = threading.RLock()
 _db = None
@@ -237,6 +260,196 @@ def awards(rows):
     return out
 
 
+# ---------------------------------------------------------------- trivia
+
+T_ANSWER = int(os.environ.get("PARTY_T_ANSWER", "30"))
+T_REVEAL = int(os.environ.get("PARTY_T_REVEAL", "12"))
+T_MIX = {"picked": 65, "rest": 20, "cat": 15}      # % of questions from guest-picked movies, other movies, franchises
+T_BEST_MIN = 20                                   # answers needed for the Best percent award
+
+
+def t_state():
+    return get_state("trivia", "off")             # off -> running <-> paused -> ended (-> running again)
+
+
+def t_key(t):
+    return t.get("movie") or "cat:" + (t.get("cat") or "")
+
+
+def t_label(t):
+    if t.get("movie"):
+        return MOVIE_BY_ID.get(t["movie"], {}).get("title", t["movie"])
+    return t.get("cat") or "Movies"
+
+
+T_BY_ID = {}
+
+
+def t_by_id(qid):
+    if len(T_BY_ID) != len(TRIVIA):
+        T_BY_ID.clear()
+        T_BY_ID.update({t["id"]: t for t in TRIVIA})
+    return T_BY_ID.get(qid)
+
+
+def t_current():
+    return db().execute("SELECT * FROM trivia_rounds ORDER BY seq DESC LIMIT 1").fetchone()
+
+
+def t_stage(r, now=None):
+    """(stage, seconds left) of a round: answer, reveal or done. A pause freezes the clock."""
+    if not r:
+        return "none", 0
+    now = now or time.time()
+    if t_state() == "paused" and r["seq"] == (t_current() or {"seq": None})["seq"]:
+        now = float(get_state("trivia_paused") or now)
+    t = now - r["opens"]
+    if t < T_ANSWER:
+        return "answer", T_ANSWER - t
+    if t < T_ANSWER + T_REVEAL and t_state() in ("running", "paused"):
+        return "reveal", T_ANSWER + T_REVEAL - t
+    return "done", 0
+
+
+def t_pick(rng=random):
+    """The next question: a pool by T_MIX (guest-picked movies, other movies, franchises), then within it the movie or
+    franchise asked least so far, never the last one's if there is a choice."""
+    d = db()
+    rows = d.execute("SELECT qid FROM trivia_rounds ORDER BY seq").fetchall()
+    asked = {r["qid"] for r in rows}
+    last = t_by_id(rows[-1]["qid"]) if rows else None
+    picked = {r["movie_id"] for r in d.execute("SELECT DISTINCT movie_id FROM players WHERE movie_id IS NOT NULL")}
+    left = [t for t in TRIVIA if t["id"] not in asked]
+    pools = {"picked": [t for t in left if t.get("movie") in picked],
+             "rest": [t for t in left if t.get("movie") and t["movie"] not in picked],
+             "cat": [t for t in left if not t.get("movie")]}
+    if last:                                       # not the same movie or franchise twice in a row, if avoidable
+        other = {k: [t for t in v if t_key(t) != t_key(last)] for k, v in pools.items()}
+        if any(other.values()):
+            pools = other
+    names = [k for k in T_MIX if pools[k]]
+    if not names:
+        return None
+    pool = pools[rng.choices(names, weights=[T_MIX[k] for k in names])[0]]
+    used = {}
+    for r in rows:
+        t = t_by_id(r["qid"])
+        if t:
+            used[t_key(t)] = used.get(t_key(t), 0) + 1
+    least = min(used.get(t_key(t), 0) for t in pool)
+    return rng.choice([t for t in pool if used.get(t_key(t), 0) == least])
+
+
+def t_next(now=None, rng=random):
+    """Open the next question now; with none left, trivia ends."""
+    t = t_pick(rng)
+    if not t:
+        set_state("trivia", "ended")
+        set_state("trivia_ended", time.time())
+        return
+    opts = [t["a"]] + list(t["w"])
+    rng.shuffle(opts)
+    db().execute("INSERT INTO trivia_rounds (qid, q, options, answer, opens) VALUES (?, ?, ?, ?, ?)",
+                 (t["id"], t["q"], json.dumps(opts), opts.index(t["a"]), now or time.time()))
+
+
+def t_tick():
+    """Moves trivia on: called by every trivia request (the TV asks every second), so no timer thread is needed."""
+    if t_state() != "running":
+        return
+    if t_stage(t_current())[0] in ("none", "done"):
+        t_next()
+
+
+def t_counted():
+    """Rounds that count: not voided and no longer open for answers."""
+    cur = t_current()
+    out = []
+    for r in db().execute("SELECT * FROM trivia_rounds WHERE voided=0 ORDER BY seq"):
+        if cur and r["seq"] == cur["seq"] and t_stage(r)[0] == "answer":
+            continue
+        out.append(r)
+    return out
+
+
+def t_scores():
+    d = db()
+    answer = {r["seq"]: r["answer"] for r in t_counted()}
+    names = {p["id"]: p["name"] for p in d.execute("SELECT id, name FROM players")}
+    rows = {}
+    for a in d.execute("SELECT * FROM trivia_answers"):
+        if a["seq"] not in answer or a["player_id"] not in names:
+            continue
+        r = rows.setdefault(a["player_id"], {"id": a["player_id"], "name": names[a["player_id"]], "right": 0, "answered": 0})
+        r["answered"] += 1
+        r["right"] += a["choice"] == answer[a["seq"]]
+    out = list(rows.values())
+    for r in out:
+        r["pct"] = round(100 * r["right"] / r["answered"]) if r["answered"] else 0
+    out.sort(key=lambda r: (-r["right"], -r["pct"], r["name"].lower()))
+    for i, r in enumerate(out):
+        r["rank"] = i + 1
+    return out
+
+
+def t_awards(rows):
+    """Most points, best percent (T_BEST_MIN+ answers, or half the most anyone answered if nobody has that many),
+    most attempted. Ties share; more than AWARD_MAX_TIED tied is skipped."""
+    out = []
+
+    def add(key, emoji, title, blurb, pool, value, label):
+        if not pool:
+            return
+        top = max(value(r) for r in pool)
+        if not top:
+            return
+        won = [r for r in pool if value(r) == top]
+        if len(won) <= AWARD_MAX_TIED:
+            out.append({"key": key, "emoji": emoji, "title": title, "blurb": blurb,
+                        "winners": [{"name": r["name"], "value": label(r)} for r in won]})
+
+    add("points", "🏆", "Trivia champion", "the most right answers", rows, lambda r: r["right"],
+        lambda r: f"{r['right']} right")
+    most = max((r["answered"] for r in rows), default=0)
+    need = min(T_BEST_MIN, max(1, most // 2))
+    add("best", "🎯", "Best percent", f"best share right ({need}+ answers)", [r for r in rows if r["answered"] >= need],
+        lambda r: Fraction(r["right"], r["answered"]), lambda r: f"{r['right']} of {r['answered']} ({r['pct']}%)")
+    add("most", "🍿", "Most attempted", "answered the most questions", rows, lambda r: r["answered"],
+        lambda r: f"{r['answered']} answered")
+    return out
+
+
+def t_view(player=None):
+    """What a guest phone or the TV shows now. The right answer only once answers have closed."""
+    d = db()
+    cur = t_current()
+    stage, left = t_stage(cur)
+    out = {"state": t_state(), "stage": stage, "left": round(left, 1), "answer_s": T_ANSWER,
+           "reveal_s": T_REVEAL}
+    if cur and stage in ("answer", "reveal"):
+        n = d.execute("SELECT COUNT(*) FROM trivia_rounds WHERE seq<=? AND voided=0", (cur["seq"],)).fetchone()[0]
+        t = t_by_id(cur["qid"]) or {}
+        out["round"] = {"seq": cur["seq"], "n": n, "q": cur["q"], "options": json.loads(cur["options"]),
+                        "about": t_label(t), "voided": bool(cur["voided"]),
+                        "answered": d.execute("SELECT COUNT(*) FROM trivia_answers WHERE seq=?", (cur["seq"],)).fetchone()[0]}
+        if stage == "reveal":
+            counts = [0] * len(out["round"]["options"])
+            for a in d.execute("SELECT choice FROM trivia_answers WHERE seq=?", (cur["seq"],)):
+                if 0 <= a["choice"] < len(counts):
+                    counts[a["choice"]] += 1
+            tot = sum(counts)
+            out["round"].update(answer=cur["answer"], counts=counts,
+                                pct=round(100 * counts[cur["answer"]] / tot) if tot else None)
+        if player:
+            a = d.execute("SELECT choice FROM trivia_answers WHERE seq=? AND player_id=?",
+                          (cur["seq"], player["id"])).fetchone()
+            out["round"]["mine"] = a["choice"] if a else None
+    if player:
+        me = next((r for r in t_scores() if r["id"] == player["id"]), None)
+        out["me"] = me or {"right": 0, "answered": 0, "pct": 0, "rank": None}
+    return out
+
+
 # ---------------------------------------------------------------- web
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -260,6 +473,11 @@ def page_admin():
 @app.get("/reveal")
 def page_reveal():
     return web("reveal.html")
+
+
+@app.get("/trivia")
+def page_trivia():
+    return web("trivia.html")
 
 
 def set_cookie(resp, token, request):
@@ -303,7 +521,8 @@ def api_me(request: Request):
     with _lock:
         p = me(request)
         count = db().execute("SELECT COUNT(*) FROM players").fetchone()[0]
-        out = {"phase": phase(), "players": count, "player": None}
+        t_tick()
+        out = {"phase": phase(), "players": count, "player": None, "trivia": t_state() if TRIVIA else "none"}
         if p:
             c = CHARS.get(p["character_id"])
             out["player"] = {
@@ -330,7 +549,7 @@ def api_join(body: Join, request: Request, response: Response):
         raise HTTPException(400, "Please enter your real name.")
     with _lock:
         d = db()
-        if phase() == "ended":
+        if phase() == "ended" and t_state() not in ("running", "paused"):
             raise HTTPException(409, "The game has ended.")
         if d.execute("SELECT COUNT(*) FROM players").fetchone()[0] >= MAX_PLAYERS:
             raise HTTPException(409, "The game is full.")
@@ -562,7 +781,7 @@ def admin_action(action: str, body: Action = Action()):
         elif action == "wipe":
             if body.confirm != "WIPE":
                 raise HTTPException(400, "Type WIPE to confirm.")
-            for t in ("players", "guesses", "choices", "state"):
+            for t in ("players", "guesses", "choices", "state", "trivia_rounds", "trivia_answers"):
                 d.execute(f"DELETE FROM {t}")
         else:
             raise HTTPException(404, "Unknown action.")
@@ -577,6 +796,7 @@ def admin_player(pid: int, action: str):
             raise HTTPException(404, "No such player.")
         if action == "remove":
             d.execute("DELETE FROM guesses WHERE guesser_id=? OR target_id=?", (pid, pid))
+            d.execute("DELETE FROM trivia_answers WHERE player_id=?", (pid,))
             d.execute("DELETE FROM choices WHERE guesser_id=? OR target_id=?", (pid, pid))
             d.execute("DELETE FROM players WHERE id=?", (pid,))
         elif action == "reroll":
@@ -589,6 +809,134 @@ def admin_player(pid: int, action: str):
         else:
             raise HTTPException(404, "Unknown action.")
     return {"ok": True}
+
+
+# ---------------------------------------------------------------- trivia routes
+
+@app.get("/api/trivia")
+def api_trivia(request: Request):
+    with _lock:
+        p = need_me(request)
+        t_tick()
+        return t_view(p)
+
+
+class TAnswer(BaseModel):
+    seq: int
+    choice: int
+
+
+@app.post("/api/trivia/answer")
+def api_trivia_answer(body: TAnswer, request: Request):
+    with _lock:
+        p = need_me(request)
+        t_tick()
+        cur = t_current()
+        if t_state() == "paused":
+            raise HTTPException(409, "Trivia is paused.")
+        if t_state() != "running" or not cur or cur["seq"] != body.seq or t_stage(cur)[0] != "answer":
+            raise HTTPException(409, "Too late: time is up for that question.")
+        if not 0 <= body.choice < len(json.loads(cur["options"])):
+            raise HTTPException(400, "Pick one of the answers.")
+        d = db()
+        if d.execute("SELECT 1 FROM trivia_answers WHERE seq=? AND player_id=?", (cur["seq"], p["id"])).fetchone():
+            raise HTTPException(409, "You already answered this one.")
+        d.execute("INSERT INTO trivia_answers VALUES (?, ?, ?, ?)", (cur["seq"], p["id"], body.choice, time.time()))
+    return {"ok": True}
+
+
+@app.get("/api/admin/trivia", dependencies=[Depends(need_admin)])
+def admin_trivia(request: Request):
+    with _lock:
+        d = db()
+        t_tick()
+        out = t_view()
+        rows = t_scores()
+        out["scores"] = rows
+        out["join"] = base_url(request) + "/"
+        out["awards"] = t_awards(rows) if t_state() == "ended" else []
+        out["questions"] = len(TRIVIA)
+        out["asked"] = d.execute("SELECT COUNT(*) FROM trivia_rounds").fetchone()[0]
+        out["players"] = d.execute("SELECT COUNT(*) FROM players").fetchone()[0]
+        recent = []
+        for r in d.execute("SELECT * FROM trivia_rounds ORDER BY seq DESC LIMIT 15"):
+            opts = json.loads(r["options"])
+            got = d.execute("SELECT COUNT(*) n, SUM(choice=?) ok FROM trivia_answers WHERE seq=?",
+                            (r["answer"], r["seq"])).fetchone()
+            open_now = t_stage(r)[0] == "answer"
+            recent.append({"seq": r["seq"], "q": r["q"], "about": t_label(t_by_id(r["qid"]) or {}),
+                           "answer": None if open_now else opts[r["answer"]], "voided": bool(r["voided"]),
+                           "open": open_now, "n": got["n"],
+                           "pct": round(100 * (got["ok"] or 0) / got["n"]) if got["n"] and not open_now else None})
+        out["recent"] = recent
+        return out
+
+
+class TAction(BaseModel):
+    seq: Optional[int] = None
+    confirm: str = ""
+
+
+@app.post("/api/admin/trivia/{action}", dependencies=[Depends(need_admin)])
+def admin_trivia_action(action: str, body: TAction = TAction()):
+    with _lock:
+        d = db()
+        st = t_state()
+        now = time.time()
+        cur = t_current()
+        if action == "start":
+            if st in ("running", "paused"):
+                raise HTTPException(409, "Trivia is already on.")
+            if not TRIVIA:
+                raise HTTPException(409, "No trivia questions are loaded.")
+            set_state("trivia", "running")
+            set_state("trivia_ended", None)
+            t_next(now)
+        elif action == "pause":
+            if st != "running":
+                raise HTTPException(409, "Trivia is not running.")
+            set_state("trivia_paused", now)
+            set_state("trivia", "paused")
+        elif action == "resume":
+            if st != "paused":
+                raise HTTPException(409, "Trivia is not paused.")
+            at = float(get_state("trivia_paused") or now)
+            if cur:
+                d.execute("UPDATE trivia_rounds SET opens=opens+? WHERE seq=?", (now - at, cur["seq"]))
+            set_state("trivia_paused", None)
+            set_state("trivia", "running")
+        elif action == "skip":
+            if st not in ("running", "paused"):
+                raise HTTPException(409, "Trivia is not on.")
+            if cur and t_stage(cur)[0] == "answer":
+                d.execute("UPDATE trivia_rounds SET voided=1 WHERE seq=?", (cur["seq"],))
+            if st == "paused":
+                set_state("trivia_paused", None)
+                set_state("trivia", "running")
+            t_next(now)
+        elif action in ("void", "unvoid"):
+            seq = body.seq or (cur["seq"] if cur else None)
+            if not seq or not d.execute("SELECT 1 FROM trivia_rounds WHERE seq=?", (seq,)).fetchone():
+                raise HTTPException(404, "No such question.")
+            d.execute("UPDATE trivia_rounds SET voided=? WHERE seq=?", (int(action == "void"), seq))
+        elif action == "end":
+            if st not in ("running", "paused"):
+                raise HTTPException(409, "Trivia is not on.")
+            if cur and t_stage(cur)[0] == "answer":       # ended mid-question: that one does not count
+                d.execute("UPDATE trivia_rounds SET voided=1 WHERE seq=?", (cur["seq"],))
+            set_state("trivia_paused", None)
+            set_state("trivia", "ended")
+            set_state("trivia_ended", now)
+        elif action == "reset":
+            if body.confirm != "TRIVIA":
+                raise HTTPException(400, "Type TRIVIA to confirm.")
+            d.execute("DELETE FROM trivia_answers")
+            d.execute("DELETE FROM trivia_rounds")
+            for k in ("trivia", "trivia_paused", "trivia_ended"):
+                set_state(k, None)
+        else:
+            raise HTTPException(404, "Unknown action.")
+    return {"ok": True, "state": t_state()}
 
 
 @app.get("/api/qr")

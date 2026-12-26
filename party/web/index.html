@@ -12,7 +12,7 @@
 <script>
 const app = document.getElementById('app');
 const hello = document.getElementById('hello');
-let me = null, movies = null, view = 'home', target = null, query = '';
+let me = null, movies = null, view = 'home', target = null, query = '', tv = null, tvTimer = null, tvEnd = 0, tvBusy = false;
 
 async function api(path, body) {
   const r = await fetch(path, body === undefined ? {} : {
@@ -31,9 +31,14 @@ async function load() {
   render();
 }
 
+const triviaOn = () => me && (me.trivia === 'running' || me.trivia === 'paused');
+const triviaBtn = () => triviaOn() ? `<button id="trivia" class="big trivia">🎬 Play movie trivia</button>` : '';
+function wireTrivia() { const t = document.getElementById('trivia'); if (t) t.onclick = () => { view = 'trivia'; renderTrivia(); }; }
+
 function render() {
   const p = me.player;
   if (!p) return renderJoin();
+  if (view === 'trivia') return renderTrivia();
   if (!p.movie) return renderMovies();
   if (view === 'guess' && target) return renderChoices();
   if (view === 'people') return renderPeople();
@@ -41,7 +46,7 @@ function render() {
 }
 
 function renderJoin() {
-  if (me.phase === 'ended') { app.innerHTML = '<div class="card"><p>The game has ended. Merry Christmas!</p></div>'; return; }
+  if (me.phase === 'ended' && !triviaOn()) { app.innerHTML = '<div class="card"><p>The game has ended. Merry Christmas!</p></div>'; return; }
   app.innerHTML = `<div class="card">
     <h2>Join the game</h2>
     <p>Enter your <b>real name</b>, the one everyone at the party knows you by.</p>
@@ -56,7 +61,7 @@ function renderJoin() {
 
 async function renderMovies() {
   if (!movies) movies = await api('/api/movies');
-  app.innerHTML = `<div class="card"><h2>Pick a movie</h2>
+  app.innerHTML = triviaBtn() + `<div class="card"><h2>Pick a movie</h2>
     <p>Pick a movie you like. Later you'll secretly become a main character from a movie <b>someone else</b> picked.</p>
     <input id="q" type="search" placeholder="Search movies" value="${esc(query)}" autocomplete="off">
     <p id="err" class="error" hidden></p></div><div id="list" class="list"></div>`;
@@ -68,7 +73,7 @@ async function renderMovies() {
       .map(m => `<button class="row mrow" data-id="${esc(m.id)}">${img(m.poster, 'thumb')}<span>${esc(m.title)}<br><span class="muted">${m.year || ''}</span></span></button>`).join('')
       || '<p class="muted center">No match. Try another word.</p>';
   };
-  q.oninput = draw; draw();
+  q.oninput = draw; draw(); wireTrivia();
   document.getElementById('list').onclick = async ev => {
     const b = ev.target.closest('button[data-id]'); if (!b) return;
     try { await api('/api/movie', {movie_id: b.dataset.id}); query = ''; await load(); } catch (e) { err(e); }
@@ -77,7 +82,7 @@ async function renderMovies() {
 
 function renderHome() {
   const p = me.player, c = p.character;
-  let h = '';
+  let h = triviaBtn();
   if (!c) {
     h += `<div class="card"><h2>You're in!</h2>${img(p.movie_poster, 'poster')}<p>You picked <b>${esc(p.movie)}</b>.</p>
       <p>Your secret character comes when the host starts the game. Check back then.</p>
@@ -99,6 +104,75 @@ function renderHome() {
   if (ch) ch.onclick = () => { me.player.movie = null; renderMovies(); };
   const pe = document.getElementById('people');
   if (pe) pe.onclick = () => { view = 'people'; renderPeople(); };
+  wireTrivia();
+}
+
+// ------------------------------------------------------------------ trivia
+const LETTERS = 'ABCD';
+function stopTrivia() { clearInterval(tvTimer); tvTimer = null; }
+async function renderTrivia() {
+  if (!tvTimer) tvTimer = setInterval(() => { if (!document.hidden && !tvBusy) pollTrivia(); }, 1500);
+  await pollTrivia(true);
+}
+async function pollTrivia(force) {
+  if (view !== 'trivia') return stopTrivia();
+  let d;
+  try { d = await api('/api/trivia'); } catch (e) { app.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
+  const key = JSON.stringify([d.state, d.stage, d.round && d.round.seq, d.round && d.round.mine, d.round && d.round.voided, d.me.answered]);
+  tvEnd = Date.now() + d.left * 1000;
+  if (!force && tv && tv.key === key) return tick();
+  tv = d; tv.key = key; drawTrivia();
+}
+function tick() {
+  const el = document.getElementById('left');
+  if (el && tv && tv.stage === 'answer') el.textContent = tv.state === 'paused' ? '⏸' : Math.max(0, Math.ceil((tvEnd - Date.now()) / 1000));
+}
+setInterval(tick, 250);
+function drawTrivia() {
+  const d = tv, r = d.round, m = d.me;
+  let h = `<button class="back" id="back">← Back to the party game</button>
+    <div class="card tstats">You: <b>${m.right}</b> right of ${m.answered}${m.answered ? ` (${m.pct}%)` : ''}${m.rank ? ` · #${m.rank}` : ''}</div>`;
+  if (d.state === 'off' || d.state === 'none') h += `<div class="card"><h2>🎬 Movie trivia</h2><p>Trivia hasn't started yet. Watch the TV!</p></div>`;
+  else if (d.state === 'ended') h += `<div class="card"><h2>That's a wrap!</h2><p>Trivia is over. Watch the TV for the awards.</p></div>`;
+  else if (!r) h += `<div class="card"><h2>🎬 Get ready…</h2><p class="muted">The next question is coming.</p></div>`;
+  else {
+    const open = d.stage === 'answer' && d.state === 'running' && r.mine === null;
+    h += `<div class="card tq"><div class="tqhead"><span class="muted small">Question ${r.n} · ${esc(r.about)}</span>
+      ${d.stage === 'answer' ? `<span class="tleft" id="left"></span>` : ''}</div>
+      <h2>${esc(r.q)}</h2>
+      ${d.state === 'paused' ? '<p class="pill">Paused</p>' : ''}
+      ${r.voided ? '<p class="error">The host took this question out: it does not count.</p>' : ''}</div>
+      <p id="err" class="error" hidden></p><div class="list" id="opts">`;
+    r.options.forEach((o, i) => {
+      let cls = 'row topt';
+      if (d.stage === 'reveal') cls += i === r.answer ? ' right' : (i === r.mine ? ' wrong' : ' dim');
+      else if (i === r.mine) cls += ' picked';
+      h += `<button class="${cls}" data-i="${i}" ${open ? '' : 'disabled'}><b>${LETTERS[i]}. ${esc(o)}</b></button>`;
+    });
+    h += '</div>';
+    if (d.stage === 'answer') h += r.mine === null
+      ? `<p class="muted center small">${d.state === 'paused' ? 'Paused: hang on.' : 'Tap your answer. It locks in, no changes.'}</p>`
+      : `<p class="center"><b>Locked in: ${LETTERS[r.mine]}.</b> <span class="muted">Answer coming…</span></p>`;
+    else {
+      const got = r.mine === r.answer;
+      h += `<div class="card center">${r.mine === null ? '<b>No answer this time.</b>' : got ? '<h2>✅ Right!</h2>' : '<h2>❌ Not quite</h2>'}
+        <p>The answer: <b>${esc(r.options[r.answer])}</b>${r.pct !== null ? ` · ${r.pct}% got it` : ''}</p></div>`;
+    }
+  }
+  app.innerHTML = h;
+  tick();
+  document.getElementById('back').onclick = () => { view = 'home'; stopTrivia(); load(); };
+  const opts = document.getElementById('opts');
+  if (opts) opts.onclick = async ev => {
+    const b = ev.target.closest('button[data-i]'); if (!b || b.disabled) return;
+    opts.querySelectorAll('button').forEach(x => x.disabled = true);
+    b.classList.add('picked');
+    tvBusy = true;
+    try { await api('/api/trivia/answer', {seq: tv.round.seq, choice: +b.dataset.i}); }
+    catch (e) { err(e); }
+    tvBusy = false;
+    pollTrivia(true);
+  };
 }
 
 async function renderPeople() {
@@ -141,14 +215,18 @@ async function renderChoices() {
   };
 }
 
+if (location.hash === '#trivia') view = 'trivia';
 load();
 // Pick up the host starting or ending the game, without disturbing typing or guessing.
 setInterval(async () => {
   if (view !== 'home' || !me || !me.player || !me.player.movie || document.hidden) return;
-  const was = me.phase;
-  try { const m = await api('/api/me'); if (m.phase !== was || !!m.player?.character !== !!me.player.character) { me = m; render(); } } catch (e) {}
+  const was = me.phase, wasT = me.trivia;
+  try { const m = await api('/api/me'); if (m.phase !== was || m.trivia !== wasT || !!m.player?.character !== !!me.player.character) { me = m; render(); } } catch (e) {}
 }, 15000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'home') load(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (view === 'home') load(); else if (view === 'trivia') pollTrivia(true);
+});
 </script>
 </body>
 </html>
