@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Who Are You? Christmas Party Game</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header><h1>🎄 Who Are You?</h1><div id="hello" class="muted"></div></header>
+<main id="app"><p class="muted">Loading…</p></main>
+<script>
+const app = document.getElementById('app');
+const hello = document.getElementById('hello');
+let me = null, movies = null, view = 'home', target = null, query = '';
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail && typeof j.detail === 'string' ? j.detail : 'Something went wrong.');
+  return j;
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function err(e) { const b = document.getElementById('err'); if (b) { b.textContent = e.message; b.hidden = false; } }
+
+async function load() {
+  try { me = await api('/api/me'); } catch (e) { app.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
+  hello.textContent = me.player ? `Hi, ${me.player.name}` : '';
+  render();
+}
+
+function render() {
+  const p = me.player;
+  if (!p) return renderJoin();
+  if (!p.movie) return renderMovies();
+  if (view === 'guess' && target) return renderChoices();
+  if (view === 'people') return renderPeople();
+  renderHome();
+}
+
+function renderJoin() {
+  if (me.phase === 'ended') { app.innerHTML = '<div class="card"><p>The game has ended. Merry Christmas!</p></div>'; return; }
+  app.innerHTML = `<div class="card">
+    <h2>Join the game</h2>
+    <p>Enter your <b>real name</b>, the one everyone at the party knows you by.</p>
+    <form id="f"><input id="name" autocomplete="name" maxlength="60" placeholder="First and last name" required>
+    <button>Join</button></form><p id="err" class="error" hidden></p></div>
+    <p class="muted center">${me.players} ${me.players === 1 ? 'person has' : 'people have'} joined.</p>`;
+  document.getElementById('f').onsubmit = async ev => {
+    ev.preventDefault();
+    try { await api('/api/join', {name: document.getElementById('name').value}); await load(); } catch (e) { err(e); }
+  };
+}
+
+async function renderMovies() {
+  if (!movies) movies = await api('/api/movies');
+  app.innerHTML = `<div class="card"><h2>Pick a movie</h2>
+    <p>Pick a movie you like. Later you'll secretly become a main character from a movie <b>someone else</b> picked.</p>
+    <input id="q" type="search" placeholder="Search movies" value="${esc(query)}" autocomplete="off">
+    <p id="err" class="error" hidden></p></div><div id="list" class="list"></div>`;
+  const q = document.getElementById('q');
+  const draw = () => {
+    query = q.value;
+    const t = query.trim().toLowerCase();
+    document.getElementById('list').innerHTML = movies.filter(m => !t || m.title.toLowerCase().includes(t))
+      .map(m => `<button class="row" data-id="${esc(m.id)}">${esc(m.title)} <span class="muted">${m.year || ''}</span></button>`).join('')
+      || '<p class="muted center">No match. Try another word.</p>';
+  };
+  q.oninput = draw; draw();
+  document.getElementById('list').onclick = async ev => {
+    const b = ev.target.closest('button[data-id]'); if (!b) return;
+    try { await api('/api/movie', {movie_id: b.dataset.id}); query = ''; await load(); } catch (e) { err(e); }
+  };
+}
+
+function renderHome() {
+  const p = me.player, c = p.character;
+  let h = '';
+  if (!c) {
+    h += `<div class="card"><h2>You're in!</h2><p>You picked <b>${esc(p.movie)}</b>.</p>
+      <p>Your secret character comes when the host starts the game. Check back then.</p>
+      <button class="secondary" id="change">Change my movie</button></div>
+      <p class="muted center">${me.players} ${me.players === 1 ? 'person has' : 'people have'} joined.</p>`;
+  } else {
+    h += `<div class="card secret"><div class="muted small">Your secret character</div>
+      <h2>${esc(c.name)}</h2><div class="movie">${esc(c.movie)}</div><p>${esc(c.blurb)}</p>
+      <p class="small"><b>Act like this character all party, but never say who you are or name the movie.</b></p></div>`;
+    if (me.phase === 'playing') h += `<button id="people" class="big">Guess who everyone is</button>`;
+    else h += `<div class="card"><p><b>Guessing is closed.</b> Stay tuned for the reveal!</p>
+      <button class="secondary" id="people">See my guesses</button></div>`;
+  }
+  h += `<details class="card small"><summary>New phone? Your personal link</summary>
+    <p>Open this link on another phone to keep playing as you. Don't share it.</p>
+    <p class="link">${esc(p.link)}</p></details>`;
+  app.innerHTML = h;
+  const ch = document.getElementById('change');
+  if (ch) ch.onclick = () => { me.player.movie = null; renderMovies(); };
+  const pe = document.getElementById('people');
+  if (pe) pe.onclick = () => { view = 'people'; renderPeople(); };
+}
+
+async function renderPeople() {
+  let d;
+  try { d = await api('/api/people'); } catch (e) { app.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
+  const done = d.people.filter(x => x.guess).length;
+  app.innerHTML = `<button class="back" id="back">← My character</button>
+    <div class="card"><h2>Who is who?</h2><p>You've guessed <b>${done}</b> of ${d.people.length}.
+    ${d.phase === 'playing' ? 'Tap a name to guess. You can change a guess any time before the end. Earlier right guesses break ties.' : 'Guessing is closed.'}</p>
+    <input id="q" type="search" placeholder="Find a name" autocomplete="off"></div>
+    <div id="list" class="list"></div>`;
+  const draw = () => {
+    const t = document.getElementById('q').value.trim().toLowerCase();
+    document.getElementById('list').innerHTML = d.people.filter(x => !t || x.name.toLowerCase().includes(t)).map(x =>
+      `<button class="row ${x.guess ? 'done' : ''}" data-id="${x.id}" data-name="${esc(x.name)}" ${d.phase !== 'playing' ? 'disabled' : ''}>
+        <b>${esc(x.name)}</b><span class="muted">${x.guess ? esc(x.guess.name) + ' · ' + esc(x.guess.movie) : 'not guessed yet'}</span></button>`
+    ).join('') || '<p class="muted center">Nobody else has a character yet.</p>';
+  };
+  document.getElementById('q').oninput = draw; draw();
+  document.getElementById('back').onclick = () => { view = 'home'; load(); };
+  document.getElementById('list').onclick = ev => {
+    const b = ev.target.closest('button[data-id]'); if (!b) return;
+    target = {id: +b.dataset.id, name: b.dataset.name}; view = 'guess'; renderChoices();
+  };
+}
+
+async function renderChoices() {
+  let d;
+  try { d = await api('/api/choices/' + target.id); } catch (e) { app.innerHTML = `<p class="error">${esc(e.message)}</p><button class="back" id="back">← Back</button>`; document.getElementById('back').onclick = () => { view = 'people'; renderPeople(); }; return; }
+  app.innerHTML = `<button class="back" id="back">← Everyone</button>
+    <div class="card"><h2>Who is ${esc(d.target.name)}?</h2><p class="muted">Tap your guess. One of these is right.</p>
+    <p id="err" class="error" hidden></p></div>
+    <div id="list" class="list">${d.options.map(o => `<button class="row ${o.id === d.current ? 'picked' : ''}" data-id="${esc(o.id)}">
+      <b>${o.id === d.current ? '✓ ' : ''}${esc(o.name)}</b><span class="muted">${esc(o.movie)}${o.also ? ' · your guess for ' + esc(o.also) : ''}</span></button>`).join('')}</div>`;
+  document.getElementById('back').onclick = () => { view = 'people'; renderPeople(); };
+  document.getElementById('list').onclick = async ev => {
+    const b = ev.target.closest('button[data-id]'); if (!b) return;
+    try { await api('/api/guess', {target_id: target.id, character_id: b.dataset.id}); view = 'people'; renderPeople(); }
+    catch (e) { err(e); }
+  };
+}
+
+load();
+// Pick up the host starting or ending the game, without disturbing typing or guessing.
+setInterval(async () => {
+  if (view !== 'home' || !me || !me.player || !me.player.movie || document.hidden) return;
+  const was = me.phase;
+  try { const m = await api('/api/me'); if (m.phase !== was || !!m.player?.character !== !!me.player.character) { me = m; render(); } } catch (e) {}
+}, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'home') load(); });
+</script>
+</body>
+</html>

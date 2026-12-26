@@ -1,0 +1,30 @@
+# party: "Who Are You?" Christmas party game
+
+party.low-ones.com. FastAPI + SQLite container `party_app` on the low-ones VPS, 127.0.0.1:8692 behind Caddy.
+
+## The game
+- Guests scan the join QR, enter their real name, pick a movie from `data/movies.json` (100 movies, 3-4 main characters each, with a blurb).
+- Host presses **Start**: everyone with a movie gets a character from a movie someone else picked (never their own; least used movie first).
+  Later joiners get one as soon as they pick a movie.
+- Guests act like their character without saying it. They guess each other: 10 choices per person (the right one, up to 5 given to other
+  guests, the rest given to nobody, from picked movies first). The same 10 every time; a guess can be changed until **End**.
+- Score: right guess = 1 point to the guesser + 1 to the person guessed. Tie-break: sum of hours before the end each right guess was made
+  (a changed guess counts from the change).
+- `/reveal` (TV): lowest score first, one per tap, then the full table.
+
+## Pages
+- `/` guest page. A cookie remembers the guest; `/p/<token>` logs in on another phone (host page > Link shows a QR; the guest page shows it too).
+- `/admin#KEY` host page, `/reveal#KEY` (the key is kept in the browser after the first visit). KEY = `PARTY_ADMIN_KEY` in `party.env`.
+- Host: Start, End, Reopen, Reset game (keeps players + movies; type RESET), Wipe everything (type WIPE), per player: Link, New character, Remove.
+  Characters and scores are hidden until "Show characters + scores" (the host plays too).
+
+## Deploy
+```
+scp -r app.py requirements.txt Dockerfile compose.yaml web data low-ones:~/party-app/
+ssh low-ones 'cd ~/party-app && docker compose up -d --build'
+```
+`~/party-app/party.env` (600): `PARTY_ADMIN_KEY=...` and `PARTY_URL=https://party.low-ones.com`. Never print or commit it.
+Caddy: `party.low-ones.com { reverse_proxy 127.0.0.1:8692 }`. Cloudflare A `party` -> 45.4.172.124, DNS only.
+
+## Tests
+`python -m pytest tests` in a venv with `requirements.txt` + httpx + pytest.

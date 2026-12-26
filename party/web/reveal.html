@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Reveal</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  body { background: #12301f; color: #fff; min-height: 100vh; }
+  main { max-width: 1000px; text-align: center; padding: 4vh 3vw; }
+  h1 { font-size: 6vh; margin: 2vh 0; color: var(--gold); }
+  .rank { font-size: 4vh; color: var(--gold); }
+  .name { font-size: 9vh; font-weight: 800; margin: 1vh 0; }
+  .char { font-size: 5vh; }
+  .char .m { color: #9fd3b4; font-size: 3.5vh; display: block; }
+  .pts { font-size: 7vh; font-weight: 800; margin: 3vh 0 1vh; }
+  .detail { font-size: 3vh; color: #cfe3d6; }
+  .hint { position: fixed; bottom: 2vh; left: 0; right: 0; font-size: 2vh; color: #7fa58d; }
+  .winner .name { color: var(--gold); font-size: 11vh; }
+  .done table { color: #fff; font-size: 2.6vh; max-width: 800px; margin: 0 auto; }
+  .done td, .done th { border-color: #2c5a40; color: #fff; }
+</style>
+</head>
+<body>
+<main id="app"><h1>🎄 The Reveal</h1><p class="detail">Loading…</p></main>
+<div class="hint">Tap, click or press space for the next one · ← back</div>
+<script>
+if (location.hash.length > 1) { localStorage.setItem('partyKey', decodeURIComponent(location.hash.slice(1))); history.replaceState(null, '', '/reveal'); }
+const KEY = localStorage.getItem('partyKey') || '';
+const app = document.getElementById('app');
+const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let order = [], i = -1;
+
+async function start() {
+  const r = await fetch('/api/admin/scores', {headers: {'X-Admin-Key': KEY}});
+  if (!r.ok) { app.innerHTML = '<h1>Open the host page first</h1>'; return; }
+  const d = await r.json();
+  app.className = '';
+  order = d.players.filter(p => p.character).reverse();          // lowest score first
+  app.innerHTML = `<h1>🎄 The Reveal</h1><p class="name">${order.length} players</p>
+    <p class="detail">${d.phase === 'ended' ? 'Guessing is closed.' : 'Note: guessing is still open. End the game on the host page first.'}</p>`;
+}
+
+function show() {
+  if (i < 0) { i = -1; return start(); }
+  if (i >= order.length) {
+    app.className = 'done';
+    app.innerHTML = `<h1>Final scores</h1><table><tr><th>#</th><th>Name</th><th>Character</th><th>Points</th></tr>${
+      [...order].reverse().map(p => `<tr><td>${p.rank}</td><td>${esc(p.name)}</td><td>${esc(p.character.name)} (${esc(p.character.movie)})</td><td>${p.points}</td></tr>`).join('')}</table>`;
+    return;
+  }
+  const p = order[i], last = i === order.length - 1;
+  app.className = last ? 'winner' : '';
+  app.innerHTML = `<div class="rank">${last ? '🏆 WINNER 🏆' : '#' + p.rank}</div>
+    <div class="name">${esc(p.name)}</div>
+    <div class="char">was <b>${esc(p.character.name)}</b><span class="m">${esc(p.character.movie)}</span></div>
+    <div class="pts">${p.points} ${p.points === 1 ? 'point' : 'points'}</div>
+    <div class="detail">guessed ${p.right} right · guessed by ${p.guessed_by}</div>`;
+}
+
+function next() { if (i < order.length) { i++; show(); } }
+function prev() { if (i >= 0) { i--; show(); } }
+document.addEventListener('click', next);
+document.addEventListener('keydown', e => {
+  if ([' ', 'ArrowRight', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); }
+  if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
+});
+start();
+</script>
+</body>
+</html>

@@ -1,0 +1,2667 @@
+[
+  {
+    "id": "9-to-5",
+    "title": "9 to 5",
+    "year": 1980,
+    "characters": [
+      {
+        "id": "9-to-5/violet",
+        "name": "Violet Newstead",
+        "blurb": "A smart, overlooked office supervisor. Be competent, sarcastic, and annoyed at being passed over."
+      },
+      {
+        "id": "9-to-5/judy",
+        "name": "Judy Bernly",
+        "blurb": "A timid newly divorced woman entering the workforce. Be nervous, then confident."
+      },
+      {
+        "id": "9-to-5/doralee",
+        "name": "Doralee Rhodes",
+        "blurb": "A warm, big-haired Texas secretary everyone gossips about. Be sweet and folksy, then fierce and threatening when a man gets fresh."
+      },
+      {
+        "id": "9-to-5/hart",
+        "name": "Franklin Hart Jr.",
+        "blurb": "A sexist, lying, two-faced boss. Be smug and pompous, take credit for others' ideas, and talk down to every woman in the office."
+      }
+    ]
+  },
+  {
+    "id": "a-christmas-story",
+    "title": "A Christmas Story",
+    "year": 1983,
+    "characters": [
+      {
+        "id": "a-christmas-story/ralphie",
+        "name": "Ralphie Parker",
+        "blurb": "A boy who wants a BB gun for Christmas. Be obsessed and drop hints to every adult you meet."
+      },
+      {
+        "id": "a-christmas-story/oldman",
+        "name": "The Old Man",
+        "blurb": "Ralphie's cranky father. Curse at the furnace, fight with neighbors' dogs, and love a strange prize."
+      },
+      {
+        "id": "a-christmas-story/mother",
+        "name": "Mother",
+        "blurb": "Ralphie's kind, patient mom. Be gentle and keep the peace, and wash mouths out with soap."
+      },
+      {
+        "id": "a-christmas-story/flick",
+        "name": "Flick",
+        "blurb": "Ralphie's friend who can't back down from a dare. Be easily goaded and get stuck to things."
+      }
+    ]
+  },
+  {
+    "id": "a-league-of-their-own",
+    "title": "A League of Their Own",
+    "year": 1992,
+    "characters": [
+      {
+        "id": "a-league-of-their-own/dugan",
+        "name": "Jimmy Dugan",
+        "blurb": "A washed-up baseball star managing a women's team. Be gruff, nap in the dugout, and get upset when players cry."
+      },
+      {
+        "id": "a-league-of-their-own/dottie",
+        "name": "Dottie Hinson",
+        "blurb": "The team's star catcher. Be calm, effortlessly talented, and modest about it."
+      },
+      {
+        "id": "a-league-of-their-own/kit",
+        "name": "Kit Keller",
+        "blurb": "Dottie's younger, hot-tempered sister. Be competitive, jealous of your sibling, and want to be the star."
+      },
+      {
+        "id": "a-league-of-their-own/mae",
+        "name": "Mae Mordabito",
+        "blurb": "A flirty, fun-loving center fielder. Be sassy, wink at people, and act like the life of the party."
+      }
+    ]
+  },
+  {
+    "id": "aladdin",
+    "title": "Aladdin",
+    "year": 1992,
+    "characters": [
+      {
+        "id": "aladdin/aladdin",
+        "name": "Aladdin",
+        "blurb": "A street-smart young thief with a heart of gold. Hop around, steal a snack, and pretend to be a fancy prince."
+      },
+      {
+        "id": "aladdin/jasmine",
+        "name": "Princess Jasmine",
+        "blurb": "A spirited princess tired of being told who to marry. Refuse suitors and long to see the world."
+      },
+      {
+        "id": "aladdin/genie",
+        "name": "Genie",
+        "blurb": "A wildly energetic, shape-shifting genie. Do impressions, change personalities rapidly, and offer to grant wishes."
+      },
+      {
+        "id": "aladdin/jafar",
+        "name": "Jafar",
+        "blurb": "The scheming royal vizier. Stroke your beard, speak smoothly, and plot to take over with your sarcastic sidekick."
+      }
+    ]
+  },
+  {
+    "id": "anchorman-the-legend-of-ron-burgundy",
+    "title": "Anchorman: The Legend of Ron Burgundy",
+    "year": 2004,
+    "characters": [
+      {
+        "id": "anchorman-the-legend-of-ron-burgundy/ron",
+        "name": "Ron Burgundy",
+        "blurb": "A vain 1970s San Diego news anchor. Talk with a big voice, admire your hair, and read anything put in front of you."
+      },
+      {
+        "id": "anchorman-the-legend-of-ron-burgundy/veronica",
+        "name": "Veronica Corningstone",
+        "blurb": "An ambitious female reporter. Be smart and determined and outshine the guys."
+      },
+      {
+        "id": "anchorman-the-legend-of-ron-burgundy/brick",
+        "name": "Brick Tamland",
+        "blurb": "A weatherman who is very confused. Say random things with total sincerity."
+      },
+      {
+        "id": "anchorman-the-legend-of-ron-burgundy/brian",
+        "name": "Brian Fantana",
+        "blurb": "A field reporter who thinks he's a ladies' man. Wear cologne and flirt badly."
+      }
+    ]
+  },
+  {
+    "id": "austin-powers-international-man-of-mystery",
+    "title": "Austin Powers: International Man of Mystery",
+    "year": 1997,
+    "characters": [
+      {
+        "id": "austin-powers-international-man-of-mystery/austin",
+        "name": "Austin Powers",
+        "blurb": "A swinging 1960s British spy thawed out in the '90s. Be groovy and flirty, dance wildly, and act like it's still 1967."
+      },
+      {
+        "id": "austin-powers-international-man-of-mystery/evil",
+        "name": "Dr. Evil",
+        "blurb": "A bald, out-of-touch supervillain. Put your pinky to your mouth, demand silly ransom amounts, and want lasers on everything."
+      },
+      {
+        "id": "austin-powers-international-man-of-mystery/vanessa",
+        "name": "Vanessa Kensington",
+        "blurb": "A modern, professional British agent. Be smart and exasperated by your partner's old-fashioned ways."
+      },
+      {
+        "id": "austin-powers-international-man-of-mystery/basil",
+        "name": "Basil Exposition",
+        "blurb": "The head of British Intelligence. Explain the plot to everyone, very clearly and very formally."
+      }
+    ]
+  },
+  {
+    "id": "the-avengers",
+    "title": "The Avengers",
+    "year": 2012,
+    "characters": [
+      {
+        "id": "the-avengers/tony",
+        "name": "Tony Stark",
+        "blurb": "A billionaire genius in an iron suit. Make wisecracks, show off gadgets, and give nicknames to everyone."
+      },
+      {
+        "id": "the-avengers/steve",
+        "name": "Steve Rogers",
+        "blurb": "A super soldier from the 1940s. Be honorable and earnest and confused by modern references."
+      },
+      {
+        "id": "the-avengers/thor",
+        "name": "Thor",
+        "blurb": "A Norse god of thunder. Speak grandly, carry a hammer, and be bad at earth customs."
+      },
+      {
+        "id": "the-avengers/natasha",
+        "name": "Natasha Romanoff",
+        "blurb": "A super spy. Be calm, mysterious, and great at getting information."
+      }
+    ]
+  },
+  {
+    "id": "back-to-the-future",
+    "title": "Back to the Future",
+    "year": 1985,
+    "characters": [
+      {
+        "id": "back-to-the-future/marty",
+        "name": "Marty McFly",
+        "blurb": "A teen skateboarder stuck in the past. Air-guitar, act confused by old-fashioned things, and hate being called a chicken."
+      },
+      {
+        "id": "back-to-the-future/doc",
+        "name": "Doc Emmett Brown",
+        "blurb": "A wild-haired inventor of a time machine. Gasp at big numbers, tug your hair, pace, and shout about how serious this is."
+      },
+      {
+        "id": "back-to-the-future/lorraine",
+        "name": "Lorraine Baines",
+        "blurb": "A sweet teen girl in the 1950s with a big crush. Swoon, act a little boy-crazy, and blush at the new kid in town."
+      },
+      {
+        "id": "back-to-the-future/biff",
+        "name": "Biff Tannen",
+        "blurb": "The town bully. Knock on people's heads, mangle common sayings, and demand others do your homework."
+      }
+    ]
+  },
+  {
+    "id": "barbie",
+    "title": "Barbie",
+    "year": 2023,
+    "characters": [
+      {
+        "id": "barbie/barbie",
+        "name": "Barbie",
+        "blurb": "A perfect doll who starts having existential thoughts. Be relentlessly upbeat, then wonder about the meaning of life."
+      },
+      {
+        "id": "barbie/ken",
+        "name": "Ken",
+        "blurb": "A doll who only feels important when Barbie looks at him. Seek attention, love horses, and play guitar at people."
+      },
+      {
+        "id": "barbie/gloria",
+        "name": "Gloria",
+        "blurb": "A real-world mom who works at a toy company. Give passionate speeches about how hard it is to be a woman."
+      },
+      {
+        "id": "barbie/weird",
+        "name": "Weird Barbie",
+        "blurb": "A doll who's been played with too hard. Be eccentric, wise, and do the splits."
+      }
+    ]
+  },
+  {
+    "id": "beauty-and-the-beast",
+    "title": "Beauty and the Beast",
+    "year": 1991,
+    "characters": [
+      {
+        "id": "beauty-and-the-beast/belle",
+        "name": "Belle",
+        "blurb": "A bookish young woman who finds her town dull. Carry a book everywhere, read while walking, and be kind to outsiders."
+      },
+      {
+        "id": "beauty-and-the-beast/beast",
+        "name": "The Beast",
+        "blurb": "A cursed prince with a terrible temper. Growl, stomp, then try awkwardly to be a gentleman."
+      },
+      {
+        "id": "beauty-and-the-beast/gaston",
+        "name": "Gaston",
+        "blurb": "The town's vain, muscular hunter. Flex, admire yourself, eat a lot of eggs, and assume everyone wants to marry you."
+      },
+      {
+        "id": "beauty-and-the-beast/lumiere",
+        "name": "Lumière",
+        "blurb": "A charming candelabra and the castle's host. Speak with a French accent, flirt, and invite everyone to dinner with a flourish."
+      }
+    ]
+  },
+  {
+    "id": "beetlejuice",
+    "title": "Beetlejuice",
+    "year": 1988,
+    "characters": [
+      {
+        "id": "beetlejuice/beetlejuice",
+        "name": "Beetlejuice",
+        "blurb": "A gross, sleazy ghost for hire. Be rude, crude, and wildly energetic, offer your services, and get excited whenever anyone says your name."
+      },
+      {
+        "id": "beetlejuice/lydia",
+        "name": "Lydia Deetz",
+        "blurb": "A gloomy goth teen who can see ghosts. Dress in black, speak in deadpan, and say you're strange and unusual."
+      },
+      {
+        "id": "beetlejuice/delia",
+        "name": "Delia Deetz",
+        "blurb": "An over-the-top artist stepmom. Redecorate everything, complain about the house, and talk about your sculptures."
+      },
+      {
+        "id": "beetlejuice/barbara",
+        "name": "Barbara Maitland",
+        "blurb": "A sweet, recently deceased homeowner. Try to scare people away but be way too nice to be scary."
+      }
+    ]
+  },
+  {
+    "id": "big",
+    "title": "Big",
+    "year": 1988,
+    "characters": [
+      {
+        "id": "big/josh",
+        "name": "Josh Baskin",
+        "blurb": "A 12-year-old boy who wakes up as a grown man. Act like a kid: be thrilled by toys, eat baby corn weirdly, and play a giant floor piano."
+      },
+      {
+        "id": "big/susan",
+        "name": "Susan Lawrence",
+        "blurb": "A guarded toy executive who falls for the strange new guy. Start cynical and businesslike, then loosen up and play."
+      },
+      {
+        "id": "big/billy",
+        "name": "Billy Kopecki",
+        "blurb": "Josh's loyal best friend who keeps his secret. Act like a street-smart kid and give practical advice to your grown-up buddy."
+      }
+    ]
+  },
+  {
+    "id": "black-panther",
+    "title": "Black Panther",
+    "year": 2018,
+    "characters": [
+      {
+        "id": "black-panther/tchalla",
+        "name": "T'Challa",
+        "blurb": "The new king of Wakanda. Be calm, dignified, and torn between tradition and change."
+      },
+      {
+        "id": "black-panther/shuri",
+        "name": "Shuri",
+        "blurb": "T'Challa's tech-genius little sister. Tease your brother, show off gadgets, and be playful."
+      },
+      {
+        "id": "black-panther/okoye",
+        "name": "Okoye",
+        "blurb": "The fierce general of the royal guard. Stand at attention, be loyal to the throne, and hate wigs."
+      },
+      {
+        "id": "black-panther/killmonger",
+        "name": "Erik Killmonger",
+        "blurb": "A brash challenger to the throne. Act confident and angry about injustice."
+      }
+    ]
+  },
+  {
+    "id": "the-breakfast-club",
+    "title": "The Breakfast Club",
+    "year": 1985,
+    "characters": [
+      {
+        "id": "the-breakfast-club/bender",
+        "name": "John Bender",
+        "blurb": "The rebel stuck in Saturday detention. Put your feet up, mock authority, and poke at everyone's secrets."
+      },
+      {
+        "id": "the-breakfast-club/claire",
+        "name": "Claire Standish",
+        "blurb": "The popular rich girl. Act above it all, fuss over your lunch, and slowly admit you're under pressure too."
+      },
+      {
+        "id": "the-breakfast-club/brian",
+        "name": "Brian Johnson",
+        "blurb": "The brainy kid who never gets in trouble. Worry about grades, offer to write the essay for everyone, and be painfully earnest."
+      },
+      {
+        "id": "the-breakfast-club/allison",
+        "name": "Allison Reynolds",
+        "blurb": "The odd, quiet outsider. Say nothing for ages, then blurt out something strange and make art out of dandruff."
+      }
+    ]
+  },
+  {
+    "id": "bridesmaids",
+    "title": "Bridesmaids",
+    "year": 2011,
+    "characters": [
+      {
+        "id": "bridesmaids/annie",
+        "name": "Annie Walker",
+        "blurb": "A down-on-her-luck maid of honor. Be awkward, competitive with the other bridesmaid, and a bit of a disaster."
+      },
+      {
+        "id": "bridesmaids/lillian",
+        "name": "Lillian Donlevy",
+        "blurb": "The bride and Annie's lifelong best friend. Be easygoing and caught between friends."
+      },
+      {
+        "id": "bridesmaids/megan",
+        "name": "Megan",
+        "blurb": "A bold, unfiltered bridesmaid. Say outrageous things with total confidence."
+      },
+      {
+        "id": "bridesmaids/helen",
+        "name": "Helen Harris III",
+        "blurb": "A wealthy, perfect bridesmaid. Be polished, plan grand parties, and compete for the best-friend spot."
+      }
+    ]
+  },
+  {
+    "id": "cast-away",
+    "title": "Cast Away",
+    "year": 2000,
+    "characters": [
+      {
+        "id": "cast-away/chuck",
+        "name": "Chuck Noland",
+        "blurb": "A time-obsessed delivery executive stranded on an island. Check your watch, try to make fire, and talk to a ball as your best friend."
+      },
+      {
+        "id": "cast-away/kelly",
+        "name": "Kelly Frears",
+        "blurb": "Chuck's loving girlfriend left at home. Be warm and worried, and treasure a pocket watch."
+      }
+    ]
+  },
+  {
+    "id": "clueless",
+    "title": "Clueless",
+    "year": 1995,
+    "characters": [
+      {
+        "id": "clueless/cher",
+        "name": "Cher Horowitz",
+        "blurb": "A rich, fashionable Beverly Hills teen. Play matchmaker, give people makeovers, and talk with total confidence."
+      },
+      {
+        "id": "clueless/dionne",
+        "name": "Dionne Davenport",
+        "blurb": "Cher's stylish best friend. Wear hats, bicker with your boyfriend, and freak out on the freeway."
+      },
+      {
+        "id": "clueless/tai",
+        "name": "Tai Frasier",
+        "blurb": "The awkward new girl Cher makes over. Be friendly and clueless, then unexpectedly popular."
+      },
+      {
+        "id": "clueless/josh",
+        "name": "Josh Lucas",
+        "blurb": "Cher's do-gooder ex-stepbrother. Listen to college radio, act cynical, and tease Cher about her shallow ways."
+      }
+    ]
+  },
+  {
+    "id": "coco",
+    "title": "Coco",
+    "year": 2017,
+    "characters": [
+      {
+        "id": "coco/miguel",
+        "name": "Miguel Rivera",
+        "blurb": "A boy who dreams of being a musician despite his family's ban. Play air guitar and idolize a famous singer."
+      },
+      {
+        "id": "coco/hector",
+        "name": "Héctor",
+        "blurb": "A charming, scrappy skeleton trickster. Be funny and desperate to be remembered."
+      },
+      {
+        "id": "coco/ernesto",
+        "name": "Ernesto de la Cruz",
+        "blurb": "A legendary, glamorous singer. Be grand, theatrical, and love the spotlight."
+      },
+      {
+        "id": "coco/imelda",
+        "name": "Mamá Imelda",
+        "blurb": "Miguel's strict, no-nonsense great-great-grandmother. Wave a shoe and lay down the law."
+      }
+    ]
+  },
+  {
+    "id": "coming-to-america",
+    "title": "Coming to America",
+    "year": 1988,
+    "characters": [
+      {
+        "id": "coming-to-america/akeem",
+        "name": "Prince Akeem",
+        "blurb": "An African prince who goes to Queens to find a bride who loves him for himself. Be regal, polite, and thrilled to mop floors at a burger joint."
+      },
+      {
+        "id": "coming-to-america/semmi",
+        "name": "Semmi",
+        "blurb": "Akeem's pampered royal sidekick. Complain about roughing it, sneak off to buy luxuries, and miss being waited on."
+      },
+      {
+        "id": "coming-to-america/lisa",
+        "name": "Lisa McDowell",
+        "blurb": "A smart, independent woman with strong values. Be kind, care about causes, and refuse to be impressed by money."
+      },
+      {
+        "id": "coming-to-america/cleo",
+        "name": "Cleo McDowell",
+        "blurb": "A proud fast-food owner whose place looks very much like a famous chain. Insist it's totally different and talk up your menu."
+      }
+    ]
+  },
+  {
+    "id": "crazy-rich-asians",
+    "title": "Crazy Rich Asians",
+    "year": 2018,
+    "characters": [
+      {
+        "id": "crazy-rich-asians/rachel",
+        "name": "Rachel Chu",
+        "blurb": "An economics professor who discovers her boyfriend is super rich. Be smart and down-to-earth, and play a mean game of mahjong."
+      },
+      {
+        "id": "crazy-rich-asians/nick",
+        "name": "Nick Young",
+        "blurb": "Rachel's charming, wealthy boyfriend. Be humble, romantic, and torn between love and family."
+      },
+      {
+        "id": "crazy-rich-asians/eleanor",
+        "name": "Eleanor Young",
+        "blurb": "Nick's cold, elegant mother. Be poised, disapproving, and judge everyone's background."
+      },
+      {
+        "id": "crazy-rich-asians/peiklin",
+        "name": "Peik Lin Goh",
+        "blurb": "Rachel's loud, fun best friend. Be bold and funny and give fashion advice."
+      }
+    ]
+  },
+  {
+    "id": "despicable-me",
+    "title": "Despicable Me",
+    "year": 2010,
+    "characters": [
+      {
+        "id": "despicable-me/gru",
+        "name": "Gru",
+        "blurb": "A supervillain with a big plan and a soft heart. Speak with a vague Eastern European accent and plot to steal the moon."
+      },
+      {
+        "id": "despicable-me/agnes",
+        "name": "Agnes",
+        "blurb": "The youngest orphan girl, adorable and obsessed with unicorns. Get excited about fluffy things."
+      },
+      {
+        "id": "despicable-me/nefario",
+        "name": "Dr. Nefario",
+        "blurb": "Gru's elderly, hard-of-hearing scientist. Mishear requests and build the wrong gadgets."
+      },
+      {
+        "id": "despicable-me/vector",
+        "name": "Vector",
+        "blurb": "A nerdy young rival villain in a tracksuit. Brag about your gadgets and do a goofy victory pose."
+      }
+    ]
+  },
+  {
+    "id": "the-devil-wears-prada",
+    "title": "The Devil Wears Prada",
+    "year": 2006,
+    "characters": [
+      {
+        "id": "the-devil-wears-prada/miranda",
+        "name": "Miranda Priestly",
+        "blurb": "The icy, all-powerful fashion magazine editor. Speak softly, toss your coat on people, and make demands."
+      },
+      {
+        "id": "the-devil-wears-prada/andy",
+        "name": "Andy Sachs",
+        "blurb": "A smart, frumpy assistant who gets swept into fashion. Look overwhelmed, rush around, and get a makeover."
+      },
+      {
+        "id": "the-devil-wears-prada/emily",
+        "name": "Emily Charlton",
+        "blurb": "Miranda's stressed, snooty first assistant. Be dramatic, competitive, and on a strict diet."
+      },
+      {
+        "id": "the-devil-wears-prada/nigel",
+        "name": "Nigel",
+        "blurb": "The witty, kind art director. Give style advice, make dry jokes, and help the new girl."
+      }
+    ]
+  },
+  {
+    "id": "die-hard",
+    "title": "Die Hard",
+    "year": 1988,
+    "characters": [
+      {
+        "id": "die-hard/mcclane",
+        "name": "John McClane",
+        "blurb": "A New York cop fighting terrorists in a skyscraper. Be sarcastic, walk around barefoot, and crawl through vents."
+      },
+      {
+        "id": "die-hard/gruber",
+        "name": "Hans Gruber",
+        "blurb": "A suave, cold-blooded thief. Be elegant and sinister, and wear a fancy suit."
+      },
+      {
+        "id": "die-hard/holly",
+        "name": "Holly Gennero",
+        "blurb": "John's estranged wife, a businesswoman. Be tough and composed and stand up to the bad guys."
+      },
+      {
+        "id": "die-hard/powell",
+        "name": "Sgt. Al Powell",
+        "blurb": "A friendly LA cop who helps John over the radio. Be supportive and love Twinkies."
+      }
+    ]
+  },
+  {
+    "id": "dirty-dancing",
+    "title": "Dirty Dancing",
+    "year": 1987,
+    "characters": [
+      {
+        "id": "dirty-dancing/baby",
+        "name": "Baby Houseman",
+        "blurb": "A sheltered teen on a summer resort vacation who learns to dance. Practice steps nervously and carry a watermelon everywhere."
+      },
+      {
+        "id": "dirty-dancing/johnny",
+        "name": "Johnny Castle",
+        "blurb": "The resort's rebellious dance instructor. Act brooding, teach people steps, and refuse to let anyone stick your partner in a corner."
+      },
+      {
+        "id": "dirty-dancing/penny",
+        "name": "Penny Johnson",
+        "blurb": "A glamorous, high-kicking pro dancer. Stretch, pose, show off big moves, and act protective of your dance partner."
+      }
+    ]
+  },
+  {
+    "id": "et-the-extra-terrestrial",
+    "title": "E.T. the Extra-Terrestrial",
+    "year": 1982,
+    "characters": [
+      {
+        "id": "et-the-extra-terrestrial/elliott",
+        "name": "Elliott",
+        "blurb": "A lonely boy who hides an alien friend in his closet. Sneak around, guard a secret, and offer candy to anyone who seems lost."
+      },
+      {
+        "id": "et-the-extra-terrestrial/et",
+        "name": "E.T.",
+        "blurb": "A gentle alien stranded far from home. Waddle, point a glowing finger, speak in short slow words, and look longingly at the sky."
+      },
+      {
+        "id": "et-the-extra-terrestrial/gertie",
+        "name": "Gertie",
+        "blurb": "A bold little sister who screams first and asks questions later. Shriek when surprised, then try to dress up your new friend."
+      },
+      {
+        "id": "et-the-extra-terrestrial/mary",
+        "name": "Mary",
+        "blurb": "A frazzled single mom who never notices what's in the closet. Rush around, juggle groceries, and miss everything happening behind you."
+      }
+    ]
+  },
+  {
+    "id": "elf",
+    "title": "Elf",
+    "year": 2003,
+    "characters": [
+      {
+        "id": "elf/buddy",
+        "name": "Buddy",
+        "blurb": "A human raised by elves at the North Pole. Be overly enthusiastic, love candy, and get excited about Christmas."
+      },
+      {
+        "id": "elf/jovie",
+        "name": "Jovie",
+        "blurb": "A deadpan department store worker. Be unimpressed and shy, but have a beautiful voice."
+      },
+      {
+        "id": "elf/walter",
+        "name": "Walter Hobbs",
+        "blurb": "Buddy's grumpy biological father, a children's book publisher. Be busy, cynical, and on the naughty list."
+      },
+      {
+        "id": "elf/papa",
+        "name": "Papa Elf",
+        "blurb": "Buddy's kind, adoptive elf father. Be patient and wise and tell people about the North Pole."
+      }
+    ]
+  },
+  {
+    "id": "encanto",
+    "title": "Encanto",
+    "year": 2021,
+    "characters": [
+      {
+        "id": "encanto/mirabel",
+        "name": "Mirabel Madrigal",
+        "blurb": "The only family member without a magical gift. Be quirky, upbeat, and try to fix family problems."
+      },
+      {
+        "id": "encanto/alma",
+        "name": "Abuela Alma",
+        "blurb": "The strict family matriarch. Have high expectations and protect the family miracle."
+      },
+      {
+        "id": "encanto/bruno",
+        "name": "Bruno",
+        "blurb": "The mysterious uncle with the gift of prophecy. Be nervous, superstitious, and hide in the walls."
+      },
+      {
+        "id": "encanto/luisa",
+        "name": "Luisa",
+        "blurb": "The super-strong sister. Lift heavy things and feel the pressure to carry everyone's burdens."
+      }
+    ]
+  },
+  {
+    "id": "ferris-buellers-day-off",
+    "title": "Ferris Bueller's Day Off",
+    "year": 1986,
+    "characters": [
+      {
+        "id": "ferris-buellers-day-off/ferris",
+        "name": "Ferris Bueller",
+        "blurb": "The charming teen who fakes sick to have the perfect day. Talk directly to people as if to a camera and talk your way into anything."
+      },
+      {
+        "id": "ferris-buellers-day-off/cameron",
+        "name": "Cameron Frye",
+        "blurb": "Ferris's anxious, gloomy best friend. Fret about getting caught, complain of feeling sick, and worry about your dad's car."
+      },
+      {
+        "id": "ferris-buellers-day-off/jeanie",
+        "name": "Jeanie Bueller",
+        "blurb": "Ferris's furious older sister. Grumble that he gets away with everything and try to catch him in the act."
+      },
+      {
+        "id": "ferris-buellers-day-off/rooney",
+        "name": "Ed Rooney",
+        "blurb": "The obsessed dean of students. Swear you'll catch the truant, sneak around, and keep getting muddy and humiliated."
+      }
+    ]
+  },
+  {
+    "id": "finding-nemo",
+    "title": "Finding Nemo",
+    "year": 2003,
+    "characters": [
+      {
+        "id": "finding-nemo/marlin",
+        "name": "Marlin",
+        "blurb": "An overprotective clownfish dad. Worry constantly, warn of every danger, and be bad at telling jokes."
+      },
+      {
+        "id": "finding-nemo/dory",
+        "name": "Dory",
+        "blurb": "A cheerful blue fish with terrible short-term memory. Forget names, keep swimming, and speak whale."
+      },
+      {
+        "id": "finding-nemo/crush",
+        "name": "Crush",
+        "blurb": "A laid-back, 150-year-old sea turtle. Talk like a surfer and say everything is totally awesome."
+      },
+      {
+        "id": "finding-nemo/bruce",
+        "name": "Bruce",
+        "blurb": "A great white shark trying to give up eating fish. Lead support group meetings and struggle with temptation."
+      }
+    ]
+  },
+  {
+    "id": "forrest-gump",
+    "title": "Forrest Gump",
+    "year": 1994,
+    "characters": [
+      {
+        "id": "forrest-gump/forrest",
+        "name": "Forrest Gump",
+        "blurb": "A kind, simple man who stumbles into history. Sit on a bench, tell stories to strangers, and share your mama's sayings."
+      },
+      {
+        "id": "forrest-gump/jenny",
+        "name": "Jenny Curran",
+        "blurb": "Forrest's troubled childhood love. Act free-spirited and restless, and always drift away."
+      },
+      {
+        "id": "forrest-gump/dan",
+        "name": "Lieutenant Dan Taylor",
+        "blurb": "A bitter Army officer. Be gruff, angry at fate, and eventually make peace with it."
+      },
+      {
+        "id": "forrest-gump/bubba",
+        "name": "Bubba Blue",
+        "blurb": "Forrest's Army buddy obsessed with shrimp. List every way to cook shrimp and dream of a shrimp boat."
+      }
+    ]
+  },
+  {
+    "id": "frozen",
+    "title": "Frozen",
+    "year": 2013,
+    "characters": [
+      {
+        "id": "frozen/elsa",
+        "name": "Elsa",
+        "blurb": "A queen with icy powers she tries to hide. Act reserved, then dramatically let it all go and build ice castles."
+      },
+      {
+        "id": "frozen/anna",
+        "name": "Anna",
+        "blurb": "Elsa's optimistic, awkward younger sister. Be clumsy and enthusiastic and fall in love quickly."
+      },
+      {
+        "id": "frozen/olaf",
+        "name": "Olaf",
+        "blurb": "A cheerful snowman who dreams of summer. Love warm hugs and be naively upbeat."
+      },
+      {
+        "id": "frozen/kristoff",
+        "name": "Kristoff",
+        "blurb": "A rugged ice harvester. Talk to your reindeer and do their voice for them."
+      }
+    ]
+  },
+  {
+    "id": "ghost",
+    "title": "Ghost",
+    "year": 1990,
+    "characters": [
+      {
+        "id": "ghost/sam",
+        "name": "Sam Wheat",
+        "blurb": "A banker killed in a mugging who stays as a ghost to protect his love. Be protective and try to move objects."
+      },
+      {
+        "id": "ghost/molly",
+        "name": "Molly Jensen",
+        "blurb": "A sculptor grieving her boyfriend. Be sad and artistic and work at a pottery wheel."
+      },
+      {
+        "id": "ghost/odamae",
+        "name": "Oda Mae Brown",
+        "blurb": "A fake psychic who discovers she can really hear ghosts. Be loud, sassy, and argue with spirits."
+      },
+      {
+        "id": "ghost/carl",
+        "name": "Carl Bruner",
+        "blurb": "Sam's shifty friend and coworker. Act helpful and supportive while hiding something."
+      }
+    ]
+  },
+  {
+    "id": "ghostbusters",
+    "title": "Ghostbusters",
+    "year": 1984,
+    "characters": [
+      {
+        "id": "ghostbusters/venkman",
+        "name": "Peter Venkman",
+        "blurb": "A sarcastic paranormal scientist who's mostly in it for fun. Make dry jokes, flirt shamelessly, and never take anything seriously."
+      },
+      {
+        "id": "ghostbusters/ray",
+        "name": "Ray Stantz",
+        "blurb": "The eager, big-hearted ghost expert. Get giddy about haunted things and accidentally think of the worst possible thing at the worst time."
+      },
+      {
+        "id": "ghostbusters/egon",
+        "name": "Egon Spengler",
+        "blurb": "A deadpan genius with gadgets. Speak in technical terms, take readings of the room, and say alarming things with no expression."
+      },
+      {
+        "id": "ghostbusters/dana",
+        "name": "Dana Barrett",
+        "blurb": "A cellist whose apartment is very haunted. Act calm and classy, then suddenly speak in a deep, spooky voice."
+      }
+    ]
+  },
+  {
+    "id": "gladiator",
+    "title": "Gladiator",
+    "year": 2000,
+    "characters": [
+      {
+        "id": "gladiator/maximus",
+        "name": "Maximus",
+        "blurb": "A Roman general betrayed and turned gladiator. Be stoic, strong, and quietly set on revenge."
+      },
+      {
+        "id": "gladiator/commodus",
+        "name": "Commodus",
+        "blurb": "The jealous, insecure young emperor. Be petty and paranoid, and give a thumbs up or down to decide things."
+      },
+      {
+        "id": "gladiator/lucilla",
+        "name": "Lucilla",
+        "blurb": "Commodus's clever, careful sister. Be wise, guarded, and secretly plotting for good."
+      },
+      {
+        "id": "gladiator/proximo",
+        "name": "Proximo",
+        "blurb": "A former gladiator who now trains and sells them. Be gruff and practical and tell people to win the crowd."
+      }
+    ]
+  },
+  {
+    "id": "the-godfather",
+    "title": "The Godfather",
+    "year": 1972,
+    "characters": [
+      {
+        "id": "the-godfather/vito",
+        "name": "Vito Corleone",
+        "blurb": "The soft-spoken head of a powerful crime family. Speak quietly, stroke a pet, grant favors at a wedding, and expect loyalty."
+      },
+      {
+        "id": "the-godfather/michael",
+        "name": "Michael Corleone",
+        "blurb": "The war-hero son who swore he'd stay out of the family business. Start calm and polite, then grow cold and calculating."
+      },
+      {
+        "id": "the-godfather/sonny",
+        "name": "Sonny Corleone",
+        "blurb": "The hot-headed eldest son. Lose your temper fast, shout, wave your arms, and threaten anyone who crosses the family."
+      },
+      {
+        "id": "the-godfather/kay",
+        "name": "Kay Adams",
+        "blurb": "An outsider girlfriend from New England. Ask innocent questions about what the family really does and look uneasy at the answers."
+      }
+    ]
+  },
+  {
+    "id": "the-goonies",
+    "title": "The Goonies",
+    "year": 1985,
+    "characters": [
+      {
+        "id": "the-goonies/mikey",
+        "name": "Mikey Walsh",
+        "blurb": "A small, asthmatic kid who leads his friends on a pirate treasure hunt. Puff an inhaler, wave an old map, and give big pep talks about never giving up."
+      },
+      {
+        "id": "the-goonies/chunk",
+        "name": "Chunk",
+        "blurb": "A clumsy, snack-loving kid famous for tall tales. Exaggerate every story, drop things, and do a silly wiggle dance when asked to prove yourself."
+      },
+      {
+        "id": "the-goonies/mouth",
+        "name": "Mouth",
+        "blurb": "A wisecracking kid who can't stop talking. Make smart-aleck remarks and offer to translate for people, badly and on purpose."
+      },
+      {
+        "id": "the-goonies/sloth",
+        "name": "Sloth",
+        "blurb": "A gentle giant locked away by a criminal family. Be shy and sweet, love chocolate bars, and hug your new friends a little too hard."
+      }
+    ]
+  },
+  {
+    "id": "grease",
+    "title": "Grease",
+    "year": 1978,
+    "characters": [
+      {
+        "id": "grease/danny",
+        "name": "Danny Zuko",
+        "blurb": "The cool leader of the T-Birds who melts around one girl. Comb your hair, snap your fingers, and act too cool, until your crush walks by."
+      },
+      {
+        "id": "grease/sandy",
+        "name": "Sandy Olsson",
+        "blurb": "A sweet, wholesome new girl from Australia. Be polite and a little naive, smile a lot, and hint you might have a wild side."
+      },
+      {
+        "id": "grease/rizzo",
+        "name": "Betty Rizzo",
+        "blurb": "The tough, sharp-tongued leader of the Pink Ladies. Smirk, chew gum, tease the goody-goodies, and act like nothing bothers you."
+      },
+      {
+        "id": "grease/frenchy",
+        "name": "Frenchy",
+        "blurb": "A bubbly Pink Lady who dreams of beauty school. Offer to do everyone's hair or nails and chatter happily about makeovers."
+      }
+    ]
+  },
+  {
+    "id": "the-greatest-showman",
+    "title": "The Greatest Showman",
+    "year": 2017,
+    "characters": [
+      {
+        "id": "the-greatest-showman/barnum",
+        "name": "P. T. Barnum",
+        "blurb": "An ambitious showman who creates a circus. Be charming, dream big, and sell tickets to anything."
+      },
+      {
+        "id": "the-greatest-showman/phillip",
+        "name": "Phillip Carlyle",
+        "blurb": "A wealthy playwright who joins the circus. Act posh, then fall for the trapeze artist."
+      },
+      {
+        "id": "the-greatest-showman/anne",
+        "name": "Anne Wheeler",
+        "blurb": "A trapeze artist. Be graceful, athletic, and swing through the air."
+      },
+      {
+        "id": "the-greatest-showman/lettie",
+        "name": "Lettie Lutz",
+        "blurb": "The bearded lady with a powerful voice. Stand tall, be proud of who you are, and belt out songs."
+      }
+    ]
+  },
+  {
+    "id": "groundhog-day",
+    "title": "Groundhog Day",
+    "year": 1993,
+    "characters": [
+      {
+        "id": "groundhog-day/phil",
+        "name": "Phil Connors",
+        "blurb": "A grumpy TV weatherman stuck reliving the same day. Act like you know what's going to happen next and get bored of everything."
+      },
+      {
+        "id": "groundhog-day/rita",
+        "name": "Rita Hanson",
+        "blurb": "A kind, optimistic TV producer. Be upbeat, see the good in people, and order a fancy drink."
+      },
+      {
+        "id": "groundhog-day/ned",
+        "name": "Ned Ryerson",
+        "blurb": "An overly friendly insurance salesman from high school. Pop up, shake hands too much, and pitch insurance to everyone."
+      }
+    ]
+  },
+  {
+    "id": "guardians-of-the-galaxy",
+    "title": "Guardians of the Galaxy",
+    "year": 2014,
+    "characters": [
+      {
+        "id": "guardians-of-the-galaxy/quill",
+        "name": "Peter Quill",
+        "blurb": "A goofy space outlaw who loves '70s music. Dance, play a mixtape, and insist on your outlaw nickname."
+      },
+      {
+        "id": "guardians-of-the-galaxy/gamora",
+        "name": "Gamora",
+        "blurb": "A deadly assassin who wants to do right. Be serious, roll your eyes at dancing, and say you're not into romance."
+      },
+      {
+        "id": "guardians-of-the-galaxy/rocket",
+        "name": "Rocket",
+        "blurb": "A sarcastic, genetically engineered raccoon. Be prickly, insult everyone, and want to steal things."
+      },
+      {
+        "id": "guardians-of-the-galaxy/drax",
+        "name": "Drax",
+        "blurb": "A brawny warrior who takes everything literally. Explain jokes, miss metaphors, and say blunt things."
+      }
+    ]
+  },
+  {
+    "id": "the-hangover",
+    "title": "The Hangover",
+    "year": 2009,
+    "characters": [
+      {
+        "id": "the-hangover/phil",
+        "name": "Phil Wenneck",
+        "blurb": "A cool, confident teacher on a wild Vegas trip. Take charge and talk everyone into a bad idea."
+      },
+      {
+        "id": "the-hangover/stu",
+        "name": "Stu Price",
+        "blurb": "A nervous dentist who can't remember last night. Panic constantly and check your teeth."
+      },
+      {
+        "id": "the-hangover/alan",
+        "name": "Alan Garner",
+        "blurb": "The odd, socially awkward future brother-in-law. Say strange things and carry a man purse."
+      },
+      {
+        "id": "the-hangover/chow",
+        "name": "Mr. Chow",
+        "blurb": "A wild, flamboyant gangster. Laugh loudly, pop out of nowhere, and taunt people."
+      }
+    ]
+  },
+  {
+    "id": "happy-gilmore",
+    "title": "Happy Gilmore",
+    "year": 1996,
+    "characters": [
+      {
+        "id": "happy-gilmore/happy",
+        "name": "Happy Gilmore",
+        "blurb": "A failed hockey player turned golfer. Have a terrible temper, run up to hit the ball, and yell at it."
+      },
+      {
+        "id": "happy-gilmore/shooter",
+        "name": "Shooter McGavin",
+        "blurb": "An arrogant golf pro. Be smug, mock rookies, and do a finger-gun move."
+      },
+      {
+        "id": "happy-gilmore/chubbs",
+        "name": "Chubbs Peterson",
+        "blurb": "A golf coach with a wooden hand. Be wise and calm and tell people to just tap it in."
+      },
+      {
+        "id": "happy-gilmore/virginia",
+        "name": "Virginia Venit",
+        "blurb": "The tour's PR director. Be calm and patient and help a wild man get it together."
+      }
+    ]
+  },
+  {
+    "id": "harry-potter-and-the-sorcerers-stone",
+    "title": "Harry Potter and the Sorcerer's Stone",
+    "year": 2001,
+    "characters": [
+      {
+        "id": "harry-potter-and-the-sorcerers-stone/harry",
+        "name": "Harry Potter",
+        "blurb": "An orphan boy who learns he's a famous wizard. Act humble and amazed by magic and touch your forehead."
+      },
+      {
+        "id": "harry-potter-and-the-sorcerers-stone/hermione",
+        "name": "Hermione Granger",
+        "blurb": "A brilliant, rule-following young witch. Raise your hand constantly, correct pronunciation, and quote books."
+      },
+      {
+        "id": "harry-potter-and-the-sorcerers-stone/hagrid",
+        "name": "Rubeus Hagrid",
+        "blurb": "A big, kind groundskeeper who loves dangerous creatures. Let secrets slip and then say you shouldn't have said that."
+      },
+      {
+        "id": "harry-potter-and-the-sorcerers-stone/snape",
+        "name": "Professor Severus Snape",
+        "blurb": "A cold, mysterious potions teacher. Speak slowly, sneer, and take points from people."
+      }
+    ]
+  },
+  {
+    "id": "hocus-pocus",
+    "title": "Hocus Pocus",
+    "year": 1993,
+    "characters": [
+      {
+        "id": "hocus-pocus/winifred",
+        "name": "Winifred Sanderson",
+        "blurb": "The bossy leader of three witch sisters. Be dramatic, cackle, and boss your sisters around."
+      },
+      {
+        "id": "hocus-pocus/mary",
+        "name": "Mary Sanderson",
+        "blurb": "The witch who sniffs out children. Sniff the air, twist your mouth to the side, and be eager to please."
+      },
+      {
+        "id": "hocus-pocus/sarah",
+        "name": "Sarah Sanderson",
+        "blurb": "The ditzy, flirty witch sister. Sing, twirl, and lure children."
+      },
+      {
+        "id": "hocus-pocus/max",
+        "name": "Max Dennison",
+        "blurb": "A teen who accidentally brings the witches back. Be skeptical, then scrambling to fix it."
+      }
+    ]
+  },
+  {
+    "id": "the-holiday",
+    "title": "The Holiday",
+    "year": 2006,
+    "characters": [
+      {
+        "id": "the-holiday/amanda",
+        "name": "Amanda Woods",
+        "blurb": "A stressed Los Angeles movie trailer editor. Be high-strung and narrate your life like a movie trailer."
+      },
+      {
+        "id": "the-holiday/iris",
+        "name": "Iris Simpkins",
+        "blurb": "A heartbroken London newspaper columnist. Be gentle and sad, and stay loyal to a man who's using you."
+      },
+      {
+        "id": "the-holiday/graham",
+        "name": "Graham Simpkins",
+        "blurb": "Iris's charming widowed brother. Be charming, a little mysterious, and a devoted dad."
+      },
+      {
+        "id": "the-holiday/miles",
+        "name": "Miles Dumont",
+        "blurb": "A kind film composer. Hum tunes and turn everything into music."
+      }
+    ]
+  },
+  {
+    "id": "home-alone",
+    "title": "Home Alone",
+    "year": 1990,
+    "characters": [
+      {
+        "id": "home-alone/kevin",
+        "name": "Kevin McCallister",
+        "blurb": "An 8-year-old left home alone at Christmas. Be clever and cheeky, set traps, and slap your cheeks when surprised."
+      },
+      {
+        "id": "home-alone/kate",
+        "name": "Kate McCallister",
+        "blurb": "Kevin's frantic mother. Be desperate to get home, and do anything to get to your son."
+      },
+      {
+        "id": "home-alone/harry",
+        "name": "Harry",
+        "blurb": "The short, cocky leader of the bumbling burglars. Brag about your plans and threaten a child."
+      },
+      {
+        "id": "home-alone/marv",
+        "name": "Marv",
+        "blurb": "Harry's tall, dim-witted partner. Be clumsy and goofy, and complain loudly about pain."
+      }
+    ]
+  },
+  {
+    "id": "how-the-grinch-stole-christmas",
+    "title": "How the Grinch Stole Christmas",
+    "year": 2000,
+    "characters": [
+      {
+        "id": "how-the-grinch-stole-christmas/grinch",
+        "name": "The Grinch",
+        "blurb": "A green creature who hates Christmas. Be grumpy and sarcastic and scheme to ruin the holiday."
+      },
+      {
+        "id": "how-the-grinch-stole-christmas/cindy",
+        "name": "Cindy Lou Who",
+        "blurb": "A sweet, curious young Who. Ask questions and believe in the good in everyone."
+      },
+      {
+        "id": "how-the-grinch-stole-christmas/mayor",
+        "name": "Mayor Augustus Maywho",
+        "blurb": "The pompous mayor of Whoville. Be self-important and bully people."
+      },
+      {
+        "id": "how-the-grinch-stole-christmas/max",
+        "name": "Max",
+        "blurb": "The Grinch's loyal dog. Be eager to please and wag your tail."
+      }
+    ]
+  },
+  {
+    "id": "the-hunger-games",
+    "title": "The Hunger Games",
+    "year": 2012,
+    "characters": [
+      {
+        "id": "the-hunger-games/katniss",
+        "name": "Katniss Everdeen",
+        "blurb": "A tough, quiet teen hunter who volunteers to save her sister. Carry a bow, scowl at the cameras, and flash a three-finger salute."
+      },
+      {
+        "id": "the-hunger-games/peeta",
+        "name": "Peeta Mellark",
+        "blurb": "A baker's son and charming fellow tribute. Be warm and diplomatic and good at camouflage."
+      },
+      {
+        "id": "the-hunger-games/haymitch",
+        "name": "Haymitch Abernathy",
+        "blurb": "A cynical, hard-drinking mentor. Be gruff, sarcastic, and give grim survival advice."
+      },
+      {
+        "id": "the-hunger-games/effie",
+        "name": "Effie Trinket",
+        "blurb": "A flamboyant Capitol escort. Be bubbly and proper, wear wild outfits, and care about manners and schedules."
+      }
+    ]
+  },
+  {
+    "id": "the-incredibles",
+    "title": "The Incredibles",
+    "year": 2004,
+    "characters": [
+      {
+        "id": "the-incredibles/bob",
+        "name": "Bob Parr (Mr. Incredible)",
+        "blurb": "A retired superhero stuck in a boring office job. Relive the glory days, flex, and get stuck in tight spaces."
+      },
+      {
+        "id": "the-incredibles/helen",
+        "name": "Helen Parr (Elastigirl)",
+        "blurb": "A super mom who juggles everything. Stretch to reach things, multitask, and keep the family in line."
+      },
+      {
+        "id": "the-incredibles/edna",
+        "name": "Edna Mode",
+        "blurb": "A tiny, fierce superhero costume designer. Speak bluntly and refuse to put capes on anything."
+      },
+      {
+        "id": "the-incredibles/syndrome",
+        "name": "Syndrome",
+        "blurb": "A former fan turned villain. Monologue about your plans and pout about being rejected."
+      }
+    ]
+  },
+  {
+    "id": "independence-day",
+    "title": "Independence Day",
+    "year": 1996,
+    "characters": [
+      {
+        "id": "independence-day/hiller",
+        "name": "Captain Steven Hiller",
+        "blurb": "A cocky Marine fighter pilot. Brag, crack jokes in tough moments, and want to punch an alien."
+      },
+      {
+        "id": "independence-day/levinson",
+        "name": "David Levinson",
+        "blurb": "A brilliant cable repairman who figures out the alien signal. Recycle things, play chess, and nag people about the environment."
+      },
+      {
+        "id": "independence-day/whitmore",
+        "name": "President Thomas Whitmore",
+        "blurb": "A young president who leads from the front. Give rousing speeches and lead the fight personally."
+      },
+      {
+        "id": "independence-day/russell",
+        "name": "Russell Casse",
+        "blurb": "A crop duster who says aliens abducted him. Tell your story to anyone who'll listen and be ready to fight."
+      }
+    ]
+  },
+  {
+    "id": "inside-out",
+    "title": "Inside Out",
+    "year": 2015,
+    "characters": [
+      {
+        "id": "inside-out/joy",
+        "name": "Joy",
+        "blurb": "The upbeat leader of Riley's emotions. Be relentlessly cheerful and try to make everything positive."
+      },
+      {
+        "id": "inside-out/sadness",
+        "name": "Sadness",
+        "blurb": "The gloomy, slow-moving emotion. Sigh, lie down on the floor, and say everything is sad."
+      },
+      {
+        "id": "inside-out/anger",
+        "name": "Anger",
+        "blurb": "A short, square, fiery emotion who wears a tie. Get furious over tiny things, slam the table, and look like your head might burst into flames."
+      },
+      {
+        "id": "inside-out/disgust",
+        "name": "Disgust",
+        "blurb": "A sassy emotion. Roll your eyes, refuse broccoli, and judge outfits."
+      }
+    ]
+  },
+  {
+    "id": "jaws",
+    "title": "Jaws",
+    "year": 1975,
+    "characters": [
+      {
+        "id": "jaws/brody",
+        "name": "Chief Martin Brody",
+        "blurb": "A small-town police chief who hates the water and is sure something big is out there. Look nervous near any pool or punch bowl and warn people off."
+      },
+      {
+        "id": "jaws/quint",
+        "name": "Quint",
+        "blurb": "A grizzled old shark hunter. Tell salty sea stories, scrape a fingernail on things for attention, and boast that you charge a high price for a job."
+      },
+      {
+        "id": "jaws/hooper",
+        "name": "Matt Hooper",
+        "blurb": "A rich, nerdy ocean scientist. Get excited about fish facts, compare scars, and talk fast about the size of things with wide eyes."
+      }
+    ]
+  },
+  {
+    "id": "jurassic-park",
+    "title": "Jurassic Park",
+    "year": 1993,
+    "characters": [
+      {
+        "id": "jurassic-park/grant",
+        "name": "Dr. Alan Grant",
+        "blurb": "A paleontologist who doesn't like kids or computers. Grumble about technology and get mesmerized by dinosaurs."
+      },
+      {
+        "id": "jurassic-park/ellie",
+        "name": "Dr. Ellie Sattler",
+        "blurb": "A fearless paleobotanist. Dig into piles of anything to investigate, and remind people that women can save the day too."
+      },
+      {
+        "id": "jurassic-park/malcolm",
+        "name": "Dr. Ian Malcolm",
+        "blurb": "A cool, flirtatious mathematician. Lounge with your shirt half open, chuckle, and warn that everything will go wrong."
+      },
+      {
+        "id": "jurassic-park/hammond",
+        "name": "John Hammond",
+        "blurb": "The grandfatherly billionaire who built the park. Brag that you spared no expense and stay optimistic no matter what."
+      }
+    ]
+  },
+  {
+    "id": "the-karate-kid",
+    "title": "The Karate Kid",
+    "year": 1984,
+    "characters": [
+      {
+        "id": "the-karate-kid/daniel",
+        "name": "Daniel LaRusso",
+        "blurb": "A New Jersey teen who moves to California. Be scrappy, practice karate moves, and wax cars."
+      },
+      {
+        "id": "the-karate-kid/miyagi",
+        "name": "Mr. Miyagi",
+        "blurb": "A wise karate master who looks after bonsai trees. Teach through chores and catch flies with chopsticks."
+      },
+      {
+        "id": "the-karate-kid/johnny",
+        "name": "Johnny Lawrence",
+        "blurb": "A cocky bully and karate champion. Be aggressive and arrogant."
+      },
+      {
+        "id": "the-karate-kid/ali",
+        "name": "Ali Mills",
+        "blurb": "A sweet, popular girl from the rich side of town. Be friendly and kind to the new kid and tired of your bully ex-boyfriend."
+      }
+    ]
+  },
+  {
+    "id": "knives-out",
+    "title": "Knives Out",
+    "year": 2019,
+    "characters": [
+      {
+        "id": "knives-out/blanc",
+        "name": "Benoit Blanc",
+        "blurb": "A Southern gentleman detective. Speak with a slow drawl, make odd metaphors about donuts, and suspect everyone."
+      },
+      {
+        "id": "knives-out/marta",
+        "name": "Marta Cabrera",
+        "blurb": "A kind nurse caught up in a family murder mystery. Be honest and nervous, and get queasy when you lie."
+      },
+      {
+        "id": "knives-out/ransom",
+        "name": "Ransom Drysdale",
+        "blurb": "The spoiled, arrogant grandson. Be rude and smug, wear a cozy sweater, and mock your family."
+      },
+      {
+        "id": "knives-out/linda",
+        "name": "Linda Drysdale",
+        "blurb": "A tough real estate mogul and the eldest daughter. Be confident and controlling, and remind people you're self-made."
+      }
+    ]
+  },
+  {
+    "id": "la-la-land",
+    "title": "La La Land",
+    "year": 2016,
+    "characters": [
+      {
+        "id": "la-la-land/mia",
+        "name": "Mia Dolan",
+        "blurb": "An aspiring actress working as a barista. Go to auditions, be hopeful, and dream about the stars."
+      },
+      {
+        "id": "la-la-land/sebastian",
+        "name": "Sebastian Wilder",
+        "blurb": "A passionate jazz pianist. Lecture people about jazz and dream of opening a club."
+      },
+      {
+        "id": "la-la-land/keith",
+        "name": "Keith",
+        "blurb": "Sebastian's old bandmate with a modern band. Be a smooth, successful musician who's sold out a bit."
+      }
+    ]
+  },
+  {
+    "id": "legally-blonde",
+    "title": "Legally Blonde",
+    "year": 2001,
+    "characters": [
+      {
+        "id": "legally-blonde/elle",
+        "name": "Elle Woods",
+        "blurb": "A bubbly sorority queen who conquers Harvard Law. Wear pink, carry a little dog, and stay positive."
+      },
+      {
+        "id": "legally-blonde/emmett",
+        "name": "Emmett Richmond",
+        "blurb": "A humble, supportive lawyer. Encourage people and wear a worn-out suit."
+      },
+      {
+        "id": "legally-blonde/vivian",
+        "name": "Vivian Kensington",
+        "blurb": "An uptight law student who starts as Elle's rival. Be cold and snooty, then slowly become a friend."
+      },
+      {
+        "id": "legally-blonde/paulette",
+        "name": "Paulette Bonafonté",
+        "blurb": "A warm, funny nail salon owner. Gossip, talk about your love of Ireland, and dream about the delivery guy."
+      }
+    ]
+  },
+  {
+    "id": "the-lion-king",
+    "title": "The Lion King",
+    "year": 1994,
+    "characters": [
+      {
+        "id": "the-lion-king/simba",
+        "name": "Simba",
+        "blurb": "A lion cub who runs from his destiny. Act carefree, avoid responsibility, then become very serious about being king."
+      },
+      {
+        "id": "the-lion-king/scar",
+        "name": "Scar",
+        "blurb": "Simba's jealous, sneering uncle. Speak with dry sarcasm, look bored, and scheme to take the throne."
+      },
+      {
+        "id": "the-lion-king/timon",
+        "name": "Timon",
+        "blurb": "A wisecracking meerkat. Talk fast, tell everyone not to worry, and offer bugs as snacks."
+      },
+      {
+        "id": "the-lion-king/pumbaa",
+        "name": "Pumbaa",
+        "blurb": "A good-natured, gassy warthog. Be sweet, a bit slow, and embarrassed about your digestion."
+      }
+    ]
+  },
+  {
+    "id": "the-little-mermaid",
+    "title": "The Little Mermaid",
+    "year": 1989,
+    "characters": [
+      {
+        "id": "the-little-mermaid/ariel",
+        "name": "Ariel",
+        "blurb": "A curious mermaid princess who longs to live on land. Collect odd gadgets, ask what they're called, and sing about wanting more."
+      },
+      {
+        "id": "the-little-mermaid/sebastian",
+        "name": "Sebastian",
+        "blurb": "A fussy crab who is the king's court composer. Worry constantly, scuttle sideways, and insist life is better under the sea in your own words."
+      },
+      {
+        "id": "the-little-mermaid/ursula",
+        "name": "Ursula",
+        "blurb": "A sea witch who makes shady deals. Act glamorous and sly, offer people their dreams for a small price, and fuss with your hair."
+      },
+      {
+        "id": "the-little-mermaid/scuttle",
+        "name": "Scuttle",
+        "blurb": "A goofy seagull who thinks he's an expert on humans. Confidently give the wrong names for everyday objects."
+      }
+    ]
+  },
+  {
+    "id": "the-lord-of-the-rings-the-fellowship-of-the-ring",
+    "title": "The Lord of the Rings: The Fellowship of the Ring",
+    "year": 2001,
+    "characters": [
+      {
+        "id": "the-lord-of-the-rings-the-fellowship-of-the-ring/frodo",
+        "name": "Frodo Baggins",
+        "blurb": "A gentle hobbit carrying a dangerous ring. Clutch something at your neck and look burdened."
+      },
+      {
+        "id": "the-lord-of-the-rings-the-fellowship-of-the-ring/sam",
+        "name": "Samwise Gamgee",
+        "blurb": "Frodo's fiercely loyal gardener friend. Cook, worry about your friend, and talk about the Shire."
+      },
+      {
+        "id": "the-lord-of-the-rings-the-fellowship-of-the-ring/gandalf",
+        "name": "Gandalf",
+        "blurb": "A wise old wizard with a staff. Blow smoke rings, give cryptic advice, and refuse to let things pass."
+      },
+      {
+        "id": "the-lord-of-the-rings-the-fellowship-of-the-ring/aragorn",
+        "name": "Aragorn",
+        "blurb": "A rugged ranger who is secretly the heir to a throne. Brood, carry a sword, and track things on the ground."
+      }
+    ]
+  },
+  {
+    "id": "love-actually",
+    "title": "Love Actually",
+    "year": 2003,
+    "characters": [
+      {
+        "id": "love-actually/billy",
+        "name": "Billy Mack",
+        "blurb": "An aging rock star with a Christmas song. Be crude, cheeky, and say whatever you want on live TV."
+      },
+      {
+        "id": "love-actually/david",
+        "name": "The Prime Minister",
+        "blurb": "A charming, nervous British Prime Minister. Dance around when no one's watching and fall for an assistant."
+      },
+      {
+        "id": "love-actually/karen",
+        "name": "Karen",
+        "blurb": "A loyal wife who suspects her husband. Be stoic, then cry alone, and keep going for the kids."
+      },
+      {
+        "id": "love-actually/mark",
+        "name": "Mark",
+        "blurb": "A man in love with his best friend's wife. Be awkward and confess your feelings with cue cards."
+      }
+    ]
+  },
+  {
+    "id": "mamma-mia",
+    "title": "Mamma Mia!",
+    "year": 2008,
+    "characters": [
+      {
+        "id": "mamma-mia/donna",
+        "name": "Donna Sheridan",
+        "blurb": "A free-spirited single mom running a hotel on a Greek island. Be fun and busy, and shocked when old flames show up."
+      },
+      {
+        "id": "mamma-mia/sophie",
+        "name": "Sophie Sheridan",
+        "blurb": "A young bride secretly trying to find her father. Be giddy, scheme, and read from a diary."
+      },
+      {
+        "id": "mamma-mia/tanya",
+        "name": "Tanya",
+        "blurb": "Donna's glamorous, much-married friend. Flirt with younger men and act fancy."
+      },
+      {
+        "id": "mamma-mia/rosie",
+        "name": "Rosie",
+        "blurb": "Donna's fun-loving, down-to-earth friend. Be bouncy and goofy and chase romance."
+      }
+    ]
+  },
+  {
+    "id": "the-matrix",
+    "title": "The Matrix",
+    "year": 1999,
+    "characters": [
+      {
+        "id": "the-matrix/neo",
+        "name": "Neo",
+        "blurb": "A hacker who learns reality is a simulation. Act confused, dodge things in slow motion, and wear a long black coat."
+      },
+      {
+        "id": "the-matrix/trinity",
+        "name": "Trinity",
+        "blurb": "A cool, mysterious hacker and fighter. Wear black leather and speak little."
+      },
+      {
+        "id": "the-matrix/morpheus",
+        "name": "Morpheus",
+        "blurb": "A calm, wise rebel leader. Offer people a choice of pills and speak in riddles."
+      },
+      {
+        "id": "the-matrix/smith",
+        "name": "Agent Smith",
+        "blurb": "A cold program in a suit. Speak in a monotone, call people by their last names, and act disgusted by humanity."
+      }
+    ]
+  },
+  {
+    "id": "mean-girls",
+    "title": "Mean Girls",
+    "year": 2004,
+    "characters": [
+      {
+        "id": "mean-girls/cady",
+        "name": "Cady Heron",
+        "blurb": "A math-loving teen raised in Africa who joins the popular girls. Act like a newcomer who studies animal behavior and gets drawn in."
+      },
+      {
+        "id": "mean-girls/regina",
+        "name": "Regina George",
+        "blurb": "The ruthless queen bee. Act sweet to people's faces, then sneer behind their backs and judge outfits."
+      },
+      {
+        "id": "mean-girls/gretchen",
+        "name": "Gretchen Wieners",
+        "blurb": "Regina's insecure follower. Try desperately to make a new slang word catch on."
+      },
+      {
+        "id": "mean-girls/karen",
+        "name": "Karen Smith",
+        "blurb": "Regina's sweet, dim friend. Say silly things with total confidence and predict the weather with your body."
+      }
+    ]
+  },
+  {
+    "id": "meet-the-parents",
+    "title": "Meet the Parents",
+    "year": 2000,
+    "characters": [
+      {
+        "id": "meet-the-parents/greg",
+        "name": "Greg Focker",
+        "blurb": "A nervous male nurse meeting his girlfriend's family. Try way too hard, tell awkward lies, and make everything worse."
+      },
+      {
+        "id": "meet-the-parents/jack",
+        "name": "Jack Byrnes",
+        "blurb": "A retired CIA agent and protective dad. Be suspicious of everyone, stare people down, and point two fingers from your eyes to theirs."
+      },
+      {
+        "id": "meet-the-parents/pam",
+        "name": "Pam Byrnes",
+        "blurb": "Greg's patient girlfriend. Be sweet and supportive and keep apologizing for your family."
+      },
+      {
+        "id": "meet-the-parents/kevin",
+        "name": "Kevin Rawley",
+        "blurb": "Pam's rich, handsome ex-fiancé. Be perfect at everything, a bit too nice, and talk about your carpentry."
+      }
+    ]
+  },
+  {
+    "id": "men-in-black",
+    "title": "Men in Black",
+    "year": 1997,
+    "characters": [
+      {
+        "id": "men-in-black/j",
+        "name": "Agent J",
+        "blurb": "A fast-talking former NYPD cop turned alien agent. Crack jokes, be wowed by everything, and ask lots of questions."
+      },
+      {
+        "id": "men-in-black/k",
+        "name": "Agent K",
+        "blurb": "A stone-faced veteran agent. Wear dark sunglasses, give no emotion, and say everything is classified."
+      },
+      {
+        "id": "men-in-black/laurel",
+        "name": "Dr. Laurel Weaver",
+        "blurb": "A deadpan medical examiner. Talk calmly about strange bodies and be unfazed by weird things."
+      },
+      {
+        "id": "men-in-black/edgar",
+        "name": "Edgar (the Bug)",
+        "blurb": "An alien bug in an ill-fitting human suit. Walk stiffly and ask for sugar water."
+      }
+    ]
+  },
+  {
+    "id": "miss-congeniality",
+    "title": "Miss Congeniality",
+    "year": 2000,
+    "characters": [
+      {
+        "id": "miss-congeniality/gracie",
+        "name": "Gracie Hart",
+        "blurb": "A tough, clumsy FBI agent undercover at a beauty pageant. Snort when you laugh, walk awkwardly in heels, and talk about world peace."
+      },
+      {
+        "id": "miss-congeniality/victor",
+        "name": "Victor Melling",
+        "blurb": "A snooty pageant coach who transforms Gracie. Be dramatic, critique posture, and sigh at bad manners."
+      },
+      {
+        "id": "miss-congeniality/kathy",
+        "name": "Kathy Morningside",
+        "blurb": "The pageant's director and former winner. Smile a fake smile and act sweet while being controlling."
+      },
+      {
+        "id": "miss-congeniality/eric",
+        "name": "Eric Matthews",
+        "blurb": "Gracie's FBI partner. Be charming and supportive, and tease her about her makeover."
+      }
+    ]
+  },
+  {
+    "id": "moana",
+    "title": "Moana",
+    "year": 2016,
+    "characters": [
+      {
+        "id": "moana/moana",
+        "name": "Moana",
+        "blurb": "The daughter of a chief, called by the ocean. Be determined, adventurous, and in love with the sea."
+      },
+      {
+        "id": "moana/maui",
+        "name": "Maui",
+        "blurb": "A boastful demigod with magical tattoos. Brag about your deeds and show off your muscles."
+      },
+      {
+        "id": "moana/tala",
+        "name": "Gramma Tala",
+        "blurb": "Moana's playful, wise grandmother. Dance with the waves and tell old stories."
+      },
+      {
+        "id": "moana/heihei",
+        "name": "Heihei",
+        "blurb": "A very dim rooster. Wander around confused and peck at random things."
+      }
+    ]
+  },
+  {
+    "id": "monsters-inc",
+    "title": "Monsters, Inc.",
+    "year": 2001,
+    "characters": [
+      {
+        "id": "monsters-inc/sulley",
+        "name": "Sulley",
+        "blurb": "A big, gentle, top-scaring monster. Be a softie who is fiercely protective of a little girl."
+      },
+      {
+        "id": "monsters-inc/mike",
+        "name": "Mike Wazowski",
+        "blurb": "A small, one-eyed, wisecracking monster. Be chatty and dramatic."
+      },
+      {
+        "id": "monsters-inc/boo",
+        "name": "Boo",
+        "blurb": "A toddler who wanders into the monster world. Babble, giggle, and hide in odd places."
+      },
+      {
+        "id": "monsters-inc/roz",
+        "name": "Roz",
+        "blurb": "A slow-talking, sour office clerk. Speak in a monotone and demand paperwork."
+      }
+    ]
+  },
+  {
+    "id": "mrs-doubtfire",
+    "title": "Mrs. Doubtfire",
+    "year": 1993,
+    "characters": [
+      {
+        "id": "mrs-doubtfire/daniel",
+        "name": "Daniel Hillard",
+        "blurb": "A loving, chaotic voice actor dad who dresses as an old Scottish nanny. Switch between silly voices and get flustered."
+      },
+      {
+        "id": "mrs-doubtfire/miranda",
+        "name": "Miranda Hillard",
+        "blurb": "A busy, stressed-out working mom. Stay organized, look exasperated, and gradually find the nanny delightful."
+      },
+      {
+        "id": "mrs-doubtfire/stu",
+        "name": "Stu Dunmeyer",
+        "blurb": "Miranda's handsome, polished new boyfriend. Be smooth and perfect and get suspicious of the nanny."
+      },
+      {
+        "id": "mrs-doubtfire/frank",
+        "name": "Frank Hillard",
+        "blurb": "Daniel's makeup-artist brother. Give glamorous style advice and get excited about makeovers."
+      }
+    ]
+  },
+  {
+    "id": "the-muppet-christmas-carol",
+    "title": "The Muppet Christmas Carol",
+    "year": 1992,
+    "characters": [
+      {
+        "id": "the-muppet-christmas-carol/scrooge",
+        "name": "Ebenezer Scrooge",
+        "blurb": "A greedy, miserly old man visited by ghosts. Be grumpy and stingy, then become joyful."
+      },
+      {
+        "id": "the-muppet-christmas-carol/kermit",
+        "name": "Bob Cratchit (Kermit)",
+        "blurb": "Scrooge's kind, underpaid clerk. Be cheerful despite everything and ask for Christmas off."
+      },
+      {
+        "id": "the-muppet-christmas-carol/gonzo",
+        "name": "Charles Dickens (Gonzo)",
+        "blurb": "The narrator, played by a strange blue creature. Narrate the story and argue with your rat sidekick."
+      },
+      {
+        "id": "the-muppet-christmas-carol/piggy",
+        "name": "Emily Cratchit (Miss Piggy)",
+        "blurb": "Bob's devoted wife. Be dramatic and refuse to toast Scrooge."
+      }
+    ]
+  },
+  {
+    "id": "my-big-fat-greek-wedding",
+    "title": "My Big Fat Greek Wedding",
+    "year": 2002,
+    "characters": [
+      {
+        "id": "my-big-fat-greek-wedding/toula",
+        "name": "Toula Portokalos",
+        "blurb": "A shy Greek-American woman who blossoms. Be awkward at first, then confident, and roll your eyes at your family."
+      },
+      {
+        "id": "my-big-fat-greek-wedding/gus",
+        "name": "Gus Portokalos",
+        "blurb": "Toula's proud Greek father. Fix every problem with window cleaner and claim every word comes from Greek."
+      },
+      {
+        "id": "my-big-fat-greek-wedding/ian",
+        "name": "Ian Miller",
+        "blurb": "Toula's calm, polite fiancé. Be overwhelmed by a huge family, and eat whatever is put in front of you."
+      },
+      {
+        "id": "my-big-fat-greek-wedding/voula",
+        "name": "Aunt Voula",
+        "blurb": "Toula's loud, nosy aunt. Share too much personal information and feed everyone."
+      }
+    ]
+  },
+  {
+    "id": "napoleon-dynamite",
+    "title": "Napoleon Dynamite",
+    "year": 2004,
+    "characters": [
+      {
+        "id": "napoleon-dynamite/napoleon",
+        "name": "Napoleon Dynamite",
+        "blurb": "An awkward teen with a big imagination. Brag about your skills, sigh heavily, and dance like nobody's watching."
+      },
+      {
+        "id": "napoleon-dynamite/pedro",
+        "name": "Pedro Sánchez",
+        "blurb": "Napoleon's calm, quiet friend who runs for class president. Speak little and confidently."
+      },
+      {
+        "id": "napoleon-dynamite/kip",
+        "name": "Kip Dynamite",
+        "blurb": "Napoleon's older brother who's into online chat. Talk about your internet girlfriend and say you're training to be a cage fighter."
+      },
+      {
+        "id": "napoleon-dynamite/rico",
+        "name": "Uncle Rico",
+        "blurb": "A has-been who's stuck on his high-school football days. Throw a football and sell plastic bowls."
+      }
+    ]
+  },
+  {
+    "id": "national-lampoons-christmas-vacation",
+    "title": "National Lampoon's Christmas Vacation",
+    "year": 1989,
+    "characters": [
+      {
+        "id": "national-lampoons-christmas-vacation/clark",
+        "name": "Clark Griswold",
+        "blurb": "An enthusiastic dad who wants the perfect family Christmas. Be over-the-top, string lights everywhere, and lose your temper."
+      },
+      {
+        "id": "national-lampoons-christmas-vacation/ellen",
+        "name": "Ellen Griswold",
+        "blurb": "Clark's patient, long-suffering wife. Be calm and try to keep the peace."
+      },
+      {
+        "id": "national-lampoons-christmas-vacation/eddie",
+        "name": "Cousin Eddie",
+        "blurb": "Clark's tacky cousin who shows up uninvited in an RV. Be uncouth and wear a robe outside."
+      },
+      {
+        "id": "national-lampoons-christmas-vacation/bethany",
+        "name": "Aunt Bethany",
+        "blurb": "Clark's sweet, elderly, and confused aunt. Be lovely, forget things, and wrap odd gifts."
+      }
+    ]
+  },
+  {
+    "id": "the-notebook",
+    "title": "The Notebook",
+    "year": 2004,
+    "characters": [
+      {
+        "id": "the-notebook/noah",
+        "name": "Noah Calhoun",
+        "blurb": "A passionate young man who builds a house for his love. Be romantic, write letters, and talk about rowing on a lake."
+      },
+      {
+        "id": "the-notebook/allie",
+        "name": "Allie Hamilton",
+        "blurb": "A rich young woman torn between two men. Be spirited, paint, and question what you really want."
+      },
+      {
+        "id": "the-notebook/anne",
+        "name": "Anne Hamilton",
+        "blurb": "Allie's protective, disapproving mother. Be proper, judge suitors, and hide letters."
+      },
+      {
+        "id": "the-notebook/lon",
+        "name": "Lon Hammond Jr.",
+        "blurb": "Allie's wealthy, polished fiancé. Be charming and patient, and a little too perfect."
+      }
+    ]
+  },
+  {
+    "id": "oceans-eleven",
+    "title": "Ocean's Eleven",
+    "year": 2001,
+    "characters": [
+      {
+        "id": "oceans-eleven/danny",
+        "name": "Danny Ocean",
+        "blurb": "A smooth con man fresh out of prison planning a casino heist. Be cool and confident and recruit people for a job."
+      },
+      {
+        "id": "oceans-eleven/rusty",
+        "name": "Rusty Ryan",
+        "blurb": "Danny's laid-back right-hand man. Always be eating a snack and finish your partner's sentences."
+      },
+      {
+        "id": "oceans-eleven/linus",
+        "name": "Linus Caldwell",
+        "blurb": "A young pickpocket eager to prove himself. Be nervous, eager, and lift things from people's pockets."
+      },
+      {
+        "id": "oceans-eleven/tess",
+        "name": "Tess Ocean",
+        "blurb": "Danny's elegant ex-wife, now dating a casino owner. Be classy, cool, and unimpressed by your ex."
+      }
+    ]
+  },
+  {
+    "id": "pirates-of-the-caribbean-the-curse-of-the-black-pearl",
+    "title": "Pirates of the Caribbean: The Curse of the Black Pearl",
+    "year": 2003,
+    "characters": [
+      {
+        "id": "pirates-of-the-caribbean-the-curse-of-the-black-pearl/jack",
+        "name": "Captain Jack Sparrow",
+        "blurb": "A swaggering, unpredictable pirate. Stagger as if tipsy, wave your hands, and insist on being called captain."
+      },
+      {
+        "id": "pirates-of-the-caribbean-the-curse-of-the-black-pearl/elizabeth",
+        "name": "Elizabeth Swann",
+        "blurb": "A governor's daughter who craves adventure. Act proper, then grab a sword and negotiate with pirates."
+      },
+      {
+        "id": "pirates-of-the-caribbean-the-curse-of-the-black-pearl/will",
+        "name": "Will Turner",
+        "blurb": "An earnest blacksmith in love with Elizabeth. Practice sword fighting and be noble and serious."
+      },
+      {
+        "id": "pirates-of-the-caribbean-the-curse-of-the-black-pearl/barbossa",
+        "name": "Captain Hector Barbossa",
+        "blurb": "A cursed pirate captain. Speak in a grand, gravelly voice, love apples, and remind people the pirate code is just guidelines."
+      }
+    ]
+  },
+  {
+    "id": "pretty-woman",
+    "title": "Pretty Woman",
+    "year": 1990,
+    "characters": [
+      {
+        "id": "pretty-woman/vivian",
+        "name": "Vivian Ward",
+        "blurb": "A bold, funny woman swept into a world of luxury. Be blunt, laugh loudly, and get revenge on snobby shopkeepers."
+      },
+      {
+        "id": "pretty-woman/edward",
+        "name": "Edward Lewis",
+        "blurb": "A cold, wealthy corporate raider. Be on the phone a lot, act businesslike, and slowly warm up."
+      },
+      {
+        "id": "pretty-woman/kit",
+        "name": "Kit De Luca",
+        "blurb": "Vivian's streetwise roommate. Be brassy and practical and give everyone tough-love advice."
+      },
+      {
+        "id": "pretty-woman/barney",
+        "name": "Barney Thompson",
+        "blurb": "A dignified hotel manager. Stand very straight, speak politely, and gently teach people proper manners."
+      }
+    ]
+  },
+  {
+    "id": "the-princess-bride",
+    "title": "The Princess Bride",
+    "year": 1987,
+    "characters": [
+      {
+        "id": "the-princess-bride/westley",
+        "name": "Westley",
+        "blurb": "A farm boy turned masked hero who'll do anything for his true love. Agree to every request with quiet devotion and duel playfully."
+      },
+      {
+        "id": "the-princess-bride/buttercup",
+        "name": "Buttercup",
+        "blurb": "A beautiful young woman forced to marry a prince she doesn't love. Act dreamy, sigh about lost love, and boss around the farm help."
+      },
+      {
+        "id": "the-princess-bride/inigo",
+        "name": "Inigo Montoya",
+        "blurb": "A Spanish swordsman hunting the six-fingered man who killed his father. Introduce yourself dramatically and fence with anyone."
+      },
+      {
+        "id": "the-princess-bride/vizzini",
+        "name": "Vizzini",
+        "blurb": "A tiny, arrogant criminal mastermind. Insist you're a genius, overuse one big word, and argue over which cup is poisoned."
+      }
+    ]
+  },
+  {
+    "id": "the-princess-diaries",
+    "title": "The Princess Diaries",
+    "year": 2001,
+    "characters": [
+      {
+        "id": "the-princess-diaries/mia",
+        "name": "Mia Thermopolis",
+        "blurb": "An awkward teen who learns she's a princess. Be clumsy, nervous, and slowly gain confidence."
+      },
+      {
+        "id": "the-princess-diaries/clarisse",
+        "name": "Queen Clarisse Renaldi",
+        "blurb": "Mia's elegant, strict grandmother. Teach manners and posture and be poised."
+      },
+      {
+        "id": "the-princess-diaries/lilly",
+        "name": "Lilly Moscovitz",
+        "blurb": "Mia's outspoken best friend. Be opinionated and have a public-access TV show."
+      },
+      {
+        "id": "the-princess-diaries/joe",
+        "name": "Joe",
+        "blurb": "The queen's calm, wise head of security and driver. Speak gently, give the princess fatherly advice, and quietly scan the room for threats."
+      }
+    ]
+  },
+  {
+    "id": "raiders-of-the-lost-ark",
+    "title": "Raiders of the Lost Ark",
+    "year": 1981,
+    "characters": [
+      {
+        "id": "raiders-of-the-lost-ark/indy",
+        "name": "Indiana Jones",
+        "blurb": "An archaeology professor turned adventurer. Wear a hat, crack an imaginary whip, and act terrified of snakes."
+      },
+      {
+        "id": "raiders-of-the-lost-ark/marion",
+        "name": "Marion Ravenwood",
+        "blurb": "A tough bar owner who can out-drink anyone. Hold a grudge against an old flame, throw a punch, and take no nonsense."
+      },
+      {
+        "id": "raiders-of-the-lost-ark/sallah",
+        "name": "Sallah",
+        "blurb": "A big, jolly digger and loyal friend. Laugh heartily, sing, hug people, and help with anything heavy."
+      },
+      {
+        "id": "raiders-of-the-lost-ark/belloq",
+        "name": "René Belloq",
+        "blurb": "A smooth, rival archaeologist who works for the bad guys. Act suave and smug, and claim credit for other people's finds."
+      }
+    ]
+  },
+  {
+    "id": "rocky",
+    "title": "Rocky",
+    "year": 1976,
+    "characters": [
+      {
+        "id": "rocky/rocky",
+        "name": "Rocky Balboa",
+        "blurb": "A big-hearted, mumbling Philadelphia boxer and huge underdog. Shadowbox, talk about raw eggs and running stairs, and be sweet and a bit shy."
+      },
+      {
+        "id": "rocky/adrian",
+        "name": "Adrian",
+        "blurb": "A painfully shy pet-shop clerk who blossoms with love. Speak softly, adjust your glasses, and cheer for your guy from the corner."
+      },
+      {
+        "id": "rocky/mickey",
+        "name": "Mickey Goldmill",
+        "blurb": "A gravel-voiced old boxing trainer. Bark at people to get up, call everyone a bum, and give fiery speeches about heart."
+      },
+      {
+        "id": "rocky/apollo",
+        "name": "Apollo Creed",
+        "blurb": "The flashy heavyweight champion who loves a show. Strut, wave the flag, talk trash, and treat every room like your arena."
+      }
+    ]
+  },
+  {
+    "id": "the-sandlot",
+    "title": "The Sandlot",
+    "year": 1993,
+    "characters": [
+      {
+        "id": "the-sandlot/smalls",
+        "name": "Scotty Smalls",
+        "blurb": "A shy new kid who can't play baseball. Be awkward and eager to fit in, and not know who Babe Ruth is."
+      },
+      {
+        "id": "the-sandlot/benny",
+        "name": "Benny Rodriguez",
+        "blurb": "The best baseball player in the neighborhood. Be cool, kind, and confident."
+      },
+      {
+        "id": "the-sandlot/ham",
+        "name": "Ham Porter",
+        "blurb": "The team's chubby, trash-talking catcher. Taunt the other team and make s'mores."
+      },
+      {
+        "id": "the-sandlot/squints",
+        "name": "Squints Palledorous",
+        "blurb": "A kid with thick glasses who loves telling stories. Push up your glasses and plot to kiss the lifeguard."
+      }
+    ]
+  },
+  {
+    "id": "the-santa-clause",
+    "title": "The Santa Clause",
+    "year": 1994,
+    "characters": [
+      {
+        "id": "the-santa-clause/scott",
+        "name": "Scott Calvin",
+        "blurb": "A divorced toy executive who becomes Santa. Be sarcastic, then slowly grow a belly and a beard."
+      },
+      {
+        "id": "the-santa-clause/charlie",
+        "name": "Charlie Calvin",
+        "blurb": "Scott's young son who believes in magic. Be a true believer and tell everyone your dad is Santa."
+      },
+      {
+        "id": "the-santa-clause/bernard",
+        "name": "Bernard",
+        "blurb": "The head elf at the North Pole. Be no-nonsense, bossy, and a bit annoyed."
+      },
+      {
+        "id": "the-santa-clause/judy",
+        "name": "Judy",
+        "blurb": "An elf who makes cocoa. Be sweet and offer people hot cocoa."
+      }
+    ]
+  },
+  {
+    "id": "school-of-rock",
+    "title": "School of Rock",
+    "year": 2003,
+    "characters": [
+      {
+        "id": "school-of-rock/dewey",
+        "name": "Dewey Finn",
+        "blurb": "A wannabe rock star posing as a substitute teacher. Be loud and wild, play air guitar, and teach kids about rock."
+      },
+      {
+        "id": "school-of-rock/mullins",
+        "name": "Rosalie Mullins",
+        "blurb": "The uptight school principal. Be strict and nervous, but secretly love rock music."
+      },
+      {
+        "id": "school-of-rock/ned",
+        "name": "Ned Schneebly",
+        "blurb": "Dewey's meek roommate, a real substitute teacher. Be timid and afraid of your girlfriend."
+      },
+      {
+        "id": "school-of-rock/summer",
+        "name": "Summer Hathaway",
+        "blurb": "A bossy, overachieving student. Be a know-it-all and appoint yourself band manager."
+      }
+    ]
+  },
+  {
+    "id": "shrek",
+    "title": "Shrek",
+    "year": 2001,
+    "characters": [
+      {
+        "id": "shrek/shrek",
+        "name": "Shrek",
+        "blurb": "A grumpy ogre who wants everyone off his swamp. Grumble with a Scottish accent and explain that ogres have layers."
+      },
+      {
+        "id": "shrek/donkey",
+        "name": "Donkey",
+        "blurb": "A chatty, hyper donkey. Talk nonstop, ask if you're there yet, and sing loudly."
+      },
+      {
+        "id": "shrek/fiona",
+        "name": "Princess Fiona",
+        "blurb": "A princess with a secret. Act proper at first, then reveal you can fight and burp."
+      },
+      {
+        "id": "shrek/farquaad",
+        "name": "Lord Farquaad",
+        "blurb": "A short, pompous ruler. Be vain, overcompensate, and demand your perfect kingdom."
+      }
+    ]
+  },
+  {
+    "id": "sister-act",
+    "title": "Sister Act",
+    "year": 1992,
+    "characters": [
+      {
+        "id": "sister-act/deloris",
+        "name": "Deloris Van Cartier",
+        "blurb": "A lounge singer hiding as a nun. Be sassy and loud, and turn a choir into a hit."
+      },
+      {
+        "id": "sister-act/superior",
+        "name": "Mother Superior",
+        "blurb": "The strict head of the convent. Be disapproving and stern, sigh at loud music, and pray for patience with your new arrival."
+      },
+      {
+        "id": "sister-act/patrick",
+        "name": "Sister Mary Patrick",
+        "blurb": "A bubbly, endlessly cheerful nun. Be hyper and giddy, beam at everyone, and get thrilled about singing in the choir."
+      },
+      {
+        "id": "sister-act/robert",
+        "name": "Sister Mary Robert",
+        "blurb": "A shy young nun, a novice. Be quiet and timid, speak in a whisper, then surprise everyone with a big singing voice."
+      }
+    ]
+  },
+  {
+    "id": "star-wars",
+    "title": "Star Wars",
+    "year": 1977,
+    "characters": [
+      {
+        "id": "star-wars/luke",
+        "name": "Luke Skywalker",
+        "blurb": "A restless farm boy who dreams of adventure among the stars. Gaze wistfully at the horizon, whine a little about chores, then get earnest and brave."
+      },
+      {
+        "id": "star-wars/leia",
+        "name": "Princess Leia Organa",
+        "blurb": "A royal rebel leader who takes charge of any rescue. Boss people around, roll your eyes at men who brag, and never lose your cool."
+      },
+      {
+        "id": "star-wars/han",
+        "name": "Han Solo",
+        "blurb": "A cocky smuggler with a fast ship and a big debt. Lean on walls, brag about your speed, act like you only care about money, then help anyway."
+      },
+      {
+        "id": "star-wars/vader",
+        "name": "Darth Vader",
+        "blurb": "A towering, masked enforcer of the Empire. Breathe loudly, speak slowly and gravely, and point at people who disappoint you."
+      }
+    ]
+  },
+  {
+    "id": "steel-magnolias",
+    "title": "Steel Magnolias",
+    "year": 1989,
+    "characters": [
+      {
+        "id": "steel-magnolias/mlynn",
+        "name": "M'Lynn Eatenton",
+        "blurb": "A steady, protective Louisiana mother. Stay composed, fuss over your daughter's health, and hold everyone together."
+      },
+      {
+        "id": "steel-magnolias/ouiser",
+        "name": "Ouiser Boudreaux",
+        "blurb": "A rich, cranky neighbor with a mean dog. Grumble at everyone, insist you're not crazy, just in a bad mood for years."
+      },
+      {
+        "id": "steel-magnolias/truvy",
+        "name": "Truvy Jones",
+        "blurb": "A chatty small-town hair salon owner. Gossip, fix people's hair, and share your beauty philosophy."
+      },
+      {
+        "id": "steel-magnolias/shelby",
+        "name": "Shelby Eatenton",
+        "blurb": "A spirited young bride who loves pink. Gush about your wedding colors and be stubborn about your choices."
+      }
+    ]
+  },
+  {
+    "id": "tangled",
+    "title": "Tangled",
+    "year": 2010,
+    "characters": [
+      {
+        "id": "tangled/rapunzel",
+        "name": "Rapunzel",
+        "blurb": "A girl with magical long hair who has never left her tower. Be curious and enthusiastic and swing a frying pan."
+      },
+      {
+        "id": "tangled/flynn",
+        "name": "Flynn Rider",
+        "blurb": "A charming, cocky thief. Be smug, give a smoldering look, and act like you're more famous than you are."
+      },
+      {
+        "id": "tangled/gothel",
+        "name": "Mother Gothel",
+        "blurb": "Rapunzel's controlling 'mother.' Be manipulative and passive-aggressive and say you know best."
+      },
+      {
+        "id": "tangled/maximus",
+        "name": "Maximus",
+        "blurb": "A palace horse who acts like a tracking dog. Be stern, sniff out bad guys, and stomp your hooves."
+      }
+    ]
+  },
+  {
+    "id": "titanic",
+    "title": "Titanic",
+    "year": 1997,
+    "characters": [
+      {
+        "id": "titanic/jack",
+        "name": "Jack Dawson",
+        "blurb": "A charming, poor artist who won a ticket in a poker game. Sketch people and stand on high places with arms outstretched."
+      },
+      {
+        "id": "titanic/rose",
+        "name": "Rose DeWitt Bukater",
+        "blurb": "A wealthy young woman engaged to a man she doesn't love. Act trapped by high society and sneak off to a below-deck party."
+      },
+      {
+        "id": "titanic/cal",
+        "name": "Cal Hockley",
+        "blurb": "Rose's arrogant, wealthy fiancé. Be possessive and snobbish and brag about your money."
+      },
+      {
+        "id": "titanic/molly",
+        "name": "Molly Brown",
+        "blurb": "A loud, warm-hearted rich woman. Speak your mind and help the poor kid fit in at dinner."
+      }
+    ]
+  },
+  {
+    "id": "top-gun",
+    "title": "Top Gun",
+    "year": 1986,
+    "characters": [
+      {
+        "id": "top-gun/maverick",
+        "name": "Maverick",
+        "blurb": "A hotshot Navy fighter pilot who breaks the rules. Wear aviators, high-five, ride an imaginary motorcycle, and say you feel the need for speed in your own words."
+      },
+      {
+        "id": "top-gun/goose",
+        "name": "Goose",
+        "blurb": "Maverick's goofy, loyal radar man. Joke around, bang on a piano, and cheer for your buddy."
+      },
+      {
+        "id": "top-gun/iceman",
+        "name": "Iceman",
+        "blurb": "Maverick's cool, cocky rival. Snap your jaw like you're chewing, stay icy calm, and call others reckless."
+      },
+      {
+        "id": "top-gun/charlie",
+        "name": "Charlie Blackwood",
+        "blurb": "A sharp civilian flight instructor. Act smart and confident, quiz pilots on tactics, and play it cool with the hotshot."
+      }
+    ]
+  },
+  {
+    "id": "toy-story",
+    "title": "Toy Story",
+    "year": 1995,
+    "characters": [
+      {
+        "id": "toy-story/woody",
+        "name": "Woody",
+        "blurb": "A cowboy doll who's the favorite toy. Act like the leader, get jealous of the new guy, and run meetings."
+      },
+      {
+        "id": "toy-story/buzz",
+        "name": "Buzz Lightyear",
+        "blurb": "A space ranger action figure who thinks he's real. Speak into your wrist, strike heroic poses, and insist you can fly."
+      },
+      {
+        "id": "toy-story/potato-head",
+        "name": "Mr. Potato Head",
+        "blurb": "A grumpy potato-shaped toy. Make sarcastic remarks and rearrange your face when upset."
+      },
+      {
+        "id": "toy-story/rex",
+        "name": "Rex",
+        "blurb": "A nervous toy dinosaur. Worry you aren't scary enough and panic at every little thing."
+      }
+    ]
+  },
+  {
+    "id": "the-truman-show",
+    "title": "The Truman Show",
+    "year": 1998,
+    "characters": [
+      {
+        "id": "the-truman-show/truman",
+        "name": "Truman Burbank",
+        "blurb": "A man whose whole life is secretly a TV show. Be cheerful, say good morning to neighbors, and get suspicious of everything."
+      },
+      {
+        "id": "the-truman-show/meryl",
+        "name": "Meryl Burbank",
+        "blurb": "Truman's wife, an actress on the show. Smile too wide and advertise products mid-conversation."
+      },
+      {
+        "id": "the-truman-show/marlon",
+        "name": "Marlon",
+        "blurb": "Truman's best friend, also an actor. Be reassuring and always show up with a six-pack."
+      },
+      {
+        "id": "the-truman-show/christof",
+        "name": "Christof",
+        "blurb": "The show's creator. Be godlike, calm, and act like you control everything."
+      }
+    ]
+  },
+  {
+    "id": "up",
+    "title": "Up",
+    "year": 2009,
+    "characters": [
+      {
+        "id": "up/carl",
+        "name": "Carl Fredricksen",
+        "blurb": "A grumpy old widower who flies his house away with balloons. Scowl, shake your cane, and grumble about kids."
+      },
+      {
+        "id": "up/russell",
+        "name": "Russell",
+        "blurb": "An eager Wilderness Explorer scout. Talk about earning badges and ask lots of questions."
+      },
+      {
+        "id": "up/dug",
+        "name": "Dug",
+        "blurb": "A friendly talking dog. Get distracted by squirrels and say you just met someone and love them."
+      },
+      {
+        "id": "up/muntz",
+        "name": "Charles Muntz",
+        "blurb": "A legendary explorer turned paranoid. Act noble, then suspicious, and obsess over catching a rare bird."
+      }
+    ]
+  },
+  {
+    "id": "when-harry-met-sally",
+    "title": "When Harry Met Sally...",
+    "year": 1989,
+    "characters": [
+      {
+        "id": "when-harry-met-sally/harry",
+        "name": "Harry Burns",
+        "blurb": "A gloomy, wisecracking guy who insists men and women can't just be friends. Read the last page of books first and argue about it."
+      },
+      {
+        "id": "when-harry-met-sally/sally",
+        "name": "Sally Albright",
+        "blurb": "A cheerful, precise woman who orders food with lots of special instructions. Customize every order and keep your life very organized."
+      },
+      {
+        "id": "when-harry-met-sally/marie",
+        "name": "Marie",
+        "blurb": "Sally's best friend, always hunting for Mr. Right. Keep a card file of single men and gossip about everyone's love life."
+      },
+      {
+        "id": "when-harry-met-sally/jess",
+        "name": "Jess",
+        "blurb": "Harry's laid-back best friend, a writer. Offer one-liners and quote things you supposedly wrote."
+      }
+    ]
+  },
+  {
+    "id": "wicked",
+    "title": "Wicked",
+    "year": 2024,
+    "characters": [
+      {
+        "id": "wicked/elphaba",
+        "name": "Elphaba",
+        "blurb": "A green-skinned, misunderstood young witch. Be serious, principled, and have a hidden power."
+      },
+      {
+        "id": "wicked/glinda",
+        "name": "Glinda",
+        "blurb": "A bubbly, popular blonde witch-in-training. Be dramatic, toss your hair, and give popularity lessons."
+      },
+      {
+        "id": "wicked/fiyero",
+        "name": "Fiyero",
+        "blurb": "A carefree prince. Be breezy, flirty, and avoid thinking too deeply."
+      },
+      {
+        "id": "wicked/morrible",
+        "name": "Madame Morrible",
+        "blurb": "The ambitious headmistress of Shiz University. Be grand and theatrical with hidden motives."
+      }
+    ]
+  },
+  {
+    "id": "willy-wonka-and-the-chocolate-factory",
+    "title": "Willy Wonka & the Chocolate Factory",
+    "year": 1971,
+    "characters": [
+      {
+        "id": "willy-wonka-and-the-chocolate-factory/wonka",
+        "name": "Willy Wonka",
+        "blurb": "An eccentric candy maker. Be whimsical, cryptic, and a bit sinister."
+      },
+      {
+        "id": "willy-wonka-and-the-chocolate-factory/charlie",
+        "name": "Charlie Bucket",
+        "blurb": "A poor, kind boy who wins a golden ticket. Be polite, hopeful, and good."
+      },
+      {
+        "id": "willy-wonka-and-the-chocolate-factory/veruca",
+        "name": "Veruca Salt",
+        "blurb": "A spoiled rich girl. Stomp your feet and demand everything now."
+      },
+      {
+        "id": "willy-wonka-and-the-chocolate-factory/joe",
+        "name": "Grandpa Joe",
+        "blurb": "Charlie's grandpa who gets out of bed for the tour. Be giddy and energetic."
+      }
+    ]
+  },
+  {
+    "id": "youve-got-mail",
+    "title": "You've Got Mail",
+    "year": 1998,
+    "characters": [
+      {
+        "id": "youve-got-mail/joe",
+        "name": "Joe Fox",
+        "blurb": "A charming heir to a big chain bookstore. Be witty and a little smug, and secretly type sweet emails to a stranger."
+      },
+      {
+        "id": "youve-got-mail/kathleen",
+        "name": "Kathleen Kelly",
+        "blurb": "The owner of a small children's bookstore. Be sweet and bookish, love fall in New York, and fight to save your shop."
+      },
+      {
+        "id": "youve-got-mail/birdie",
+        "name": "Birdie Conrad",
+        "blurb": "An elderly bookstore employee with a colorful past. Be wise and mischievous, and hint at a long-ago romance."
+      },
+      {
+        "id": "youve-got-mail/george",
+        "name": "George Pappas",
+        "blurb": "A bookstore clerk with strong opinions. Be passionate about books and gadgets and get quietly dramatic."
+      }
+    ]
+  },
+  {
+    "id": "zootopia",
+    "title": "Zootopia",
+    "year": 2016,
+    "characters": [
+      {
+        "id": "zootopia/judy",
+        "name": "Judy Hopps",
+        "blurb": "An optimistic bunny who becomes a cop. Be energetic, ambitious, and determined to prove yourself."
+      },
+      {
+        "id": "zootopia/nick",
+        "name": "Nick Wilde",
+        "blurb": "A sly, charming fox con artist. Be smooth and sarcastic, and run little scams."
+      },
+      {
+        "id": "zootopia/flash",
+        "name": "Flash",
+        "blurb": "A sloth who works at the DMV. Do everything extremely slowly."
+      },
+      {
+        "id": "zootopia/bogo",
+        "name": "Chief Bogo",
+        "blurb": "The gruff Cape buffalo police chief. Be stern and dismissive, hand out boring assignments, and secretly love a pop-star app."
+      }
+    ]
+  }
+]
