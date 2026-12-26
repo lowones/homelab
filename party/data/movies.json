@@ -319,6 +319,33 @@
     ]
   },
   {
+    "id": "the-big-lebowski",
+    "title": "The Big Lebowski",
+    "year": 1998,
+    "characters": [
+      {
+        "id": "the-big-lebowski/dude",
+        "name": "The Dude",
+        "blurb": "A laid-back slacker who just wants his rug back. Shuffle around in a robe mood, sip a White Russian, say \"man\" a lot and never hurry."
+      },
+      {
+        "id": "the-big-lebowski/walter",
+        "name": "Walter Sobchak",
+        "blurb": "The Dude's loud, rule-obsessed bowling buddy. Bring up Vietnam at random, enforce the rules of everything, and overreact wildly."
+      },
+      {
+        "id": "the-big-lebowski/donny",
+        "name": "Donny",
+        "blurb": "The sweet, clueless third man on the bowling team. Join conversations late, ask what everyone's talking about, and get told to be quiet."
+      },
+      {
+        "id": "the-big-lebowski/maude",
+        "name": "Maude Lebowski",
+        "blurb": "A bold avant-garde artist. Speak in a crisp, cool, slightly odd accent, talk about your art very seriously, and judge everyone calmly."
+      }
+    ]
+  },
+  {
     "id": "black-panther",
     "title": "Black Panther",
     "year": 2018,
@@ -1315,6 +1342,32 @@
     ]
   },
   {
+    "id": "james-bond",
+    "title": "James Bond (the films)",
+    "characters": [
+      {
+        "id": "james-bond/bond",
+        "name": "James Bond",
+        "blurb": "The suave British secret agent. Be smooth and flirty, fix your cuffs, order your drink very precisely, and introduce yourself last name first."
+      },
+      {
+        "id": "james-bond/m",
+        "name": "M",
+        "blurb": "The stern head of British intelligence. Give orders, scold people for reckless behavior, and look permanently unimpressed."
+      },
+      {
+        "id": "james-bond/q",
+        "name": "Q",
+        "blurb": "The fussy gadget-maker. Show off ordinary objects as secret devices and beg people to please bring things back in one piece."
+      },
+      {
+        "id": "james-bond/moneypenny",
+        "name": "Miss Moneypenny",
+        "blurb": "M's witty secretary. Trade flirty, teasing banter with every charming man and keep everyone's secrets with a knowing smile."
+      }
+    ]
+  },
+  {
     "id": "jaws",
     "title": "Jaws",
     "year": 1975,
@@ -2263,6 +2316,37 @@
         "id": "sister-act/robert",
         "name": "Sister Mary Robert",
         "blurb": "A shy young nun, a novice. Be quiet and timid, speak in a whisper, then surprise everyone with a big singing voice."
+      }
+    ]
+  },
+  {
+    "id": "star-trek",
+    "title": "Star Trek (the original crew)",
+    "characters": [
+      {
+        "id": "star-trek/kirk",
+        "name": "Captain James T. Kirk",
+        "blurb": "The bold captain of the Enterprise. Make dramatic speeches with... long... pauses, charm everyone, and take charge of every situation."
+      },
+      {
+        "id": "star-trek/spock",
+        "name": "Mr. Spock",
+        "blurb": "The half-Vulcan science officer. Stay calm and unemotional, raise one eyebrow, and call human behavior illogical."
+      },
+      {
+        "id": "star-trek/mccoy",
+        "name": "Dr. Leonard McCoy",
+        "blurb": "The ship's grumpy country doctor, called Bones. Complain about everything, argue with the logical guy, and insist you're a doctor, not a whatever."
+      },
+      {
+        "id": "star-trek/scotty",
+        "name": "Montgomery Scott",
+        "blurb": "The Scottish chief engineer. Use a thick Scottish accent, warn that the engines can't take much more, then fix it anyway."
+      },
+      {
+        "id": "star-trek/uhura",
+        "name": "Lieutenant Uhura",
+        "blurb": "The cool, capable communications officer. Hold a hand to your ear as if listening to a headset and announce incoming messages."
       }
     ]
   },
