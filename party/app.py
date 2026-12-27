@@ -24,6 +24,7 @@ import secrets
 import sqlite3
 import threading
 import time
+from fractions import Fraction
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import FileResponse, RedirectResponse
@@ -195,6 +196,44 @@ def scores():
     out.sort(key=lambda r: (-r["points"], -r["early"], r["name"].lower()))
     for i, r in enumerate(out):
         r["rank"] = i + 1
+    return out
+
+
+AWARD_MAX_TIED = 4          # more tied than this and the award says nothing: it is skipped
+SHARP_MIN_GUESSES = 5
+
+
+def awards(rows):
+    """Fun awards for the reveal, from scores() rows. Ties share an award; an award nobody earns, or one
+    shared by more than AWARD_MAX_TIED people, is left out."""
+    ps = [r for r in rows if r["character"]]
+    out = []
+
+    def add(key, emoji, title, blurb, pool, value, best, label, need=lambda v: v > 0):
+        if not pool:
+            return
+        top = best(value(r) for r in pool)
+        if not need(top):
+            return
+        won = [r for r in pool if value(r) == top]
+        if len(won) > AWARD_MAX_TIED:
+            return
+        out.append({"key": key, "emoji": emoji, "title": title, "blurb": blurb,
+                    "winners": [{"name": r["name"], "character": r["character"], "value": label(r)} for r in won]})
+
+    n = lambda k: (lambda r: r[k])
+    add("actor", "🎭", "Best actor", "guessed by the most people", ps, n("guessed_by"), max,
+        lambda r: f"guessed by {r['guessed_by']}")
+    # the fewest right guesses about them; only worth giving if somebody else was guessed more
+    most = max((r["guessed_by"] for r in ps), default=0)
+    add("disguise", "🥸", "Master of disguise", "guessed by the fewest people", ps, n("guessed_by"), min,
+        lambda r: f"guessed by {r['guessed_by']}", need=lambda v: v < most)
+    add("detective", "🔍", "Detective", "the most right guesses", ps, n("right"), max,
+        lambda r: f"{r['right']} right")
+    sharp = [r for r in ps if r["guesses"] >= SHARP_MIN_GUESSES]
+    add("sharp", "🎯", "Sharpshooter", f"best share of guesses right ({SHARP_MIN_GUESSES}+ guesses)", sharp,
+        lambda r: Fraction(r["right"], r["guesses"]), max,
+        lambda r: f"{r['right']} of {r['guesses']} right ({round(100 * r['right'] / r['guesses'])}%)")
     return out
 
 
@@ -474,7 +513,7 @@ def admin_scores():
         rows = scores()
         for r in rows:
             r.pop("token")
-        return {"phase": phase(), "players": rows}
+        return {"phase": phase(), "players": rows, "awards": awards(rows)}
 
 
 class Action(BaseModel):

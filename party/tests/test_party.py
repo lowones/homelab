@@ -216,3 +216,34 @@ def test_movie_data_and_posters():
     assert len(ids) == len(set(ids)) and all(len(m["characters"]) == 2 for m in movies)
     missing = [m["id"] for m in movies if not os.path.isfile(os.path.join(root, "web", "posters", m["id"] + ".jpg"))]
     assert not missing, missing
+
+
+def test_awards_rules(party):
+    def r(name, guesses, right, by, char=True):
+        return {"name": name, "guesses": guesses, "right": right, "guessed_by": by,
+                "character": {"name": "c", "movie": "m", "poster": None} if char else None}
+
+    rows = [r("Ann", 10, 8, 5), r("Bob", 4, 4, 5), r("Cy", 6, 3, 1), r("Di", 0, 0, 2), r("Eve", 9, 9, 0, char=False)]
+    got = {a["key"]: [w["name"] for w in a["winners"]] for a in party.awards(rows)}
+    assert got["actor"] == ["Ann", "Bob"]                # a tie shares the award
+    assert got["disguise"] == ["Cy"]                     # Eve has no character: not in the game
+    assert got["detective"] == ["Ann"]
+    assert got["sharp"] == ["Ann"]                       # Bob's 4 of 4 is under the 5-guess minimum
+    assert party.awards([]) == []
+    # nobody guessed anything: no awards at all
+    assert party.awards([r("Ann", 0, 0, 0), r("Bob", 0, 0, 0)]) == []
+    # more than AWARD_MAX_TIED tied: skipped
+    many = [r(f"P{i}", 5, 1, 1) for i in range(party.AWARD_MAX_TIED + 1)]
+    assert party.awards(many) == []
+
+
+def test_awards_in_scores(party):
+    a, b, c = player(party, "A", "m0"), player(party, "B", "m1"), player(party, "C", "m2")
+    admin = start(party)
+    bid = next(p["id"] for p in a.get("/api/people").json()["people"] if p["name"] == "Bob")
+    b_char = b.get("/api/me").json()["player"]["character"]["id"]
+    assert a.post("/api/guess", json={"target_id": bid, "character_id": b_char}).status_code == 200
+    d = admin.get("/api/admin/scores", headers=KEY).json()
+    got = {x["key"]: [w["name"] for w in x["winners"]] for x in d["awards"]}
+    assert got == {"actor": ["Bob"], "disguise": ["Ann", "Cy"], "detective": ["Ann"]}
+    assert d["awards"][0]["winners"][0]["character"]["name"]
