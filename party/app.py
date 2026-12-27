@@ -489,7 +489,7 @@ def t_view(player=None):
         n = d.execute("SELECT COUNT(*) FROM trivia_rounds WHERE seq<=? AND voided=0", (cur["seq"],)).fetchone()[0]
         t = t_by_id(cur["qid"]) or {}
         out["round"] = {"seq": cur["seq"], "n": n, "q": cur["q"], "options": json.loads(cur["options"]),
-                        "about": t_label(t), "voided": bool(cur["voided"]),
+                        "about": t_label(t), "poster": poster(t.get("movie")), "voided": bool(cur["voided"]),
                         "answered": d.execute("SELECT COUNT(*) FROM trivia_answers WHERE seq=?", (cur["seq"],)).fetchone()[0]}
         if stage == "reveal":
             counts = [0] * len(out["round"]["options"])
