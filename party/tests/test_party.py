@@ -259,3 +259,63 @@ def test_picked_movies_leave_the_list(party):
     assert "m0" in ids(b) and "m1" not in ids(b)
     TestClient(party.app).post("/api/admin/player/1/remove", headers=KEY)   # a removed guest frees theirs
     assert "m1" in ids(b)
+
+
+def _movies(opts):
+    n = {}
+    for o in opts:
+        n[o["movie"]] = n.get(o["movie"], 0) + 1
+    return n
+
+
+def test_choices_are_movie_pairs(party):
+    cs = [player(party, n, f"m{i}") for i, n in enumerate("ABCD")]
+    start(party)
+    for c in cs:
+        me = c.get("/api/me").json()["player"]["character"]
+        for person in c.get("/api/people").json()["people"]:
+            opts = c.get(f"/api/choices/{person['id']}").json()["options"]
+            n = _movies(opts)
+            assert len(opts) == 10 and len(n) == 5 and set(n.values()) == {2}
+            target = next(o for o in cs if o.get("/api/me").json()["player"]["name"] == person["name"])
+            t_char = target.get("/api/me").json()["player"]["character"]
+            assert t_char["id"] in {o["id"] for o in opts}
+            if me["movie"] != t_char["movie"]:
+                assert me["movie"] not in n        # the guesser's own character's movie is never a decoy
+
+
+def test_single_character_movies_left_out(party):
+    admin = TestClient(party.app)
+    for i in range(3, 8):                  # m3..m7 keep one character on: none can show as a pair
+        for j in range(1, 4):
+            admin.post("/api/admin/toggle", json={"id": f"m{i}/c{j}", "on": False}, headers=KEY)
+    cs = [player(party, n, f"m{i}") for i, n in enumerate("ABC")]
+    start(party)
+    for c in cs:
+        assert c.get("/api/me").json()["player"]["character"]["id"].split("/")[0] in {"m0", "m1", "m2"}
+    pid = cs[0].get("/api/people").json()["people"][0]["id"]
+    opts = cs[0].get(f"/api/choices/{pid}").json()["options"]
+    singles = {f"Movie {i}" for i in range(3, 8)}
+    assert not set(_movies(opts)) & singles and set(_movies(opts).values()) == {2}
+
+
+def test_old_unpaired_list_replaced(party):
+    a, b, c = player(party, "A", "m0"), player(party, "B", "m1"), player(party, "C", "m2")
+    start(party)
+    me, bob = a.get("/api/me").json()["player"], b.get("/api/me").json()["player"]
+    d = party.db()
+    me["id"] = d.execute("SELECT id FROM players WHERE name='Ann'").fetchone()[0]
+    bob["id"] = d.execute("SELECT id FROM players WHERE name='Bob'").fetchone()[0]
+    a.get(f"/api/choices/{bob['id']}")
+    # an old-style list: the target plus one character from each of 9 other movies... as many as exist
+    old = [bob["character"]["id"]] + [f"m{i}/c3" for i in range(8) if f"m{i}" != bob["character"]["id"].split("/")[0]
+                                      and f"m{i}" != me["character"]["id"].split("/")[0]]
+    d.execute("UPDATE choices SET options=? WHERE guesser_id=? AND target_id=?",
+              (json.dumps(old), me["id"], bob["id"]))
+    lone = old[1]
+    assert a.post("/api/guess", json={"target_id": bob["id"], "character_id": lone}).status_code == 200
+    new = a.get(f"/api/choices/{bob['id']}").json()
+    assert set(_movies(new["options"]).values()) == {2}
+    if lone not in {o["id"] for o in new["options"]}:
+        assert new["current"] is None      # a guess that left the list no longer counts
+    assert a.get(f"/api/choices/{bob['id']}").json()["options"] == new["options"]
