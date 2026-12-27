@@ -4,8 +4,9 @@
 Guests scan a QR code, enter their real name and pick a movie from data/movies.json (a movie someone else picked
 leaves the list, so the list gives nothing away and picks spread out; once all are taken, all come back). When the host starts the game,
 each guest gets a main character from a movie someone else picked (never their own) and acts like that character
-without saying who it is. Guests then guess: for each other guest they pick from 10 characters (the right one, some
-given to other guests, some given to nobody). The same 10 come back every time. Guesses can be changed until the host
+without saying who it is. Guests then guess: for each other guest they pick from 10 characters, 2 from each of 5
+movies (the right one's movie, and movies with characters given to other guests or to nobody), so no movie stands out
+by having two. The same 10 come back every time. Guesses can be changed until the host
 ends the game. A guest who picks a movie after the start gets a character at once.
 
 Scoring: a right guess is 1 point to the guesser and 1 point to the person guessed. Tie-break: the sum over your right
@@ -47,7 +48,8 @@ ADMIN_KEY = os.environ.get("PARTY_ADMIN_KEY", "")
 PUBLIC_URL = os.environ.get("PARTY_URL", "").rstrip("/")
 COOKIE = "party"
 CHOICES = 10
-FROM_OTHERS = 5          # of the 9 wrong choices, at most this many are characters given to other guests
+PER_MOVIE = 2            # each movie in a guess list shows this many characters, so none stands out
+FROM_OTHERS = 3          # of the 4 wrong movies, at most this many have characters given to other guests
 MAX_PLAYERS = 300
 
 SCHEMA = """
@@ -164,7 +166,7 @@ def assign(player_id, rng=random, exclude=()):
             used[CHARS[cid]["movie_id"]] = used.get(CHARS[cid]["movie_id"], 0) + 1
     off = switched_off()
     free = [cid for cid, c in CHARS.items() if cid not in taken and cid not in exclude
-            and c["movie_id"] != me["movie_id"] and char_on(cid, off)]
+            and c["movie_id"] != me["movie_id"] and char_on(cid, off) and len(chars_on(c["movie_id"], off)) >= PER_MOVIE]
     pool = [cid for cid in free if CHARS[cid]["movie_id"] in picked] or free
     if not pool:
         return
@@ -173,29 +175,73 @@ def assign(player_id, rng=random, exclude=()):
     d.execute("UPDATE players SET character_id=?, assigned=? WHERE id=?", (rng.choice(pool), time.time(), player_id))
 
 
+def chars_on(movie_id, off):
+    m = MOVIE_BY_ID.get(movie_id)
+    return [c["id"] for c in m["characters"] if char_on(c["id"], off)] if m else []
+
+
+def movie_of(cid):
+    return CHARS[cid]["movie_id"] if cid in CHARS else None
+
+
 def make_choices(guesser, target_char, rng=random):
-    """The target's character plus 9 others: some given to other guests, the rest given to nobody."""
+    """The target's character plus 9 others, PER_MOVIE from each of 5 movies: the target's movie, then movies with
+    characters given to other guests, then movies guests picked, then any. The guesser's own movie is never a decoy."""
     d = db()
     taken = [r["character_id"] for r in d.execute("SELECT character_id FROM players WHERE character_id IS NOT NULL")]
     picked = {r["movie_id"] for r in d.execute("SELECT DISTINCT movie_id FROM players WHERE movie_id IS NOT NULL")}
-    skip = {target_char, guesser["character_id"]}
-    others = [c for c in taken if c not in skip]
-    rng.shuffle(others)
-    out = others[:FROM_OTHERS]
     off = switched_off()
-    free = [c for c in CHARS if c not in skip and c not in taken and char_on(c, off)]
-    free_picked = [c for c in free if CHARS[c]["movie_id"] in picked]
-    free_rest = [c for c in free if CHARS[c]["movie_id"] not in picked]
+    mine = guesser["character_id"]
+    target_movie, my_movie = movie_of(target_char), movie_of(mine)
+
+    def fill(movie_id, first):
+        """PER_MOVIE characters of a movie: those in first (in order), then its other characters that are on."""
+        rest = [c for c in chars_on(movie_id, off) if c not in first]
+        rng.shuffle(rest)
+        return [c for c in first + rest if c != mine][:PER_MOVIE]
+
+    # target's movie: the target plus a partner (one that is switched off if no other is on, so it never shows alone)
+    out = fill(target_movie, [target_char])
+    if len(out) < PER_MOVIE and target_movie in MOVIE_BY_ID:
+        out += [c["id"] for c in MOVIE_BY_ID[target_movie]["characters"] if c["id"] not in out and c["id"] != mine
+                ][:PER_MOVIE - len(out)]
+
+    skip = {target_movie, my_movie, None}
+    by_movie = {}
+    for c in taken:
+        if c not in (target_char, mine):
+            by_movie.setdefault(movie_of(c), []).append(c)
+    others = [m for m in by_movie if m not in skip and len(chars_on(m, off) + [c for c in by_movie[m]
+              if not char_on(c, off)]) >= PER_MOVIE]
+    rng.shuffle(others)
+    chosen = others[:FROM_OTHERS]
+    free = [m["id"] for m in MOVIES if m["id"] not in skip and m["id"] not in chosen
+            and m["id"] not in by_movie and len(chars_on(m["id"], off)) >= PER_MOVIE]
+    free_picked = [m for m in free if m in picked]
+    free_rest = [m for m in free if m not in picked]
     rng.shuffle(free_picked)
     rng.shuffle(free_rest)
-    for c in free_picked + free_rest + others[FROM_OTHERS:]:
-        if len(out) >= CHOICES - 1:
+    for m in free_picked + free_rest + others[FROM_OTHERS:]:
+        if len(chosen) >= CHOICES // PER_MOVIE - 1:
             break
-        if c not in out:
-            out.append(c)
-    out.append(target_char)
+        chosen.append(m)
+    for m in chosen:
+        first = list(by_movie.get(m, []))
+        rng.shuffle(first)
+        picks = first[:PER_MOVIE]
+        rest = [c for c in chars_on(m, off) if c not in picks and c != mine]
+        rng.shuffle(rest)
+        out += (picks + rest)[:PER_MOVIE]
     rng.shuffle(out)
     return out
+
+
+def paired(opts):
+    """True if every movie in a guess list shows exactly PER_MOVIE characters (lists made before this rule don't)."""
+    n = {}
+    for c in opts:
+        n[movie_of(c)] = n.get(movie_of(c), 0) + 1
+    return bool(n) and all(v == PER_MOVIE for v in n.values())
 
 
 def scores():
@@ -635,12 +681,18 @@ def target_and_options(p, target_id):
     if not t or not t["character_id"] or t["id"] == p["id"]:
         raise HTTPException(404, "No such player.")
     row = d.execute("SELECT * FROM choices WHERE guesser_id=? AND target_id=?", (p["id"], t["id"])).fetchone()
-    if row and row["target_character"] == t["character_id"]:
-        opts = json.loads(row["options"])
-    else:
-        opts = make_choices(p, t["character_id"])
-        d.execute("INSERT OR REPLACE INTO choices VALUES (?, ?, ?, ?)",
-                  (p["id"], t["id"], t["character_id"], json.dumps(opts)))
+    old = json.loads(row["options"]) if row and row["target_character"] == t["character_id"] else None
+    if old is not None and paired(old):
+        return t, old
+    opts = make_choices(p, t["character_id"])
+    if old is not None:
+        if not paired(opts):            # pairs can't be had (e.g. guesser and target share a movie): keep the list
+            return t, old
+        # a list made before the pairs rule: a guess that is not in the new list no longer counts
+        d.execute("DELETE FROM guesses WHERE guesser_id=? AND target_id=? AND character_id NOT IN (%s)"
+                  % ",".join("?" * len(opts)), (p["id"], t["id"], *opts))
+    d.execute("INSERT OR REPLACE INTO choices VALUES (?, ?, ?, ?)",
+              (p["id"], t["id"], t["character_id"], json.dumps(opts)))
     return t, opts
 
 
