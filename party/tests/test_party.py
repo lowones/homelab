@@ -50,14 +50,13 @@ def test_join_duplicate_name_and_admin_key(party):
 
 
 def test_never_own_movie_and_unique(party):
-    cs = [player(party, f"P{i}", f"m{i % 3}") for i in range(9)]
+    cs = [player(party, f"P{i}", f"m{i % 8}") for i in range(9)]   # 9th: every movie taken, so all open again
     start(party)
     seen = set()
     for c in cs:
         p = c.get("/api/me").json()["player"]
         own = p["movie"]
         assert p["character"]["movie"] != own
-        assert p["character"]["movie"] in {"Movie 0", "Movie 1", "Movie 2"}
         seen.add(p["character"]["id"])
     assert len(seen) == 9
 
@@ -181,7 +180,7 @@ def test_switches(party):
     cast = admin.get("/api/admin/cast", headers=KEY).json()
     assert [m["on"] for m in cast if m["id"] == "m1"] == [False]
     assert tg(all=True).status_code == 200
-    assert len(TestClient(party.app).get("/api/movies").json()) == 8
+    assert len(TestClient(party.app).get("/api/movies").json()) == 4      # all on; the 4 picked ones are hidden
 
 
 def test_start_refuses_too_few_on(party):
@@ -247,3 +246,16 @@ def test_awards_in_scores(party):
     got = {x["key"]: [w["name"] for w in x["winners"]] for x in d["awards"]}
     assert got == {"actor": ["Bob"], "disguise": ["Ann", "Cy"], "detective": ["Ann"]}
     assert d["awards"][0]["winners"][0]["character"]["name"]
+
+
+def test_picked_movies_leave_the_list(party):
+    ids = lambda c: [m["id"] for m in c.get("/api/movies").json()]
+    a = player(party, "A", "m0")
+    b = player(party, "B")
+    assert "m0" not in ids(b) and "m0" in ids(a)            # others don't see it; your own pick stays
+    r = b.post("/api/movie", json={"movie_id": "m0"})
+    assert r.status_code == 409 and "picked" in r.json()["detail"]
+    assert a.post("/api/movie", json={"movie_id": "m1"}).status_code == 200   # changing frees m0
+    assert "m0" in ids(b) and "m1" not in ids(b)
+    TestClient(party.app).post("/api/admin/player/1/remove", headers=KEY)   # a removed guest frees theirs
+    assert "m1" in ids(b)
