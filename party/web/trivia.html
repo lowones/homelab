@@ -29,6 +29,9 @@
   .join { display: flex; justify-content: center; align-items: center; gap: 4vw; margin-top: 4vh; }
   .join img { width: 30vh; height: 30vh; background: #fff; border-radius: 2vh; padding: 1vh; }
   .join .u { font-size: 4vh; font-weight: 700; }
+  .mini { display: flex; align-items: center; gap: 1vw; font-size: 2.4vh; color: #b9cbe6; text-align: right; line-height: 1.3; }
+  .mini img { width: 15vh; height: 15vh; background: #fff; border-radius: 1vh; padding: .5vh; }
+  .mini b { color: #fff; white-space: nowrap; }
   .lb { position: fixed; right: 3vw; top: 3vh; width: 26vw; background: rgba(0,0,0,.25); border-radius: 2vh; padding: 1.5vh 1.5vw;
     font-size: 2.6vh; }
   .lb h3 { margin: 0 0 1vh; color: var(--gold); font-size: 2.8vh; }
@@ -149,6 +152,8 @@ function draw() {
     const rev = d.stage === 'reveal';
     const tot = rev ? r.counts.reduce((a, b) => a + b, 0) : 0;
     h = `<div class="${rev ? 'withlb' : ''}"><div class="top"><span>Question ${r.n} · ${esc(r.about)}</span>
+        <span class="mini"><span>Just got here?<br>Scan to play<br><b>${esc(d.join.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</b></span>
+          <img src="/api/qr?data=${encodeURIComponent(d.join + '#trivia')}" alt=""></span>
         ${rev ? '' : '<span class="clock" id="clock"></span>'}</div>
       <div class="q">${esc(r.q)}</div>
       <div class="opts">${r.options.map((o, i) => {
