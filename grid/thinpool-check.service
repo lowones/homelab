@@ -1,0 +1,10 @@
+[Unit]
+Description=Thin pool and NVMe health ping to Healthchecks
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/thinpool-check.env
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/thinpool-check.env
+ExecStart=/usr/local/bin/thinpool-check.sh
