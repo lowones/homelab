@@ -34,6 +34,12 @@ the same movie twice in a row. Reset trivia is on the host page (type TRIVIA); W
 - Reveal (/reveal#KEY): music and sound made in the page (Web Audio, no files): first tap starts the music, whoosh + ding
   per player, drum roll before the winner, then crash, fanfare, applause and confetti. M mutes. `/reveal?demo` plays it
   with made-up players.
+- `/links#KEY` recover links: every player's name and login link (Link shows a QR + Copy); movie and character stay
+  hidden until tapped. The host page's "Recover links" button opens it.
+- Saved games (host page): Save (named), Download, Load, Delete, Upload a downloaded file. A save is a full copy of the
+  SQLite database in `/data/saves/<id>.db` + `<id>.json` (name, time, counts), in the `party_data` volume. Load saves the
+  live game first ("Before load"); Reset, Wipe and Reset trivia also save first. The last 20 auto saves are kept, named ones
+  never pruned. Loading swaps the live game for every guest: do it between parties.
 - Host: Start, End, Reopen, Reset game (keeps players + movies; type RESET), Wipe everything (type WIPE), per player: Link, New character, Remove.
   Characters and scores are hidden until "Show characters + scores" (the host plays too).
 

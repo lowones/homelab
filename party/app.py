@@ -51,6 +51,9 @@ CHOICES = 10
 PER_MOVIE = 2            # each movie in a guess list shows this many characters, so none stands out
 FROM_OTHERS = 3          # of the 4 wrong movies, at most this many have characters given to other guests
 MAX_PLAYERS = 300
+SAVES_DIR = os.environ.get("PARTY_SAVES", os.path.join(os.path.dirname(DB_PATH) or ".", "saves"))
+AUTO_KEEP = 20           # automatic saves (before Reset, Wipe, Load) kept; named saves are never pruned
+MAX_UPLOAD = 50 * 1024 * 1024
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS players (id INTEGER PRIMARY KEY, name TEXT NOT NULL, name_key TEXT UNIQUE NOT NULL,
@@ -539,6 +542,11 @@ def page_trivia():
     return web("trivia.html")
 
 
+@app.get("/links")
+def page_links():
+    return web("links.html")
+
+
 def set_cookie(resp, token, request):
     resp.set_cookie(COOKIE, token, max_age=60 * 86400, httponly=True, samesite="lax",
                     secure=request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https")
@@ -849,6 +857,7 @@ def admin_action(action: str, body: Action = Action()):
         elif action == "reset":
             if body.confirm != "RESET":
                 raise HTTPException(400, "Type RESET to confirm.")
+            save_game("Before reset", auto=True)
             d.execute("UPDATE players SET character_id=NULL, assigned=NULL")
             d.execute("DELETE FROM guesses")
             d.execute("DELETE FROM choices")
@@ -857,6 +866,7 @@ def admin_action(action: str, body: Action = Action()):
         elif action == "wipe":
             if body.confirm != "WIPE":
                 raise HTTPException(400, "Type WIPE to confirm.")
+            save_game("Before wipe", auto=True)
             for t in ("players", "guesses", "choices", "state", "trivia_rounds", "trivia_answers"):
                 d.execute(f"DELETE FROM {t}")
         else:
@@ -885,6 +895,201 @@ def admin_player(pid: int, action: str):
         else:
             raise HTTPException(404, "Unknown action.")
     return {"ok": True}
+
+
+# ---------------------------------------------------------------- saved games
+# A save is a full copy of the database (players, movies, characters, guesses, trivia, off switches, settings) in
+# SAVES_DIR/<id>.db, with <id>.json beside it (name, time, counts). Load copies one back over the live game.
+
+def game_counts(conn):
+    def n(t):
+        try:
+            return conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+        except sqlite3.Error:
+            return 0
+    ph = conn.execute("SELECT value FROM state WHERE key='phase'").fetchone()
+    return {"players": n("players"), "guesses": n("guesses"), "trivia_answers": n("trivia_answers"),
+            "phase": ph[0] if ph else "setup"}
+
+
+def save_meta(name, auto, conn, saved=None):
+    return dict(name=name, auto=auto, saved=saved or time.time(), **game_counts(conn))
+
+
+def new_save_id(name):
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "game"
+    base = time.strftime("%Y%m%d-%H%M%S") + "-" + slug
+    sid, i = base, 1
+    while os.path.exists(os.path.join(SAVES_DIR, sid + ".db")):
+        i += 1
+        sid = f"{base}-{i}"
+    return sid
+
+
+def save_path(sid):
+    if not re.fullmatch(r"[0-9]{8}-[0-9]{6}-[a-z0-9-]+", sid or ""):
+        raise HTTPException(404, "No such save.")
+    path = os.path.join(SAVES_DIR, sid + ".db")
+    if not os.path.isfile(path):
+        raise HTTPException(404, "No such save.")
+    return path
+
+
+def write_meta(sid, meta):
+    tmp = os.path.join(SAVES_DIR, sid + ".json.tmp")
+    with open(tmp, "w") as f:
+        json.dump(meta, f)
+    os.replace(tmp, os.path.join(SAVES_DIR, sid + ".json"))
+
+
+def save_game(name, auto=False):
+    """Copy the live game to a new save; returns its id. Call with _lock held."""
+    os.makedirs(SAVES_DIR, exist_ok=True)
+    name = clean_name(name)[:60] or "Game"
+    sid = new_save_id(name)
+    path = os.path.join(SAVES_DIR, sid + ".db")
+    dst = sqlite3.connect(path + ".tmp")
+    try:
+        db().backup(dst)
+        dst.execute("PRAGMA journal_mode=DELETE")      # one plain file: no -wal/-shm beside it
+    finally:
+        dst.close()
+    os.replace(path + ".tmp", path)
+    write_meta(sid, save_meta(name, auto, db()))
+    if auto:
+        prune_auto()
+    return sid
+
+
+def list_saves():
+    out = []
+    if not os.path.isdir(SAVES_DIR):
+        return out
+    for f in os.listdir(SAVES_DIR):
+        if not f.endswith(".db"):
+            continue
+        sid = f[:-3]
+        try:
+            with open(os.path.join(SAVES_DIR, sid + ".json")) as fh:
+                meta = json.load(fh)
+        except (OSError, ValueError):
+            meta = {"name": sid, "auto": False, "saved": os.path.getmtime(os.path.join(SAVES_DIR, f))}
+        out.append(dict(meta, id=sid, size=os.path.getsize(os.path.join(SAVES_DIR, f))))
+    return sorted(out, key=lambda m: m.get("saved", 0), reverse=True)
+
+
+def prune_auto():
+    for m in [m for m in list_saves() if m.get("auto")][AUTO_KEEP:]:
+        delete_save(m["id"])
+
+
+def delete_save(sid):
+    path = save_path(sid)
+    for p in (path, os.path.join(SAVES_DIR, sid + ".json")):
+        if os.path.exists(p):
+            os.remove(p)
+
+
+def check_game_file(path):
+    """A save must be a sound SQLite file with this game's players table."""
+    try:
+        conn = sqlite3.connect(path)
+        try:
+            conn.execute("PRAGMA journal_mode=DELETE")
+            if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                raise ValueError
+            cols = {r[1] for r in conn.execute("PRAGMA table_info(players)")}
+            if not {"id", "name", "token", "movie_id", "character_id"} <= cols:
+                raise ValueError
+            return game_counts(conn)
+        finally:
+            conn.close()
+    except (sqlite3.Error, ValueError):
+        raise HTTPException(400, "That file is not a saved party game.")
+
+
+def load_game(sid):
+    """Replace the live game with a save (the live one is saved first). Call with _lock held."""
+    path = save_path(sid)
+    check_game_file(path)
+    save_game("Before load", auto=True)
+    src = sqlite3.connect(path)
+    try:
+        src.backup(db())
+    finally:
+        src.close()
+    db().execute("PRAGMA journal_mode=WAL")
+    db().executescript(SCHEMA)            # an older save may lack newer tables
+
+
+class SaveGame(BaseModel):
+    name: str = Field("", max_length=60)
+
+
+class GameId(BaseModel):
+    id: str = ""
+
+
+@app.get("/api/admin/games", dependencies=[Depends(need_admin)])
+def admin_games():
+    with _lock:
+        return {"saves": list_saves(), "live": game_counts(db())}
+
+
+@app.post("/api/admin/games/save", dependencies=[Depends(need_admin)])
+def admin_game_save(body: SaveGame):
+    with _lock:
+        if not clean_name(body.name):
+            raise HTTPException(400, "Give the save a name.")
+        return {"ok": True, "id": save_game(body.name)}
+
+
+@app.post("/api/admin/games/load", dependencies=[Depends(need_admin)])
+def admin_game_load(body: GameId):
+    with _lock:
+        load_game(body.id)
+        return {"ok": True, "phase": phase()}
+
+
+@app.post("/api/admin/games/delete", dependencies=[Depends(need_admin)])
+def admin_game_delete(body: GameId):
+    with _lock:
+        delete_save(body.id)
+    return {"ok": True}
+
+
+@app.get("/api/admin/games/{sid}/file", dependencies=[Depends(need_admin)])
+def admin_game_file(sid: str):
+    with _lock:
+        path = save_path(sid)
+    return FileResponse(path, media_type="application/vnd.sqlite3", filename=f"party-{sid}.db")
+
+
+@app.post("/api/admin/games/upload", dependencies=[Depends(need_admin)])
+async def admin_game_upload(request: Request, name: str = ""):
+    """Body: a downloaded save file. It becomes a new save (not loaded)."""
+    data = await request.body()
+    if not data or len(data) > MAX_UPLOAD:
+        raise HTTPException(400, "Send a saved game file (up to 50 MB).")
+    with _lock:
+        os.makedirs(SAVES_DIR, exist_ok=True)
+        name = clean_name(name)[:60] or "Uploaded game"
+        sid = new_save_id(name)
+        path = os.path.join(SAVES_DIR, sid + ".db")
+        with open(path + ".tmp", "wb") as f:
+            f.write(data)
+        try:
+            check_game_file(path + ".tmp")
+        except HTTPException:
+            os.remove(path + ".tmp")
+            raise
+        os.replace(path + ".tmp", path)
+        conn = sqlite3.connect(path)
+        try:
+            write_meta(sid, save_meta(name, False, conn))
+        finally:
+            conn.close()
+    return {"ok": True, "id": sid}
 
 
 # ---------------------------------------------------------------- trivia routes
@@ -1013,6 +1218,7 @@ def admin_trivia_action(action: str, body: TAction = TAction()):
         elif action == "reset":
             if body.confirm != "TRIVIA":
                 raise HTTPException(400, "Type TRIVIA to confirm.")
+            save_game("Before trivia reset", auto=True)
             d.execute("DELETE FROM trivia_answers")
             d.execute("DELETE FROM trivia_rounds")
             for k in ("trivia", "trivia_paused", "trivia_ended"):
