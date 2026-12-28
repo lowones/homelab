@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Links: Who Are You?</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+.hid { background: #ddd; color: #555; border: 0; border-radius: 6px; padding: 4px 10px; font: inherit; cursor: pointer; }
+.shown { cursor: pointer; }
+td { vertical-align: top; }
+</style>
+</head>
+<body>
+<header><h1>🔗 Recover links</h1></header>
+<main id="app" class="wide"><p class="muted">Loading…</p></main>
+<script>
+const app = document.getElementById('app');
+if (location.hash.length > 1) { localStorage.setItem('partyKey', decodeURIComponent(location.hash.slice(1))); history.replaceState(null, '', '/links'); }
+const KEY = localStorage.getItem('partyKey') || '';
+let s = null, q = '', open = null, shown = new Set(), copied = null;
+
+const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function load() {
+  try {
+    const r = await fetch('/api/admin/state', {headers: {'X-Admin-Key': KEY}});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'Request failed (' + r.status + ')');
+    s = j;
+  } catch (e) {
+    app.innerHTML = `<div class="card"><p class="error">${esc(e.message)}</p><p>Open the host link (it ends in #key) again, then come back here.</p></div>`;
+    return;
+  }
+  draw();
+}
+
+// A hidden field shows its value only while tapped open, so the host can look one up without seeing the rest.
+function field(id, kind, value) {
+  const k = kind + id;
+  if (!value) return '<span class="muted">—</span>';
+  return shown.has(k) ? `<span class="shown" data-f="${k}">${esc(value)}</span>` : `<button class="hid" data-f="${k}">tap to show</button>`;
+}
+
+function draw() {
+  const t = q.trim().toLowerCase();
+  const rows = [...s.players].sort((a, b) => a.name.localeCompare(b.name)).filter(r => !t || r.name.toLowerCase().includes(t));
+  let h = `<div class="card"><p class="small muted">For a guest on a new phone or who lost their page: tap Link, they scan the QR
+    (or you send them the link). Movie and character stay hidden until tapped.</p>
+    <input id="q" type="search" placeholder="Search a name" value="${esc(q)}" autocomplete="off">
+    <p><span class="pill">${s.players.length}</span> players${t ? ` · showing ${rows.length}` : ''} ·
+    <a href="/admin">Host page</a></p>
+    <table><tr><th>Name</th><th>Movie</th><th>Character</th><th></th></tr>`;
+  for (const r of rows) {
+    const ch = r.character ? `${r.character.name} (${r.character.movie})` : '';
+    h += `<tr><td><b>${esc(r.name)}</b></td><td>${field(r.id, 'm', r.movie)}</td><td>${field(r.id, 'c', ch)}</td>
+      <td><button class="secondary small" data-l="${r.id}">${open === r.id ? 'Hide' : 'Link'}</button></td></tr>`;
+    if (open === r.id) h += `<tr><td colspan="4"><p>Login link for <b>${esc(r.name)}</b>:</p>
+      <img class="qr" src="/api/qr?data=${encodeURIComponent(r.link)}" alt="QR code"><p class="link">${esc(r.link)}</p>
+      <button class="secondary small" data-copy="${r.id}">${copied === r.id ? 'Copied' : 'Copy link'}</button></td></tr>`;
+  }
+  h += `</table>${rows.length ? '' : '<p class="muted">No one matches.</p>'}</div>`;
+  app.innerHTML = h;
+}
+
+app.addEventListener('input', ev => {
+  if (ev.target.id !== 'q') return;
+  q = ev.target.value; draw();
+  const i = document.getElementById('q'); i.focus(); i.setSelectionRange(q.length, q.length);
+});
+app.onclick = async ev => {
+  const f = ev.target.closest('[data-f]');
+  if (f) { const k = f.dataset.f; shown.has(k) ? shown.delete(k) : shown.add(k); return draw(); }
+  const l = ev.target.closest('[data-l]');
+  if (l) { open = open === +l.dataset.l ? null : +l.dataset.l; copied = null; return draw(); }
+  const c = ev.target.closest('[data-copy]');
+  if (c) {
+    const r = s.players.find(p => p.id === +c.dataset.copy);
+    try { await navigator.clipboard.writeText(r.link); copied = r.id; } catch (e) { copied = null; }
+    draw();
+  }
+};
+
+load();
+setInterval(() => { if (!document.hidden && open === null && document.activeElement?.id !== 'q') load(); }, 30000);
+</script>
+</body>
+</html>
