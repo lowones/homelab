@@ -4,7 +4,7 @@ Control service for the RV's LG webOS TV (QNED75B), run on the Mac mini (`neverl
 FastAPI over Tailscale, bearer-token auth, a phone-friendly guest page, Wake-on-LAN.
 
 ## Layout
-- `tvserver.py` the service (`python tvserver.py pair` to pair; `token add|allow|revoke|list|link` for guests)
+- `tvserver.py` the service (`python tvserver.py pair` to pair; `token add [--full]|allow|revoke|list|link`; see Guest role)
 - `tv` command-line wrapper (`./tv status`, `./tv on`, `./tv input HDMI_1`)
 - `install-tvserver.sh` venv, `tv.env`, launchd agent `com.lowone.tvserver` (prod, port 8780)
 - `display/` the dashboard shown on the TV (`index.html`, `display.css`, `display.js`, `layout.json`, `widgets/*.js`)
@@ -383,6 +383,20 @@ Starlink lease, the name follows it). The plug's local API needs no hub, cloud a
   listener (`TV_BIND`, the Tailscale IP, plain http on 8780) is unchanged and ignores those headers.
 - `TV_BASE_URL=https://neverland.tail5518a4.ts.net` makes `token add` / `token link` print https links.
 - Undo: `tailscale serve reset`; old http links keep working throughout.
+
+## Guest role and permissions (2026-12-29)
+- `token add NAME` = a **guest**: power, volume, mute, TV apps + YouTube search, Remote, BatBoard on the TV (and Close
+  screen), Bedroom light, Tools > Network test, Lights, UPS beeper, Power cycle TV. Not: Mac screen (input), SNOW,
+  BatCam, Message, Away, Check/Debug, Prep for move, Set location, Remote BatBoard. `/status` leaves out the Away state,
+  and a guest opening BatBoard does not copy or text the move-day destination.
+- `token add NAME --full` = the owner's links: the guest set + `input message display site away debug`. Add `--location`
+  for BatBelt / GoatOverlord (stops, "RV is here", push).
+- Permissions: `board` (BatBoard open/width/close), `tools` (Tools page), `nettest`, `site` (Set location), `lights`,
+  `away` (read and set), `powercycle`, `ups_beeper`, `debug` (Check/Debug: TV address, plug, lights, cameras, UPS logs,
+  push list), `display` (SNOW, BatCam, Prep for move, UPS arm/test, push test, remote board, stop log). `power_off` is
+  now the TV only.
+- `token allow NAME A B C` adds several at once, same link.
+- Guests still reach the server over Tailscale only (it listens on the Tailscale IP and 127.0.0.1).
 
 ## Workflow
 1. `git switch -c my-feature`

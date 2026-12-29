@@ -37,7 +37,8 @@ for i in $(seq 1 30); do curl -fs http://127.0.0.1:$API_PORT/health >/dev/null 2
 B=http://127.0.0.1:$API_PORT
 G=$($PY "$HERE/tvserver.py" token add guest | tail -1 | sed 's/.*#//')
 N=$($PY "$HERE/tvserver.py" token add nooff --no-off | tail -1 | sed 's/.*#//')
-D=$($PY "$HERE/tvserver.py" token add shower --display | tail -1 | sed 's/.*#//')
+D=$($PY "$HERE/tvserver.py" token add shower --full | tail -1 | sed 's/.*#//')
+X=$($PY "$HERE/tvserver.py" token add carphone --stops | tail -1 | sed 's/.*: *//;s/.*#//' | tr -d ' ')
 fail=0
 body() { # name pattern curl-args...  (response body must contain the pattern)
   out=$(curl -s "${@:3}")
@@ -56,14 +57,14 @@ chk "guest status"                    200 -H "$A $G" $B/status
 chk "guest cannot list inputs"        403 -H "$A $G" $B/inputs
 chk "guest cannot list apps"          403 -H "$A $G" $B/apps
 body "fixip: TV answers where tv.env says" '"result":"ok"' -X POST -H "$A admintok" $B/tools/fixip
-chk "fixip: a guest may check the address" 200 -X POST -H "$A $G" $B/tools/fixip
+chk "fixip: a guest may not (Check/Debug is the owner's)" 403 -X POST -H "$A $G" $B/tools/fixip
 chk "fixip: no token refused"           401 -X POST $B/tools/fixip
 chk "powercycle: no token refused"      401 -X POST $B/tools/powercycle
-chk "powercycle: a no-off token refused" 403 -X POST -H "$A $N" $B/tools/powercycle
+chk "powercycle: guests have it (no plug set up here: 400)" 400 -X POST -H "$A $N" $B/tools/powercycle
 body "powercycle: no plug set up says so" 'No plug set up' -X POST -H "$A admintok" $B/tools/powercycle
 chk "plug check: no token refused"      401 $B/tools/plug
 body "plug check: no plug set up says so" 'No plug set up' -H "$A admintok" $B/tools/plug
-chk "guest input HDMI_1"              200 -X POST -H "$A $G" $B/input/HDMI_1
+chk "guest cannot switch input"       403 -X POST -H "$A $G" $B/input/HDMI_1
 chk "guest input HDMI_2 denied"       403 -X POST -H "$A $G" $B/input/HDMI_2
 chk "admin input HDMI_2"              200 -X POST -H "$A admintok" $B/input/HDMI_2
 chk "guest netflix"                   200 -X POST -H "$A $G" $B/app/netflix
@@ -100,8 +101,8 @@ chk "place needs a place or coords"   400 -X POST -H "$A admintok" "$B/display/l
 chk "bad latitude rejected"           422 -X POST -H "$A admintok" "$B/display/location?lat=999&lon=0"
 
 echo "-- open and close the dashboard"
-chk "guest cannot open dashboard"     403 -X POST -H "$A $G" $B/display/open
-chk "guest cannot close dashboard"    403 -X POST -H "$A $G" $B/display/close
+chk "guest cannot open the sheet"     403 -X POST -H "$A $G" "$B/display/open?page=sheet"
+chk "a stops-only token cannot close" 403 -X POST -H "$A $X" $B/display/close
 body "state starts closed"            '"open":false'          -H "$A admintok" $B/display/state
 n0=$(grep -c 'tv/switchInput' $T/mock.log)
 body "admin opens dashboard"          '"input":"HDMI_1"'      -X POST -H "$A admintok" $B/display/open
@@ -280,10 +281,10 @@ B8=http://127.0.0.1:8793
 body "main menu has BatCam and Tools side by side" "view('tools')\">Tools</button>" $B8/guest
 body "Tools page has the Network test button"       "view('nettest')\">Network test" $B8/guest
 chk "nettest status needs a token"                 401 $B8/tools/nettest/status
-chk "guest without display cannot see status"      403 -H "$A $N" $B8/tools/nettest/status
-chk "guest without display cannot start"           403 -X POST -H "$A $N" "$B8/tools/nettest/start?seconds=10"
-chk "guest without display cannot read the report" 403 -H "$A $N" $B8/tools/nettest/report
-chk "guest without display cannot compare"         403 -H "$A $N" $B8/tools/nettest/compare
+chk "a token without nettest cannot see status"    403 -H "$A $X" $B8/tools/nettest/status
+chk "a token without nettest cannot start"         403 -X POST -H "$A $X" "$B8/tools/nettest/start?seconds=10"
+chk "a token without nettest cannot read the report" 403 -H "$A $X" $B8/tools/nettest/report
+chk "a token without nettest cannot compare"       403 -H "$A $X" $B8/tools/nettest/compare
 body "idle: nothing running, no result yet"        '"running":false' -H "$A $D" $B8/tools/nettest/status
 body "idle: last is empty"                         '"last":null' -H "$A $D" $B8/tools/nettest/status
 chk "no report before the first run"               404 -H "$A $D" $B8/tools/nettest/report

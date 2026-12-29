@@ -181,14 +181,14 @@ tv.PC_SETTLE = 0
 (TMP / "tokens.json").write_text(json.dumps({
     "guest": {"token": "g"},
     "carphone": {"token": "c", "actions": ["stops"]},
-    "nooff": {"token": "n", "actions": [a for a in tv.GUEST_ACTIONS if a != "power_off"]}}))
+    "nooff": {"token": "n", "actions": [a for a in tv.GUEST_ACTIONS if a != "powercycle"]}}))
 
 page = tv.GUEST_PAGE
-check("the phone page has the button, gated on the power_off permission, and the result line",
-      'id="pc-go"' in page and 'data-act="power_off"' in page and 'onclick="pcTap()"' in page and 'id="tl-pc"' in page)
+check("the phone page has the button, gated on the powercycle permission, and the result line",
+      'id="pc-go" data-act="powercycle"' in page and 'onclick="pcTap()"' in page and 'id="tl-pc"' in page)
 check("the page script calls the new endpoint and arms with a first tap", "api('POST','/tools/powercycle')" in page and "function pcTap()" in page)
-check("the phone page has the Check TV plug button on the status permission and its own result line",
-      'id="pg-go"' in page and 'onclick="plugCheck()"' in page and 'id="tl-plug"' in page and "api('GET','/tools/plug')" in page)
+check("the phone page has the Check TV plug button on the debug permission and its own result line",
+      'id="pg-go" data-act="debug"' in page and 'onclick="plugCheck()"' in page and 'id="tl-plug"' in page and "api('GET','/tools/plug')" in page)
 node = shutil.which("node")
 if node:
     js = page[page.index("<script>") + 8:page.index("</script>")]
@@ -239,7 +239,7 @@ with TestClient(tv.app) as cl:
     reset()
     check("no token: 401", cl.post("/tools/powercycle").status_code == 401)
     check("a stops-only token (the car phone): 403", cl.post("/tools/powercycle", headers=H("c")).status_code == 403)
-    check("a token without power_off: 403 and the plug was not touched",
+    check("a token without powercycle: 403 and the plug was not touched",
           cl.post("/tools/powercycle", headers=H("n")).status_code == 403 and not Plug.requests)
     tv.PLUG_HOST = ""
     r = cl.post("/tools/powercycle", headers=H("t"))
@@ -308,9 +308,10 @@ with TestClient(tv.app) as cl:
     Plug.whole = {"wifi": {"rssi": -52}}
     Plug.requests = []
     pcm.log_cycle(TMP / "powercycle.log", "guest", "ok", 37)
-    r = cl.get("/tools/plug", headers=H("g"))
+    check("plug check is not for guests (debug): 403", cl.get("/tools/plug", headers=H("g")).status_code == 403)
+    r = cl.get("/tools/plug", headers=H("t"))
     j = r.json()
-    check("plug check, default guest: 200, ok, reachable, with the lines for the phone",
+    check("plug check, admin: 200, ok, reachable, with the lines for the phone",
           r.status_code == 200 and j["result"] == "ok" and j["reachable"] is True and j["watts"] == 90.6 and j["lines"][0].startswith("Plug: on, 90.6 W"), (r.status_code, r.text))
     check("plug check changes nothing: no Switch.Set, cooldown not started", all(p != "/rpc/Switch.Set" for p, q in Plug.requests) and tv._pc["last"] == 0.0)
     check("plug check shows the last power cycle from the log", j["last_cycle"] and "by guest" in j["last_cycle"], j["last_cycle"])

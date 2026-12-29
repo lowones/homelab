@@ -246,11 +246,11 @@ tv.TV_MAC = MAC
 (TMP / "tokens.json").write_text(json.dumps({
     "guest": {"token": "g"},
     "carphone": {"token": "c", "actions": ["stops"]},
-    "shower": {"token": "s", "actions": tv.GUEST_ACTIONS + ["display"]}}))
+    "shower": {"token": "s", "actions": tv.GUEST_ACTIONS + tv.OWNER_ACTIONS}}))
 
 page = tv.GUEST_PAGE
-check("the phone page has the button, gated on the status permission, and the result line",
-      'id="fx-go"' in page and 'data-act="status"' in page and "onclick=\"fixIp()\"" in page and 'id="tl-fix"' in page)
+check("the phone page has the button, gated on the debug permission, and the result line",
+      'id="fx-go" data-act="debug"' in page and "onclick=\"fixIp()\"" in page and 'id="tl-fix"' in page)
 check("the page script calls the new endpoint", "api('POST','/tools/fixip')" in page)
 node = shutil.which("node")
 if node:
@@ -281,13 +281,14 @@ with TestClient(tv.app) as cl:
     use(moved())
     check("no token: 401", cl.post("/tools/fixip").status_code == 401)
     check("a stops-only token (the car phone): 403", cl.post("/tools/fixip", headers=H("c")).status_code == 403)
-    r = cl.post("/tools/fixip?apply=0", headers=H("g"))
-    check("a default guest token may check: 200, found, nothing changed",
+    check("a guest token may not (debug only): 403", cl.post("/tools/fixip?apply=0", headers=H("g")).status_code == 403)
+    r = cl.post("/tools/fixip?apply=0", headers=H("s"))
+    check("an owner token may check: 200, found, nothing changed",
           r.status_code == 200 and r.json()["result"] == "found" and tv.TV_IP == "192.168.1.201" and envp.read_text() == ENV, (r.status_code, r.text))
     use(moved())
     r = cl.post("/tools/fixip", headers=H("s"))
     j = r.json()
-    check("a display token fixes it: 200, fixed, saved", r.status_code == 200 and j["result"] == "fixed" and j["saved"] and j["ip"] == "192.168.1.200", (r.status_code, r.text))
+    check("an owner token fixes it: 200, fixed, saved", r.status_code == 200 and j["result"] == "fixed" and j["saved"] and j["ip"] == "192.168.1.200", (r.status_code, r.text))
     check("tvserver uses the new address at once (no restart)", tv.TV_IP == "192.168.1.200" and os.environ["TV_IP"] == "192.168.1.200", tv.TV_IP)
     check("tv.env has the new address and nothing else changed", envp.read_text() == ENV.replace("TV_IP=192.168.1.201", "TV_IP=192.168.1.200", 1), envp.read_text())
     check("the fix is logged in .run/fixip.log with who asked", "192.168.1.201 -> 192.168.1.200" in (TMP / "fixip.log").read_text()

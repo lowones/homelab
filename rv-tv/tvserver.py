@@ -279,11 +279,17 @@ async def tv_is_up(timeout=2.0):
 # "actions" is optional; without it a guest gets GUEST_ACTIONS. The file is re-read
 # whenever it changes, so add/revoke needs no restart.
 TOKENS_FILE = Path(os.environ.get("TV_TOKENS_FILE", str(BASE / "tokens.json")))
-GUEST_ACTIONS = ["status", "power_on", "power_off", "input", "volume", "mute", "app"]
+# The guest role (2026-12-29): the TV, BatBoard on the TV, the bedroom light, the Remote, and on Tools the network test,
+# lights, UPS beeper and TV power cycle. Not: the Mac screen button, SNOW, BatCam, messages, Away, Check/Debug, Prep
+# for move, set location, the remote board, or the Away state in /status. Also the default for a token with no "actions".
+GUEST_ACTIONS = ["status", "power_on", "power_off", "volume", "mute", "app", "remote",
+                 "board", "lights", "tools", "nettest", "ups_beeper", "powercycle"]
+# What the owner's tokens get on top (token add --full; `token allow` to add to existing ones).
+OWNER_ACTIONS = ["input", "message", "display", "site", "away", "debug"]
 GUEST_INPUTS = {"HDMI_1"}                      # guests may only switch to the Mac
 GUEST_APPS = {"netflix", "amazon", "youtube.leanback.v4"}
 _tok_cache = {"mtime": None, "data": {}}
-ALL_ACTIONS = GUEST_ACTIONS + ["remote", "message", "display", "display_data", "stops", "location", "admin"]
+ALL_ACTIONS = GUEST_ACTIONS + OWNER_ACTIONS + ["display_data", "stops", "location", "admin"]
 _display = {"token": None, "proc": None, "browser": None, "page": None,   # the running kiosk, if any
             "batcam": None}                                                # id of the Safari window BatCam opened
 
@@ -333,6 +339,9 @@ def identify(authorization):
 
 
 def need(action):
+    """action: one permission, a tuple of permissions (any one is enough), or None (any valid token)."""
+    acts = action if isinstance(action, tuple) else (action,)
+
     def dep(authorization: str = Header(default=""), stoptoken: str = Query(default="")):
         if not TV_TOKEN:
             raise HTTPException(500, "server has no TV_TOKEN configured")
@@ -343,11 +352,11 @@ def need(action):
         if via_url and (who.admin or who.actions != {"stops"}):
             log.warning("denied: %s sent a token in the URL that can do more than report parking", who.name)
             raise HTTPException(403, "only a --stops token may be sent in the URL")
-        if action and not who.admin and action not in who.actions:
-            log.warning("denied: %s tried %s", who.name, action)
-            raise HTTPException(403, f"not allowed: {action}")
+        if action and not who.admin and not any(a in who.actions for a in acts):
+            log.warning("denied: %s tried %s", who.name, acts[0])
+            raise HTTPException(403, f"not allowed: {acts[0]}")
         if action:
-            log.info("%s: %s", who.name, action)
+            log.info("%s: %s", who.name, acts[0])
         return who
     return dep
 
@@ -390,15 +399,21 @@ async def health():
 async def status(who: Who = Depends(need("status"))):
     state, detail = await tv_probe()
     lights = await light_states()
+    see_away = who.admin or "away" in who.actions
     _ad = away_read()
     away = bool(_ad.get("on"))
     if state == "off":
         # "off" can also mean macOS is blocking this process from the LAN
         # (Local Network privacy) or the TV is on a different network.
         log.warning("status: cannot reach TV at %s:%s: %s", TV_IP, TV_WS_PORT, detail)
-        return {"power": "off", "reason": detail, "lights": lights, "away": away, "away_mode": away_mode(_ad),
-                "hint": "If the TV is actually on, check macOS Settings > Privacy & Security > Local Network for python."}
-    out = {"power": "on", "lights": lights, "away": away, "away_mode": away_mode(_ad)}
+        out = {"power": "off", "reason": detail, "lights": lights,
+               "hint": "If the TV is actually on, check macOS Settings > Privacy & Security > Local Network for python."}
+        if see_away:                                  # guests do not learn when the RV is empty
+            out.update(away=away, away_mode=away_mode(_ad))
+        return out
+    out = {"power": "on", "lights": lights}
+    if see_away:
+        out.update(away=away, away_mode=away_mode(_ad))
     if detail:
         out["note"] = detail
     try:
@@ -3235,7 +3250,7 @@ def get_map():
 
 @app.post("/display/map")
 async def set_map(miles: float = Query(None, ge=5, le=500), reset: bool = Query(False),
-                  who: Who = Depends(need("display"))):
+                  who: Who = Depends(need(("board", "display")))):
     """How wide the dashboard map is, in miles: /display/map?miles=25, or ?reset=true for the default."""
     if reset:
         try:
@@ -3403,21 +3418,25 @@ async def display_state(who: Who = Depends(need(None))):
 
 @app.post("/display/open")
 async def display_open(tv: bool = Query(True), page: str = Query("dashboard", pattern="^(dashboard|sheet)$"),
-                       who: Who = Depends(need("display"))):
+                       who: Who = Depends(need(("board", "display")))):
     """Wake the TV, switch it to the Mac's input, and show the dashboard (or, with
-    page=sheet, the configured Google Sheet) fullscreen on the Mac's screen."""
+    page=sheet, the configured Google Sheet) fullscreen on the Mac's screen.
+    A guest (board without display) may open the dashboard only, and does not copy or text the move-day destination."""
+    owner = who.admin or "display" in who.actions
+    if page == "sheet" and not owner:
+        raise HTTPException(403, "not allowed: display")
     if page == "sheet" and not SHEET_URL:
         raise HTTPException(404, "no sheet configured: add TV_SHEET_URL=<link> to tv.env and restart")
     async with get_lock("display"):
         await asyncio.get_running_loop().run_in_executor(None, batcam_close)   # BatCam window out of the way
         out = await _display_open(tv, page)
-    if page == "dashboard" and COPY_ON_OPEN and isinstance(out, dict):
+    if page == "dashboard" and COPY_ON_OPEN and owner and isinstance(out, dict):
         try:                                      # best effort: never let the clipboard break opening
             out["copied"] = (await copy_destination())["copied"]
         except Exception as e:
             out["copied"] = None
             log.info("destination not copied on open: %s", getattr(e, "detail", e))
-    if page == "dashboard" and TEXT_TO and isinstance(out, dict):
+    if page == "dashboard" and TEXT_TO and owner and isinstance(out, dict):
         try:                                      # best effort too
             res = await text_destination()
             out["texted"] = res.get("sent") or res.get("skipped")
@@ -3471,7 +3490,7 @@ async def _display_open(tv, page="dashboard"):
 
 
 @app.post("/display/close")
-async def display_close(who: Who = Depends(need("display"))):
+async def display_close(who: Who = Depends(need(("board", "display")))):
     async with get_lock("display"):
         was = kiosk_running()
         await asyncio.get_running_loop().run_in_executor(None, kiosk_stop)
@@ -3598,7 +3617,7 @@ def nettest_error():
 
 
 @app.post("/tools/nettest/start")
-async def nettest_start(seconds: int = Query(600, ge=10, le=1800), who: Who = Depends(need("display"))):
+async def nettest_start(seconds: int = Query(600, ge=10, le=1800), who: Who = Depends(need(("nettest", "display")))):
     """Starts a network test in the background (one at a time). It reads tv.env like ./tv nettest does."""
     nt = nettest_mod()
     async with get_lock("nettest"):
@@ -3619,7 +3638,7 @@ async def nettest_start(seconds: int = Query(600, ge=10, le=1800), who: Who = De
 
 
 @app.post("/tools/nettest/stop")
-async def nettest_stop(who: Who = Depends(need("display"))):
+async def nettest_stop(who: Who = Depends(need(("nettest", "display")))):
     """Ends the running test early; what was measured so far is still saved as a short run."""
     run = nettest_running()
     if not run:
@@ -3635,7 +3654,7 @@ async def nettest_stop(who: Who = Depends(need("display"))):
 
 
 @app.get("/tools/nettest/status")
-async def nettest_status(who: Who = Depends(need("display"))):
+async def nettest_status(who: Who = Depends(need(("nettest", "display")))):
     run = nettest_running()
     out = {"running": bool(run), "error": None if run else nettest_error(), "last": nettest_last()}
     if run:
@@ -3645,7 +3664,7 @@ async def nettest_status(who: Who = Depends(need("display"))):
 
 
 @app.get("/tools/nettest/report", response_class=HTMLResponse)
-async def nettest_report(run: str = Query("latest", pattern=NETTEST_RUN_RE), who: Who = Depends(need("display"))):
+async def nettest_report(run: str = Query("latest", pattern=NETTEST_RUN_RE), who: Who = Depends(need(("nettest", "display")))):
     """The saved report page of a run. It shows where the RV was, so it is only served to a valid token."""
     nt = nettest_mod()
     d = nt.latest_dir() if run == "latest" else nt.RUN_DIR / run
@@ -3656,7 +3675,7 @@ async def nettest_report(run: str = Query("latest", pattern=NETTEST_RUN_RE), who
 
 
 @app.get("/tools/nettest/compare", response_class=HTMLResponse)
-async def nettest_compare(days: int = Query(None, ge=1, le=3650), who: Who = Depends(need("display"))):
+async def nettest_compare(days: int = Query(None, ge=1, le=3650), who: Who = Depends(need(("nettest", "display")))):
     """compare.html made fresh from every saved run; per-site averages cover the last `days` days (default TV_SITE_WINDOW_DAYS)."""
     nt = nettest_mod()
 
@@ -3708,20 +3727,20 @@ def site_candidates():
 
 
 @app.get("/tools/site/candidates")
-async def site_candidates_endpoint(who: Who = Depends(need("display"))):
+async def site_candidates_endpoint(who: Who = Depends(need(("site", "display")))):
     return await asyncio.get_running_loop().run_in_executor(None, site_candidates)
 
 
 @app.get("/tools/site/preview")
 async def site_preview_endpoint(lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-180, le=180),
-                                who: Who = Depends(need("display"))):
+                                who: Who = Depends(need(("site", "display")))):
     """The runs a Set location at this point could tag, each with whether it is ticked by default and why."""
     nt = nettest_mod()
     return {"runs": await asyncio.get_running_loop().run_in_executor(None, nt.retag_candidates, lat, lon)}
 
 
 @app.post("/tools/site/set")
-async def site_set_endpoint(request: Request, who: Who = Depends(need("display"))):
+async def site_set_endpoint(request: Request, who: Who = Depends(need(("site", "display")))):
     """Body: {name, lat, lon, ids?: [run ids], source?}. Saves the site (or reuses the saved one within
     TV_SITE_MATCH_M), makes it the newest Set location and tags the runs (ids, or the suggested ones)."""
     try:
@@ -4187,7 +4206,7 @@ def fixip_mod():
 
 
 @app.post("/tools/fixip")
-async def fixip_run(apply: bool = Query(True), who: Who = Depends(need("status"))):
+async def fixip_run(apply: bool = Query(True), who: Who = Depends(need("debug"))):
     """Checks that the TV answers at TV_IP; if not, looks for its MAC on the Mac's own network and, when it is at another
     address, switches to it at once and writes it to tv.env (only the TV_IP line). apply=0 only reports.
     TODO(tokens): "status" lets every token with the default guest actions use this; tighten when the tokens are sorted out."""
@@ -4223,7 +4242,7 @@ _pc = {"last": 0.0}          # when the plug was last told to cut the power (mon
 
 
 @app.get("/tools/plug")
-async def plug_check(who: Who = Depends(need("status"))):
+async def plug_check(who: Who = Depends(need("debug"))):
     """Tools > Check TV plug: read-only status of the smart plug (on/off, watts, volts, Wi-Fi, the settings that matter) and
     of the last power cycle. Changes nothing, so it is safe at any time. Permission: status, like Check TV address."""
     if not PLUG_HOST:
@@ -4243,7 +4262,7 @@ async def plug_check(who: Who = Depends(need("status"))):
 
 
 @app.post("/tools/powercycle")
-async def powercycle_run(who: Who = Depends(need("power_off"))):
+async def powercycle_run(who: Who = Depends(need("powercycle"))):
     """Cuts the TV's power at the smart plug for PC_OFF_S seconds (the plug brings it back itself), then waits for the
     TV, wakes it, switches to MAC_INPUT. If the TV does not come back it runs Check TV address once and waits again.
     Takes 1 to 3 minutes. Only on a tap: nothing in the server calls this by itself.
@@ -4335,14 +4354,14 @@ async def light_states(timeout=2.0):
 
 
 @app.get("/lights")
-async def lights_get(who: Who = Depends(need("status"))):
+async def lights_get(who: Who = Depends(need(("lights", "debug")))):
     return {"lights": await light_states()}
 
 
 @app.post("/lights/{name}/{state}")
 async def lights_set(name: str = PathParam(..., pattern=r"^[a-z][a-z0-9_]{0,23}$"),
                      state: str = PathParam(..., pattern=r"^(on|off|toggle)$"),
-                     who: Who = Depends(need("power_off"))):
+                     who: Who = Depends(need("lights"))):
     """Switches one light. toggle reads the light first. Returns the state read back from the relay."""
     lm = lights_mod()
     light = next((l for l in light_list() if l["name"] == name), None)
@@ -4363,7 +4382,7 @@ async def lights_set(name: str = PathParam(..., pattern=r"^[a-z][a-z0-9_]{0,23}$
 
 
 @app.get("/tools/lights")
-async def lights_check(who: Who = Depends(need("status"))):
+async def lights_check(who: Who = Depends(need("debug"))):
     """Check/Debug > Check lights: read-only state, wall switch and settings of every light relay."""
     lm = lights_mod()
     lights, problems = lm.parse(LIGHTS_SPEC)
@@ -4663,13 +4682,13 @@ def _away_view(d):
 
 
 @app.get("/away")
-async def away_get(who: Who = Depends(need("status"))):
+async def away_get(who: Who = Depends(need("away"))):
     return _away_view(away_read())
 
 
 @app.post("/away/{state}")
 async def away_set(state: str = PathParam(..., pattern=r"^(auto|home|away|on|off|test)$"),
-                   who: Who = Depends(need("power_off"))):
+                   who: Who = Depends(need("away"))):
     """The mode: auto (by BatBelt's distance from the RV), home (always off), away (always on); on / off are the old
     names for away / home. Leaving Away switches every light off. test runs a two-minute sample of the plan."""
     if state == "test":
@@ -4832,7 +4851,7 @@ async def push_register(request: Request, who: Who = Depends(need("location"))):
 
 
 @app.get("/push")
-async def push_status(who: Who = Depends(need("status"))):
+async def push_status(who: Who = Depends(need("debug"))):
     d = push_read()
     return {"configured": push_configured(), "devices": [{"name": v.get("name"), "env": v.get("env"), "at": v.get("at"),
                                                           "app": v.get("topic") or APNS_TOPIC}
@@ -5640,7 +5659,7 @@ def ups_disarm():
 
 
 @app.get("/ups")
-async def ups_get(who: Who = Depends(need("status"))):
+async def ups_get(who: Who = Depends(need(("ups_beeper", "debug")))):
     return {"configured": bool(UPS_HOST), "login_set": ups_creds(), "host": UPS_HOST, "view": ups_view(),
             "watch": {k: v for k, v in ups_watch().items() if k in ("state", "until", "armed_at", "fired_at", "note")},
             "test": {k: v for k, v in ups_test_read().items() if k in ("last_run", "result", "result_at", "by")},
@@ -5648,7 +5667,7 @@ async def ups_get(who: Who = Depends(need("status"))):
 
 
 @app.get("/ups/log")
-async def ups_log_get(n: int = Query(40, ge=1, le=500), who: Who = Depends(need("status"))):
+async def ups_log_get(n: int = Query(40, ge=1, le=500), who: Who = Depends(need("debug"))):
     """Check/Debug > UPS bridge log: the last lines the ESP32 sent by syslog."""
     now = time.time()
     last = _ups_log["last_at"]
@@ -5663,7 +5682,7 @@ async def ups_log_get(n: int = Query(40, ge=1, le=500), who: Who = Depends(need(
 
 
 @app.get("/ups/stays")
-async def ups_stays_get(id: str = Query(None, max_length=40), who: Who = Depends(need("status"))):
+async def ups_stays_get(id: str = Query(None, max_length=40), who: Who = Depends(need("debug"))):
     """Check/Debug > UPS stay report: one stay's summary (the open one by default) and the list of stays."""
     if not UPS_HOST:
         raise HTTPException(404, "No Starlink UPS is set up (TV_UPS_HOST).")
@@ -5705,7 +5724,7 @@ async def ups_test_route(who: Who = Depends(need("display"))):
 
 
 @app.post("/ups/beeper/{state}")
-async def ups_beeper(state: str = PathParam(..., pattern=r"^(on|off)$"), who: Who = Depends(need("display"))):
+async def ups_beeper(state: str = PathParam(..., pattern=r"^(on|off)$"), who: Who = Depends(need("ups_beeper"))):
     if not ups_creds():
         raise HTTPException(409, "No NUT login in tv.env (TV_UPS_USER / TV_UPS_PASSWORD).")
     cmd = "beeper.enable" if state == "on" else "beeper.disable"
@@ -5727,7 +5746,7 @@ async def ups_disarm_route(who: Who = Depends(need("display"))):
 
 
 @app.get("/tools/cams")
-async def cams_check(who: Who = Depends(need("status"))):
+async def cams_check(who: Who = Depends(need("debug"))):
     """Check/Debug > Check cameras: asks go2rtc for one frame of each live camera's sub stream. A 200 with an empty
     body means go2rtc has no video from it; on 2026-11-15 that was ONVIF switched off in the camera app."""
     if not CAMS_LIVE:
@@ -5889,7 +5908,7 @@ form button{padding:12px 14px}
  <button class="wide" data-act="input" onclick="go('/input/HDMI_1','Switching to the Mac...')">Mac screen</button>
 </div>
 <div class="grid">
- <div class="bb" id="bb" role="button" tabindex="0" data-act="display" onclick="batboard()"
+ <div class="bb" id="bb" role="button" tabindex="0" data-act="board" onclick="batboard()"
       onkeydown="if(event.key==='Enter')batboard()" onpointerdown="this.classList.add('down')"
       onpointerup="this.classList.remove('down')" onpointerleave="this.classList.remove('down')"
       onpointercancel="this.classList.remove('down')">
@@ -5900,9 +5919,9 @@ form button{padding:12px 14px}
   </div>
  </div>
  <button data-act="display" onclick="go('/display/open?page=sheet','Opening the sheet on the Mac (up to 40 s)...')">SNOW</button>
- <button data-act="display" onclick="go('/display/close','Closing the screen...')">Close screen</button>
+ <button data-act="board" onclick="go('/display/close','Closing the screen...')">Close screen</button>
  <button data-act="display" onclick="view('cam')">BatCam</button>
- <button data-act="display" onclick="view('tools')">Tools</button>
+ <button data-act="tools" onclick="view('tools')">Tools</button>
 </div>
 <form data-act="admin" onsubmit="setPlace(event)">
  <input id="place" placeholder="Weather place, e.g. Moab, Utah" autocomplete="off">
@@ -5910,7 +5929,7 @@ form button{padding:12px 14px}
  <button type="button" onclick="go('/display/location?auto=true','Weather now follows the Mac location, then the trip schedule...')">Follow location</button>
 </form>
 <div class="grid">
- <button data-act="power_off" data-light="bedroom" onclick="lightTap('bedroom')">Bedroom</button>
+ <button data-act="lights" data-light="bedroom" onclick="lightTap('bedroom')">Bedroom</button>
  <button data-act="app" onclick="view('apps')">TV apps</button>
 </div>
 </div>
@@ -5973,15 +5992,15 @@ form button{padding:12px 14px}
 <div id="v-lights" hidden>
 <div class="grid" id="lt-btns"></div>
 <div class="grid">
- <button data-act="display" onclick="view('tools')">Back</button>
- <button data-act="display" onclick="home()">Home</button>
+ <button data-act="tools" onclick="view('tools')">Back</button>
+ <button data-act="tools" onclick="home()">Home</button>
 </div>
 </div>
 <div id="v-away" hidden>
 <div class="grid" style="grid-template-columns:1fr 1fr 1fr">
- <button id="aw-auto" data-act="power_off" onclick="awayMode('auto')">AUTO</button>
- <button id="aw-home" data-act="power_off" onclick="awayMode('home')">HOME</button>
- <button id="aw-away" data-act="power_off" onclick="awayMode('away')">AWAY</button>
+ <button id="aw-auto" data-act="away" onclick="awayMode('auto')">AUTO</button>
+ <button id="aw-home" data-act="away" onclick="awayMode('home')">HOME</button>
+ <button id="aw-away" data-act="away" onclick="awayMode('away')">AWAY</button>
 </div>
 <div class="res">
  <div class="v" id="aw-state">Away</div>
@@ -5990,11 +6009,11 @@ form button{padding:12px 14px}
  <div class="sub" id="aw-rem"></div>
 </div>
 <div class="grid">
- <button id="aw-test" class="wide" data-act="power_off" onclick="awayTest()">Test the lights (2 min)</button>
+ <button id="aw-test" class="wide" data-act="away" onclick="awayTest()">Test the lights (2 min)</button>
 </div>
 <div class="grid">
- <button data-act="display" onclick="view('tools')">Back</button>
- <button data-act="display" onclick="home()">Home</button>
+ <button data-act="tools" onclick="view('tools')">Back</button>
+ <button data-act="tools" onclick="home()">Home</button>
 </div>
 </div>
 <div id="v-cam" hidden>
@@ -6040,13 +6059,13 @@ form button{padding:12px 14px}
 </div>
 <div id="v-tools" hidden>
 <div class="grid">
- <button data-act="display" onclick="view('nettest')">Network test</button>
- <button data-act="status" onclick="view('check')">Check/Debug</button>
- <button id="pc-go" data-act="power_off" onclick="pcTap()">Power cycle TV</button>
+ <button data-act="nettest" onclick="view('nettest')">Network test</button>
+ <button data-act="debug" onclick="view('check')">Check/Debug</button>
+ <button id="pc-go" data-act="powercycle" onclick="pcTap()">Power cycle TV</button>
  <button id="pm-go" data-act="display" onclick="pmTap()">Prep for move</button>
- <button data-act="power_off" onclick="view('lights')">Lights</button>
- <button id="aw-tool" data-act="status" onclick="view('away')">Away</button>
- <button id="ub-go" data-act="display" onclick="upsBeeper()">UPS beeper</button>
+ <button data-act="lights" onclick="view('lights')">Lights</button>
+ <button id="aw-tool" data-act="away" onclick="view('away')">Away</button>
+ <button id="ub-go" data-act="ups_beeper" onclick="upsBeeper()">UPS beeper</button>
  <button class="wide" data-act="display" onclick="location.href='/board?from=guest#'+T">Remote BatBoard</button>
 </div>
 <div id="tl-box">
@@ -6068,21 +6087,21 @@ form button{padding:12px 14px}
 </div>
 </div>
 <div class="grid">
- <button class="wide" data-act="display" onclick="home()">Home</button>
+ <button class="wide" data-act="tools" onclick="home()">Home</button>
 </div>
 </div>
 <div id="v-check" hidden>
 <div class="grid">
- <button id="fx-go" data-act="status" onclick="fixIp()">Check TV address</button>
- <button id="pg-go" data-act="status" onclick="plugCheck()">Check TV plug</button>
- <button id="lc-go" data-act="status" onclick="lightsCheck()">Check lights</button>
- <button id="cc-go" data-act="status" onclick="camsCheck()">Check cameras</button>
+ <button id="fx-go" data-act="debug" onclick="fixIp()">Check TV address</button>
+ <button id="pg-go" data-act="debug" onclick="plugCheck()">Check TV plug</button>
+ <button id="lc-go" data-act="debug" onclick="lightsCheck()">Check lights</button>
+ <button id="cc-go" data-act="debug" onclick="camsCheck()">Check cameras</button>
  <button id="pt-go" data-act="display" onclick="pushTest()">Send test push</button>
  <button data-act="display" onclick="pmRun(true)">Test the prep</button>
  <button id="ua-go" data-act="display" onclick="upsArmTap()">Arm UPS power-down</button>
  <button data-act="display" onclick="upsDisarm()">Cancel UPS power-down</button>
- <button id="ul-go" data-act="status" onclick="upsLog()">UPS bridge log</button>
- <button id="us-go" data-act="status" onclick="upsStays()">UPS stay report</button>
+ <button id="ul-go" data-act="debug" onclick="upsLog()">UPS bridge log</button>
+ <button id="us-go" data-act="debug" onclick="upsStays()">UPS stay report</button>
  <button data-act="display" onclick="upsCall('/ups/test','Battery test started: about 10 s on battery. The result shows here in about 2 minutes.');setTimeout(toolsInfo,130000)">Test UPS battery</button>
  <button onclick="view('tools')">Back</button>
 </div>
@@ -6090,11 +6109,11 @@ form button{padding:12px 14px}
 </div>
 <div id="v-nettest" hidden>
 <div class="grid">
- <button id="nt-go10" class="on" data-act="display" onclick="ntStart(600)">Start 10 min</button>
- <button id="nt-go1" data-act="display" onclick="ntStart(60)">Quick 1 min</button>
+ <button id="nt-go10" class="on" data-act="nettest" onclick="ntStart(600)">Start 10 min</button>
+ <button id="nt-go1" data-act="nettest" onclick="ntStart(60)">Quick 1 min</button>
 </div>
 <div class="grid">
- <button id="nt-stop" class="wide" data-act="display" onclick="ntStop()" disabled>Stop</button>
+ <button id="nt-stop" class="wide" data-act="nettest" onclick="ntStop()" disabled>Stop</button>
 </div>
 <div class="res" id="nt-prog" hidden>
  <div id="nt-ptxt">Testing...</div>
@@ -6116,16 +6135,16 @@ form button{padding:12px 14px}
  <ul id="nt-notes"></ul>
 </div>
 <div class="grid">
- <button id="nt-rep" data-act="display" onclick="ntShow('report')" disabled>Full report</button>
- <button data-act="display" onclick="ntShow('compare')">Compare places</button>
+ <button id="nt-rep" data-act="nettest" onclick="ntShow('report')" disabled>Full report</button>
+ <button data-act="nettest" onclick="ntShow('compare')">Compare places</button>
 </div>
 <div class="grid">
- <button class="wide" data-act="display" onclick="siteOpen()">Set location</button>
+ <button class="wide" data-act="site" onclick="siteOpen()">Set location</button>
 </div>
 <div class="note" id="nt-site"></div>
 <div class="grid">
- <button data-act="display" onclick="view('tools')">Back</button>
- <button data-act="display" onclick="home()">Home</button>
+ <button data-act="tools" onclick="view('tools')">Back</button>
+ <button data-act="tools" onclick="home()">Home</button>
 </div>
 </div>
 <div id="v-site" hidden>
@@ -6140,13 +6159,13 @@ form button{padding:12px 14px}
  <div id="site-runs"></div>
 </div>
 <div class="grid">
- <button id="site-save" class="on" data-act="display" onclick="siteSave()" disabled>Save location</button>
- <button data-act="display" onclick="view('nettest')">Cancel</button>
+ <button id="site-save" class="on" data-act="site" onclick="siteSave()" disabled>Save location</button>
+ <button data-act="site" onclick="view('nettest')">Cancel</button>
 </div>
 </div>
 <div id="v-report" hidden>
 <div class="grid">
- <button class="wide" data-act="display" onclick="view('nettest')">Back</button>
+ <button class="wide" data-act="nettest" onclick="view('nettest')">Back</button>
 </div>
 <iframe id="rep" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" title="Network test"></iframe>
 </div>
@@ -7074,7 +7093,7 @@ async function refresh(){
     VOL.tv=j.power=='on'&&j.volume!=null?j.volume:null;VOL.muted=!!j.muted;
     if(VOL.tv!=null&&!VOL.touched)document.getElementById('volr').value=VOL.tv;
     volShow();
-    if(can('display')){
+    if(can('display')||can('board')){
       var d=await api('GET','/display/state');
       if(d.ok&&d.j.open)line+=d.j.page==='sheet'?' - sheet open on the Mac':' - dashboard open';
       if(d.ok&&d.j.batcam)line+=' - BatCam open on the Mac';
@@ -7116,6 +7135,8 @@ def token_cmd(args):
             sys.exit(f"{name} already exists (revoke it first to rotate)")
         rec = {"token": secrets.token_urlsafe(24)}
         acts = [a for a in GUEST_ACTIONS if not ("--no-off" in args and a == "power_off")]
+        if "--full" in args:
+            acts += [a for a in OWNER_ACTIONS if a not in acts]   # the owner's own links: everything but admin
         if "--display" in args:
             acts.append("display")      # may open and close the dashboard on the Mac
         if "--stops" in args:
@@ -7138,12 +7159,12 @@ def token_cmd(args):
         save_tokens(data)
         print(f"Revoked {args[1]}.")
     elif cmd == "allow" and len(args) >= 3 and args[1] in data:
-        if args[2] not in ALL_ACTIONS or args[2] == "admin":
+        bad = [a for a in args[2:] if a not in ALL_ACTIONS or a == "admin"]
+        if bad:
             sys.exit("action: one of " + ", ".join(a for a in ALL_ACTIONS if a != "admin"))
         rec = data[args[1]]
         acts = list(rec.get("actions", GUEST_ACTIONS))
-        if args[2] not in acts:
-            acts.append(args[2])
+        acts += [a for a in dict.fromkeys(args[2:]) if a not in acts]
         rec["actions"] = acts
         save_tokens(data)
         print(f"{args[1]} may now: {','.join(acts)} (same link)")
@@ -7156,7 +7177,7 @@ def token_cmd(args):
     elif cmd == "link" and len(args) >= 2 and args[1] in data:
         print(f"{base_url()}/guest#{data[args[1]]['token']}")
     else:
-        sys.exit("usage: tvserver.py token add NAME [--no-off] [--display] [--stops] [--location] [--remote] | allow NAME ACTION | revoke NAME | list | link NAME")
+        sys.exit("usage: tvserver.py token add NAME [--no-off] [--display] [--stops] [--location] [--remote] [--full] | allow NAME ACTION... | revoke NAME | list | link NAME")
 
 
 def log_config_with_times():

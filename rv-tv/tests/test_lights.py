@@ -146,7 +146,7 @@ logging.getLogger("uvicorn.error").setLevel(logging.ERROR)
 (TMP / "tokens.json").write_text(json.dumps({
     "guest": {"token": "g"},
     "carphone": {"token": "c", "actions": ["stops"]},
-    "nooff": {"token": "n", "actions": [a for a in tv.GUEST_ACTIONS if a != "power_off"]}}))
+    "nooff": {"token": "n", "actions": [a for a in tv.GUEST_ACTIONS if a != "lights"]}}))
 
 
 async def tv_off(timeout=2.0):
@@ -154,8 +154,8 @@ async def tv_off(timeout=2.0):
 tv.tv_probe = tv_off
 
 page = tv.GUEST_PAGE
-check("home has a Bedroom button above TV apps, on the power_off permission",
-      'data-light="bedroom" onclick="lightTap(\'bedroom\')">Bedroom</button>' in page
+check("home has a Bedroom button above TV apps, on the lights permission",
+      'data-act="lights" data-light="bedroom" onclick="lightTap(\'bedroom\')">Bedroom</button>' in page
       and page.index('data-light="bedroom"') < page.index("onclick=\"view('apps')\">TV apps"))
 check("Tools has a Lights button that opens the lights menu", "onclick=\"view('lights')\">Lights</button>" in page and 'id="v-lights"' in page)
 check("the lights menu un-hides its grid once the buttons are in (applyPerms hides empty grids at load)",
@@ -196,10 +196,10 @@ with TestClient(tv.app) as cl:
     check("a stops-only token may not read the lights", cl.get("/lights", headers=H("c")).status_code == 403)
 
     Relay.requests = []
-    check("a token without power_off may not switch a light, and the relay was not touched",
+    check("a token without lights may not switch a light, and the relay was not touched",
           cl.post("/lights/bedroom/off", headers=H("n")).status_code == 403 and not Relay.requests)
     r = cl.post("/lights/bedroom/toggle", headers=H("g"))
-    check("a default guest toggles the light (like the TV plug): on -> off", r.status_code == 200 and r.json() == {
+    check("a default guest toggles the light: on -> off", r.status_code == 200 and r.json() == {
         "name": "bedroom", "label": "Bedroom", "on": False} and not Relay.on, r.text)
     r = cl.post("/lights/bedroom/on", headers=H("g"))
     check("on sets it on", r.status_code == 200 and r.json()["on"] is True and Relay.on, r.text)
@@ -208,25 +208,26 @@ with TestClient(tv.app) as cl:
     r = cl.post("/lights/porch/on", headers=H("t"))
     check("a relay that does not answer: 503 naming the light", r.status_code == 503 and "porch" in r.text, r.text)
 
-    r = cl.get("/tools/lights", headers=H("g"))
+    check("Check lights is not for guests (debug)", cl.get("/tools/lights", headers=H("g")).status_code == 403)
+    r = cl.get("/tools/lights", headers=H("t"))
     j = r.json()
     check("Check lights: one dead relay makes it unreachable, both are listed",
           r.status_code == 200 and j["result"] == "unreachable" and any(x.startswith("Bedroom: ON") for x in j["lines"])
           and any("Porch: did not answer" in x for x in j["lines"]), j)
     tv.LIGHTS_SPEC = "bedroom=%s" % HOST
-    j = cl.get("/tools/lights", headers=H("g")).json()
+    j = cl.get("/tools/lights", headers=H("t")).json()
     check("Check lights: a healthy relay is ok", j["result"] == "ok", j)
 
     tv.GO2RTC_URL, tv.CAMS_LIVE = "http://" + G2R, ["driveway", "coop"]
     Go2rtc.empty = set()
-    j = cl.get("/tools/cams", headers=H("g")).json()
+    j = cl.get("/tools/cams", headers=H("t")).json()
     check("Check cameras: all with video is ok", j["result"] == "ok" and j["bad"] == [], j)
     Go2rtc.empty = {"coop"}
-    j = cl.get("/tools/cams", headers=H("g")).json()
+    j = cl.get("/tools/cams", headers=H("t")).json()
     check("Check cameras: an empty picture is named, with the ONVIF hint",
           j["result"] == "warn" and j["bad"] == ["Coop"] and "ONVIF" in j["lines"][-1], j)
     tv.CAMS_LIVE = []
-    check("Check cameras: none set up is a 400", cl.get("/tools/cams", headers=H("g")).status_code == 400)
+    check("Check cameras: none set up is a 400", cl.get("/tools/cams", headers=H("t")).status_code == 400)
 
 shutil.rmtree(str(TMP), ignore_errors=True)
 rsrv.shutdown()
