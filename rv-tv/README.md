@@ -96,14 +96,16 @@ browser window on the Mac pointed at `/display`. `POST /display/close` closes it
 
 ## BatCam: the matrix cameras site (service.low-ones.com), no password
 - **BatCam > Matrix** (phone): opens /watch in the phone's own browser or BatBelt's RV TV tab, already signed in.
-  /watch then has a "<- RV TV" link back to `/guest`. **Load** (TV) opens /watch in the Mac's Safari the same way.
+  /watch then has a "<- RV TV" link back to `/guest`. With the **TV** box ticked, **Matrix** wakes the TV if needed, switches it to the Mac and opens /watch
+  in the Mac's Safari the same way (`POST /display/batcam?page=watch`); Top, Bottom, PAST, NEW (greyed out unless TV is
+  ticked) act on that window. The Login button is gone (12-29); `page=login` still works on the server.
 - How: with `TV_MATRIX_KEY` in `tv.env`, the server asks the site for a one-time code (`POST /handoff/new`,
   key in `Authorization`) and hands out `https://service.low-ones.com/handoff#<code>`: one use, 60 s, the code in
   the URL fragment so no log sees it. The site signs that browser in with remember-me for 30 days. Every tap gets a
   fresh code, so there is never a password to type, even after the 30 days.
-- `POST /batcam/link` (needs `display`) returns `{"url": ...}` for the caller's own browser. Load on the TV uses the
+- `POST /batcam/link` (needs `display`) returns `{"url": ...}` for the caller's own browser. Matrix with TV ticked uses the
   same handoff and, if the site does not answer, opens /watch plainly (Safari's saved login, the old way).
-- No `TV_MATRIX_KEY`: Matrix says it is not set up; Load works as before.
+- No `TV_MATRIX_KEY`: Matrix says it is not set up; Matrix with TV ticked opens /watch plainly, as before.
 - The key is made on low-ones (matrix_low-ones `users_admin.py handoff-add`, see its RUNBOOK "Handoff login"),
   piped straight into `tv.env`, never printed. Rotate: run handoff-add again, replace the line, restart.
   Revoke: `handoff-delete` there. Tests: `tests/test_matrix.py` (a stand-in for the site).

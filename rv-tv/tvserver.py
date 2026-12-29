@@ -773,7 +773,7 @@ def kiosk_stop():
 BATCAM_BASE = os.environ.get("TV_BATCAM_URL", "https://service.low-ones.com").rstrip("/")
 BATCAM_PAGES = {"login": "/login", "watch": "/watch"}
 # Handoff: with TV_MATRIX_KEY (made on low-ones by users_admin.py handoff-add) the server asks the site for a
-# one-time sign-in code (POST /handoff/new), so Load on the TV and Matrix on the phone need no password.
+# one-time sign-in code (POST /handoff/new), so Matrix (on the TV or the phone) needs no password.
 # The code is good once, for 60 s, and rides in the URL fragment; never log or return the whole URL to anyone
 # but the caller. Without a key, Load opens /watch plainly and relies on Safari's saved login, as before.
 MATRIX_KEY = os.environ.get("TV_MATRIX_KEY", "").strip()
@@ -1005,7 +1005,7 @@ def batcam_do(action):
     LookupError: no BatCam window. RuntimeError: Safari refused (message is for the phone)."""
     wid = _display.get("batcam")
     if not wid:
-        raise LookupError("BatCam is not open: press Load first")
+        raise LookupError("The cameras are not on the TV: tick TV and press Matrix first")
     js = BATCAM_JS.get(action) or BATCAM_STEP_JS.replace("__SIDE__", action)
     try:
         return _osa(SAFARI_JS, wid, js, timeout=15)
@@ -1016,7 +1016,7 @@ def batcam_do(action):
                                "web developers, then Develop > Allow JavaScript from Apple Events.")
         if "can't get window" in low or "-1728" in low:
             _display["batcam"] = None
-            raise RuntimeError("The BatCam window is gone: press Load.")
+            raise RuntimeError("The cameras window on the TV is gone: tick TV and press Matrix.")
         raise
 
 
@@ -5819,6 +5819,14 @@ form button{padding:12px 14px}
 .bb-ticks b{position:absolute;top:12px;transform:translateX(-50%);font-size:11px;font-weight:500;opacity:.75}
 .bb.off{opacity:.5}
 #tvctl{padding:4px;margin-bottom:10px;border:1px solid var(--line);border-radius:14px}
+.panel{padding:4px;margin-bottom:10px;border:1px solid var(--line);border-radius:14px}
+.panel .grid{gap:4px;margin-bottom:4px}
+.panel .grid:last-child{margin-bottom:0}
+.panel button,.panel .mx-tv{border-radius:9px}
+.mx-row{grid-template-columns:3fr 1fr}
+.mx-tv{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;border:1px solid var(--line);background:var(--card)}
+.mx-tv input{flex:none;width:22px;height:22px;margin:0;padding:0}
+.mx-tv.on{border-color:var(--acc)}
 #tvctl .grid{gap:4px;margin-bottom:4px}
 #tvctl .grid:last-child{margin-bottom:0}
 #tvctl button,#tvctl .bb{border-radius:9px}
@@ -5986,23 +5994,22 @@ form button{padding:12px 14px}
 </div>
 <div id="v-cam" hidden>
 <div class="grid">
- <button class="wide on" data-act="display" onclick="matrix()">Matrix</button>
-</div>
-<div class="grid">
- <button data-act="display" onclick="go('/display/batcam?page=login','Opening the login page in Safari (up to 40 s)...')">Login</button>
- <button class="on" data-act="display" onclick="go('/display/batcam?page=watch','Opening the cameras in Safari (up to 40 s)...')">Load</button>
-</div>
-<div class="grid">
  <button data-act="display" onclick="view('canny')">Canny (live)</button>
  <button data-act="display" onclick="view('picam')">PiCam</button>
 </div>
-<div class="grid">
- <button data-act="display" onclick="cam('top')">Top</button>
- <button data-act="display" onclick="cam('bottom')">Bottom</button>
+<div class="panel" id="mx-panel">
+<div class="grid mx-row">
+ <button class="on" data-act="display" onclick="matrix()">Matrix</button>
+ <label class="mx-tv" data-act="display"><input type="checkbox" id="mx-tv" onchange="mxTv()"> TV</label>
 </div>
 <div class="grid">
- <button data-act="display" onclick="cam('past')">PAST</button>
- <button data-act="display" onclick="cam('new')">NEW</button>
+ <button class="mx-ctl" data-act="display" onclick="cam('top')" disabled>Top</button>
+ <button class="mx-ctl" data-act="display" onclick="cam('bottom')" disabled>Bottom</button>
+</div>
+<div class="grid">
+ <button class="mx-ctl" data-act="display" onclick="cam('past')" disabled>PAST</button>
+ <button class="mx-ctl" data-act="display" onclick="cam('new')" disabled>NEW</button>
+</div>
 </div>
 <div class="grid">
  <button class="wide" data-act="display" onclick="home()">Home</button>
@@ -6286,7 +6293,7 @@ function view(v){
   if(v==='check')document.getElementById('tl-slot').appendChild(box);
   else if(v==='tools')document.getElementById('v-tools').insertBefore(box,document.getElementById('v-tools').lastElementChild);
   if(ntTimer){clearInterval(ntTimer);ntTimer=null}
-  if(v==='cam')show('BatCam: press Login if the cameras say 401, then Load.');
+  if(v==='cam')show('BatCam: Matrix opens the cameras here; tick TV to open them on the TV.');
   else if(v==='msg'){show('Message: type it, pick how they answer, Send.');msgPoll()}
   else if(v==='canny'){show('Canny: pick a camera.');loadCams()}
   else if(v==='picam'){show('PiCam: pick a camera. The picture shows here, not on the TV.');loadPicams()}
@@ -6982,7 +6989,13 @@ async function picamShot(id,label){
 function camGo(id,label){
   go('/display/cams?cam='+encodeURIComponent(id),'Opening '+label+' (up to 40 s)...');
 }
+function mxTv(){
+  var on=document.getElementById('mx-tv').checked;
+  document.querySelector('.mx-tv').classList.toggle('on',on);
+  document.querySelectorAll('.mx-ctl').forEach(function(b){b.disabled=!on});
+}
 async function matrix(){
+  if(document.getElementById('mx-tv').checked){matrixTv();return}
   show('Opening the cameras...');
   try{
     var r=await api('POST','/batcam/link');
@@ -6990,6 +7003,19 @@ async function matrix(){
     if(r.status==403){show('Not allowed for your link.');return}
     if(!r.ok||!r.j.url){show(r.j.detail||('Could not open the cameras ('+r.status+')'));return}
     location.href=r.j.url;
+  }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
+}
+async function matrixTv(){
+  show('Opening the cameras on the TV (turning it on if needed, up to 40 s)...');
+  try{
+    var r=await api('POST','/display/batcam?page=watch');
+    if(r.status==401){show('This link is not valid any more. Ask Devon for a new one.');return}
+    if(r.status==403){show('Not allowed for your link.');return}
+    if(!r.ok){show(r.j.detail||('Could not open the cameras ('+r.status+')'));return}
+    var say=[];
+    if(r.j.tv&&r.j.tv!=='on')say.push('TV: '+r.j.tv);
+    if(r.j.signin&&r.j.signin!=='handoff')say.push('opened without sign-in, '+r.j.signin);
+    show(say.length?'Cameras opened on the TV, but '+say.join('; ')+'.':'Cameras are on the TV.');
   }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
 }
 var CAMSAY={top:'Top',bottom:'Bottom',past:'PAST',new:'NEW'};
@@ -7001,7 +7027,7 @@ async function cam(action){
     if(r.status==403){show('Not allowed for your link.');return}
     if(!r.ok){show(r.j.detail||('Could not do that ('+r.status+')'));return}
     var t=r.j.result||'';
-    if(t.indexOf('no-camera')==0){show('The cameras page is not showing. Press Load first.');return}
+    if(t.indexOf('no-camera')==0){show('The cameras are not on the TV. Tick TV and press Matrix first.');return}
     show(CAMSAY[action]+(t.indexOf('ok ')==0?'':' ('+t+')'));
   }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
 }
