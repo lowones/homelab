@@ -34,11 +34,12 @@ spec.loader.exec_module(tv)
 logging.getLogger("uvicorn.error").setLevel(logging.ERROR)
 (TMP / "tokens.json").write_text(json.dumps({
     "guest": {"token": "g"},
-    "remote": {"token": "r", "actions": ["remote"]}}))
+    "remote": {"token": "r", "actions": ["remote"]},
+    "noremote": {"token": "x", "actions": ["status", "app"]}}))
 
 check("new pairing list has the button, screen and close permissions",
       {"CONTROL_INPUT_JOYSTICK", "CONTROL_TV_SCREEN", "CLOSE", "CONTROL_INPUT_MEDIA_PLAYBACK"} <= set(tv.PERMS))
-check("remote is not a default guest action", "remote" not in tv.GUEST_ACTIONS and "remote" in tv.ALL_ACTIONS)
+check("remote is a guest action (guest role, 12-29)", "remote" in tv.GUEST_ACTIONS and "remote" in tv.ALL_ACTIONS)
 
 page = tv.GUEST_PAGE
 apps = page[page.index('<div id="v-apps"'):page.index('<div id="v-remote"')]
@@ -80,10 +81,10 @@ async def no_sleep(s):
 from fastapi.testclient import TestClient
 with TestClient(tv.app) as cl:
     H = lambda tok: {"Authorization": "Bearer " + tok}
-    r = cl.post("/remote/up", headers=H("g"))
-    check("a default guest may not use the remote", r.status_code == 403, r.status_code)
-    r = cl.post("/screen/off", headers=H("g"))
-    check("a default guest may not turn the screen off", r.status_code == 403, r.status_code)
+    r = cl.post("/remote/up", headers=H("x"))
+    check("a token without remote may not use the remote", r.status_code == 403, r.status_code)
+    r = cl.post("/screen/off", headers=H("x"))
+    check("a token without remote may not turn the screen off", r.status_code == 403, r.status_code)
 
     for k, b in [("up", "UP"), ("ok", "ENTER"), ("back", "BACK"), ("home", "HOME")]:
         presses.clear()
@@ -193,13 +194,13 @@ asyncio.run(run_socket_checks())
 import contextlib
 import io
 with contextlib.redirect_stdout(io.StringIO()):
-    tv.token_cmd(["allow", "guest", "remote"])
+    tv.token_cmd(["allow", "guest", "message", "away"])
 d = json.loads((TMP / "tokens.json").read_text())
-check("token allow adds remote to a default guest and keeps the link",
-      d["guest"]["token"] == "g" and d["guest"]["actions"] == tv.GUEST_ACTIONS + ["remote"], d["guest"])
+check("token allow adds several to a default guest and keeps the link",
+      d["guest"]["token"] == "g" and d["guest"]["actions"] == tv.GUEST_ACTIONS + ["message", "away"], d["guest"])
 with contextlib.redirect_stdout(io.StringIO()):
-    tv.token_cmd(["allow", "guest", "remote"])
-check("token allow twice adds it once", json.loads((TMP / "tokens.json").read_text())["guest"]["actions"].count("remote") == 1)
+    tv.token_cmd(["allow", "guest", "message"])
+check("token allow twice adds it once", json.loads((TMP / "tokens.json").read_text())["guest"]["actions"].count("message") == 1)
 try:
     tv.token_cmd(["allow", "guest", "admin"])
     check("token allow refuses admin", False)

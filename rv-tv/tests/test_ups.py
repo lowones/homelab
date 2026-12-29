@@ -333,7 +333,7 @@ check("test: failed = push", len(p) == 1 and p[0][0] == "UPS battery test failed
 # ---- beeper ----
 tv.ups_creds = lambda: True
 tv.UPS_USER, tv.UPS_PASSWORD = "u", "p"
-(TMP / "tokens.json").write_text(json.dumps({"phone": {"token": "ph", "actions": ["display", "status"]}}))
+(TMP / "tokens.json").write_text(json.dumps({"phone": {"token": "ph", "actions": ["display", "status", "ups_beeper"]}}))
 async def _nop():
     return None
 tv.ups_poll_once = _nop
@@ -405,7 +405,7 @@ tv.UPS_LOG_MAX = 500
 tv.ups_log_receive(b"after rotate", ("192.168.1.172", 4000), 2000)
 check("log: rotates past the size cap", tv.ups_log_file().with_name("bridge.log.1").exists()
       and tv.ups_log_file().read_text().strip().endswith("after rotate"))
-(TMP / "tokens.json").write_text(json.dumps({"ph": {"token": "ph", "actions": ["status", "display"]}}))
+(TMP / "tokens.json").write_text(json.dumps({"ph": {"token": "ph", "actions": ["status", "display", "debug"]}}))
 with TestClient(tv.app) as c:
     r = c.get("/ups/log?n=5", headers={"Authorization": "Bearer ph"})
 j = r.json()
