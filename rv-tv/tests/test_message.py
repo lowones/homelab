@@ -38,8 +38,10 @@ logging.getLogger("uvicorn.error").setLevel(logging.ERROR)
 
 check("message is not a default guest action", "message" not in tv.GUEST_ACTIONS and "message" in tv.ALL_ACTIONS)
 page = tv.GUEST_PAGE
-check("home has a Message button on the message permission",
-      'data-act="message" onclick="view(\'msg\')">Message on the TV</button>' in page and 'id="v-msg"' in page)
+apps = page[page.index('<div id="v-apps"'):page.index('<div id="v-remote"')]
+check("TV apps has the Message button on the message permission, home does not",
+      'data-act="message" onclick="view(\'msg\')">Message on the TV</button>' in apps and 'id="v-msg"' in page
+      and "view('msg')" not in page[page.index('<div id="v-main"'):page.index('<div id="v-msg"')])
 check("view() knows the message page", "msg:'Message'" in page)
 
 

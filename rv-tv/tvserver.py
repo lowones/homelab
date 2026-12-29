@@ -5897,12 +5897,8 @@ form button{padding:12px 14px}
  <button type="button" onclick="go('/display/location?auto=true','Weather now follows the Mac location, then the trip schedule...')">Follow location</button>
 </form>
 <div class="grid">
- <button class="wide" data-act="power_off" data-light="bedroom" onclick="lightTap('bedroom')">Bedroom</button>
-</div>
-<div class="grid">
+ <button data-act="power_off" data-light="bedroom" onclick="lightTap('bedroom')">Bedroom</button>
  <button data-act="app" onclick="view('apps')">TV apps</button>
- <button data-act="remote" onclick="view('remote')">Remote</button>
- <button class="wide" data-act="message" onclick="view('msg')">Message on the TV</button>
 </div>
 </div>
 <div id="v-msg" hidden>
@@ -5923,20 +5919,20 @@ form button{padding:12px 14px}
 <p class="note">The answer is picked with the TV remote. The TV briefly opens another app to report it, then goes back
 (YouTube and Netflix start again at their home screen). You also get a push.</p>
 <div class="grid">
- <button class="wide" onclick="view('main')">Back</button>
+ <button class="wide" onclick="view('apps')">Back</button>
 </div>
 </div>
 <div id="v-apps" hidden>
+<form data-act="app" onsubmit="ytSearch(event)">
+ <input id="ytq" placeholder="Search (empty: just open)" autocomplete="off" enterkeyhint="search" maxlength="100">
+ <button>YouTube</button>
+</form>
 <div class="grid">
  <button data-act="app" onclick="go('/app/netflix','Opening Netflix...')">Netflix</button>
  <button data-act="app" onclick="go('/app/amazon','Opening Prime Video...')">Prime Video</button>
- <button data-act="app" onclick="go('/app/youtube.leanback.v4','Opening YouTube...')">YouTube</button>
  <button data-act="remote" onclick="view('remote')">Remote</button>
+ <button data-act="message" onclick="view('msg')">Message on the TV</button>
 </div>
-<form data-act="app" onsubmit="ytSearch(event)">
- <input id="ytq" placeholder="Search YouTube on the TV" autocomplete="off" enterkeyhint="search" maxlength="100">
- <button>Search</button>
-</form>
 <div class="grid">
  <button class="wide" onclick="view('main')">Back</button>
 </div>
@@ -6225,8 +6221,8 @@ async function msgSend(){
 function ytSearch(ev){
   ev.preventDefault();
   var q=document.getElementById('ytq').value.trim();
-  if(!q)return;
   document.getElementById('ytq').blur();
+  if(!q){go('/app/youtube.leanback.v4','Opening YouTube...');return}
   go('/youtube/search?q='+encodeURIComponent(q),'Opening YouTube on "'+q+'" (about 5 s)...');
 }
 var BB={touched:false};
