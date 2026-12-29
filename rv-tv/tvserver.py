@@ -140,8 +140,17 @@ US_STATES = {"AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas",
 
 # Keep this list identical to the one used when the TV was paired. Permissions are
 # fixed at pairing time, so changing it means pairing again.
-PERMS = ["LAUNCH", "CONTROL_POWER", "CONTROL_INPUT_TV", "CONTROL_AUDIO",
-         "READ_INSTALLED_APPS", "READ_INPUT_DEVICE_LIST", "READ_RUNNING_APPS"]
+# Paired 2026-12-29 with this wide list (Remote page, screen off/on, YouTube search). Still refused under it:
+# the firmware version (update service and systemproperty), and IME insertText outside the TV's own keyboard.
+PERMS = ["LAUNCH", "LAUNCH_WEBAPP", "APP_TO_APP", "CLOSE", "CONTROL_AUDIO", "CONTROL_DISPLAY",
+         "CONTROL_INPUT_JOYSTICK", "CONTROL_INPUT_MEDIA_PLAYBACK", "CONTROL_INPUT_TEXT", "CONTROL_INPUT_TV",
+         "CONTROL_MOUSE_AND_KEYBOARD", "CONTROL_POWER", "CONTROL_TV_SCREEN", "CONTROL_TV_STANBY",
+         "CONTROL_TV_POWER", "CONTROL_BLUETOOTH", "CHECK_BLUETOOTH_DEVICE", "READ_APP_STATUS",
+         "READ_COUNTRY_INFO", "READ_CURRENT_CHANNEL", "READ_INPUT_DEVICE_LIST", "READ_INSTALLED_APPS",
+         "READ_LGE_SDX", "READ_NETWORK_STATE", "READ_NOTIFICATIONS", "READ_POWER_STATE", "READ_RUNNING_APPS",
+         "READ_SETTINGS", "READ_TV_CHANNEL_LIST", "READ_TV_CONTENT_STATE", "READ_TV_CURRENT_TIME",
+         "READ_TV_PROGRAM_INFO", "READ_UPDATE_INFO", "SEARCH", "WRITE_NOTIFICATION_ALERT",
+         "WRITE_NOTIFICATION_TOAST", "WRITE_SETTINGS"]
 
 
 class TVUnreachable(Exception):
@@ -268,7 +277,7 @@ GUEST_ACTIONS = ["status", "power_on", "power_off", "input", "volume", "mute", "
 GUEST_INPUTS = {"HDMI_1"}                      # guests may only switch to the Mac
 GUEST_APPS = {"netflix", "amazon", "youtube.leanback.v4"}
 _tok_cache = {"mtime": None, "data": {}}
-ALL_ACTIONS = GUEST_ACTIONS + ["display", "display_data", "stops", "location", "admin"]
+ALL_ACTIONS = GUEST_ACTIONS + ["remote", "display", "display_data", "stops", "location", "admin"]
 _display = {"token": None, "proc": None, "browser": None, "page": None,   # the running kiosk, if any
             "batcam": None}                                                # id of the Safari window BatCam opened
 
@@ -489,6 +498,82 @@ async def launch_app(app_id: str, who: Who = Depends(need("app"))):
         raise HTTPException(400, "bad app id")
     await call("ssap://system.launcher/launch", {"id": app_id})
     return {"launched": app_id}
+
+
+# ---- remote: buttons, screen off/on, YouTube search (needs the 2026-12-29 pairing) ----
+# Buttons go over the TV's pointer socket (a second websocket the TV hands out); play/pause use media.controls.
+REMOTE_BUTTONS = {"up": "UP", "down": "DOWN", "left": "LEFT", "right": "RIGHT", "ok": "ENTER",
+                  "back": "BACK", "home": "HOME"}
+REMOTE_MEDIA = {"play": "ssap://media.controls/play", "pause": "ssap://media.controls/pause"}
+YOUTUBE = "youtube.leanback.v4"
+
+
+async def press_button(name):
+    async with get_lock("tv"):
+        ws = await tv_connect()
+        try:
+            await ws.send(json.dumps({"type": "request", "id": "sock",
+                                      "uri": "ssap://com.webos.service.networkinput/getPointerInputSocket"}))
+            while True:
+                try:
+                    msg = json.loads(await asyncio.wait_for(ws.recv(), 10))
+                except asyncio.TimeoutError:
+                    raise TVError("TV did not hand out its button socket")
+                if msg.get("id") == "sock":
+                    break
+            path = msg.get("payload", {}).get("socketPath")
+            if msg.get("type") == "error" or not path:
+                raise TVError(msg.get("error") or "no button socket (re-pair with the new permissions?)")
+            ctx = None
+            if path.startswith("wss"):
+                ctx = ssl.create_default_context()
+                ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
+            try:
+                async with websockets.connect(path, ssl=ctx) as sock:
+                    await sock.send("type:button\nname:%s\n\n" % name)
+                    await asyncio.sleep(0.3)        # let the TV read it before the socket closes
+            except (OSError, websockets.exceptions.WebSocketException) as e:
+                raise TVUnreachable(str(e) or type(e).__name__)
+        finally:
+            try:
+                await ws.close()
+            except Exception:
+                pass
+
+
+@app.post("/remote/{key}")
+async def remote_key(key: str, who: Who = Depends(need("remote"))):
+    if key in REMOTE_MEDIA:
+        await call(REMOTE_MEDIA[key])
+    elif key in REMOTE_BUTTONS:
+        await press_button(REMOTE_BUTTONS[key])
+    else:
+        raise HTTPException(400, "unknown key")
+    return {"key": key}
+
+
+@app.post("/screen/{state}")
+async def screen(state: str, who: Who = Depends(need("remote"))):
+    """Screen off keeps the TV on and the sound playing (music with a dark screen); any remote press wakes it too."""
+    if state not in ("on", "off"):
+        raise HTTPException(400, "use on or off")
+    verb = "turnOnScreen" if state == "on" else "turnOffScreen"
+    await call("ssap://com.webos.service.tvpower/power/" + verb, {"standbyMode": "active"})
+    return {"screen": state}
+
+
+@app.post("/youtube/search")
+async def youtube_search(q: str = Query(..., min_length=1, max_length=100), who: Who = Depends(need("app"))):
+    """Opens YouTube on its results for q. YouTube ignores the link while it is running, so close it first
+    (tested 2026-12-29: /tv#/search?q= works after a close; /results?search_query= hangs on the logo)."""
+    try:
+        await call("ssap://system.launcher/close", {"id": YOUTUBE})
+        await asyncio.sleep(3)
+    except TVError:
+        pass                                        # not running: nothing to close
+    await call("ssap://system.launcher/launch",
+               {"id": YOUTUBE, "params": {"contentTarget": "https://www.youtube.com/tv#/search?q=" + urllib.parse.quote(q)}})
+    return {"search": q}
 
 
 # ---- display: dashboard shown on the Mac's own screen ---------------------------
@@ -5605,6 +5690,9 @@ form button{padding:12px 14px}
 .runrow input{flex:none;width:20px;height:20px;margin-top:2px}
 .runrow small{display:block;opacity:.7}
 #site-name{width:100%;flex:none;margin:6px 0 10px}
+.pad{grid-template-columns:1fr 1fr 1fr}
+.pad button{font-size:24px;padding:20px 8px}
+.pad button.ok{font-size:17px}
 </style></head><body>
 <h1 id="title">RV TV</h1>
 <div id="st">Checking TV...</div>
@@ -5663,7 +5751,8 @@ form button{padding:12px 14px}
  <button class="wide" data-act="power_off" data-light="bedroom" onclick="lightTap('bedroom')">Bedroom</button>
 </div>
 <div class="grid">
- <button class="wide" data-act="app" onclick="view('apps')">TV apps</button>
+ <button data-act="app" onclick="view('apps')">TV apps</button>
+ <button data-act="remote" onclick="view('remote')">Remote</button>
 </div>
 </div>
 <div id="v-apps" hidden>
@@ -5671,6 +5760,33 @@ form button{padding:12px 14px}
  <button data-act="app" onclick="go('/app/netflix','Opening Netflix...')">Netflix</button>
  <button data-act="app" onclick="go('/app/amazon','Opening Prime Video...')">Prime Video</button>
  <button data-act="app" onclick="go('/app/youtube.leanback.v4','Opening YouTube...')">YouTube</button>
+ <button data-act="remote" onclick="view('remote')">Remote</button>
+</div>
+<form data-act="app" onsubmit="ytSearch(event)">
+ <input id="ytq" placeholder="Search YouTube on the TV" autocomplete="off" enterkeyhint="search" maxlength="100">
+ <button>Search</button>
+</form>
+<div class="grid">
+ <button class="wide" onclick="view('main')">Back</button>
+</div>
+</div>
+<div id="v-remote" hidden>
+<div class="grid pad">
+ <span></span><button aria-label="Up" onclick="rk('up')">&uarr;</button><span></span>
+ <button aria-label="Left" onclick="rk('left')">&larr;</button><button class="ok" onclick="rk('ok')">OK</button><button aria-label="Right" onclick="rk('right')">&rarr;</button>
+ <span></span><button aria-label="Down" onclick="rk('down')">&darr;</button><span></span>
+</div>
+<div class="grid">
+ <button onclick="rk('back')">TV Back</button>
+ <button onclick="rk('home')">TV Home</button>
+ <button onclick="rk('play')">Play</button>
+ <button onclick="rk('pause')">Pause</button>
+ <button onclick="rk('screen/off')">Screen off</button>
+ <button onclick="rk('screen/on')">Screen on</button>
+</div>
+<p class="note">Screen off keeps the sound playing. Any remote press turns the screen back on.</p>
+<div class="grid">
+ <button onclick="view('apps')">TV apps</button>
  <button onclick="view('main')">Back</button>
 </div>
 </div>
@@ -5883,6 +5999,24 @@ async function go(path,msg){
   }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?');return}
   setTimeout(refresh,1500);
 }
+async function rk(k){
+  var path=k.indexOf('screen/')===0?'/'+k:'/remote/'+k;
+  try{
+    var r=await api('POST',path);
+    if(r.status==401){show('This link is not valid any more. Ask Devon for a new one.');return}
+    if(r.status==403){show('Not allowed for your link.');return}
+    if(r.status==503){show('TV is off or not reachable. Press Power on.');return}
+    if(!r.ok){show('Something went wrong: '+(r.j.detail||r.status));return}
+    if(k==='screen/off')show('Screen off. The sound keeps playing.');
+  }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
+}
+function ytSearch(ev){
+  ev.preventDefault();
+  var q=document.getElementById('ytq').value.trim();
+  if(!q)return;
+  document.getElementById('ytq').blur();
+  go('/youtube/search?q='+encodeURIComponent(q),'Opening YouTube on "'+q+'" (about 5 s)...');
+}
 var BB={touched:false};
 function bbShow(){document.getElementById('bbv').textContent=document.getElementById('bbr').value+' miles'}
 function bbTicks(id,lo,hi,label){
@@ -5933,7 +6067,7 @@ async function batboard(){
 }
 var CUR='main', ntTimer=null;
 function view(v){
-  var titles={main:'RV TV',cam:'BatCam',canny:'Canny',picam:'PiCam',tools:'Tools',check:'Check/Debug',lights:'Lights',away:'Away',apps:'TV apps',nettest:'Network test',site:'Set location',report:'Report'};
+  var titles={main:'RV TV',cam:'BatCam',canny:'Canny',picam:'PiCam',tools:'Tools',check:'Check/Debug',lights:'Lights',away:'Away',apps:'TV apps',remote:'Remote',nettest:'Network test',site:'Set location',report:'Report'};
   Object.keys(titles).forEach(function(n){document.getElementById('v-'+n).hidden=(n!==v)});
   document.getElementById('title').textContent=titles[v];
   document.title=titles[v];
@@ -6748,6 +6882,8 @@ def token_cmd(args):
             acts = ["stops"]            # the phone's parking automation: nothing else
         if "--location" in args:
             acts += [a for a in ("stops", "location") if a not in acts]   # BatBelt: reports stays, sets "RV is here"
+        if "--remote" in args and "remote" not in acts:
+            acts.append("remote")       # Remote page: arrows/OK/Back/Home, play/pause, screen off/on
         if acts != GUEST_ACTIONS:
             rec["actions"] = acts
         data[name] = rec
@@ -6761,6 +6897,16 @@ def token_cmd(args):
             sys.exit("no such guest")
         save_tokens(data)
         print(f"Revoked {args[1]}.")
+    elif cmd == "allow" and len(args) >= 3 and args[1] in data:
+        if args[2] not in ALL_ACTIONS or args[2] == "admin":
+            sys.exit("action: one of " + ", ".join(a for a in ALL_ACTIONS if a != "admin"))
+        rec = data[args[1]]
+        acts = list(rec.get("actions", GUEST_ACTIONS))
+        if args[2] not in acts:
+            acts.append(args[2])
+        rec["actions"] = acts
+        save_tokens(data)
+        print(f"{args[1]} may now: {','.join(acts)} (same link)")
     elif cmd == "list":
         for n, r in data.items():
             acts = r.get("actions")
@@ -6770,7 +6916,7 @@ def token_cmd(args):
     elif cmd == "link" and len(args) >= 2 and args[1] in data:
         print(f"{base_url()}/guest#{data[args[1]]['token']}")
     else:
-        sys.exit("usage: tvserver.py token add NAME [--no-off] [--display] [--stops] [--location] | revoke NAME | list | link NAME")
+        sys.exit("usage: tvserver.py token add NAME [--no-off] [--display] [--stops] [--location] [--remote] | allow NAME ACTION | revoke NAME | list | link NAME")
 
 
 def log_config_with_times():
