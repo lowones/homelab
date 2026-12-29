@@ -47,6 +47,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import websockets
+import websockets.exceptions        # a submodule: not always loaded by `import websockets`
 from fastapi import Depends, FastAPI, Header, HTTPException, Path as PathParam, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -277,7 +278,7 @@ GUEST_ACTIONS = ["status", "power_on", "power_off", "input", "volume", "mute", "
 GUEST_INPUTS = {"HDMI_1"}                      # guests may only switch to the Mac
 GUEST_APPS = {"netflix", "amazon", "youtube.leanback.v4"}
 _tok_cache = {"mtime": None, "data": {}}
-ALL_ACTIONS = GUEST_ACTIONS + ["remote", "display", "display_data", "stops", "location", "admin"]
+ALL_ACTIONS = GUEST_ACTIONS + ["remote", "message", "display", "display_data", "stops", "location", "admin"]
 _display = {"token": None, "proc": None, "browser": None, "page": None,   # the running kiosk, if any
             "batcam": None}                                                # id of the Safari window BatCam opened
 
@@ -574,6 +575,150 @@ async def youtube_search(q: str = Query(..., min_length=1, max_length=100), who:
     await call("ssap://system.launcher/launch",
                {"id": YOUTUBE, "params": {"contentTarget": "https://www.youtube.com/tv#/search?q=" + urllib.parse.quote(q)}})
     return {"search": q}
+
+
+# ---- message on the TV, with an optional answer picked with the TV remote ---------------------------------------
+# A pop-up (createAlert) stays until a button is pressed. A button can only run something on the TV, so each answer
+# opens a different rarely used app (MESSAGE_MARKERS); a second connection watches the foreground app, takes the
+# answer from which marker opened, then puts the app that was on before back (YouTube/Netflix restart at home).
+# Tested 2026-12-29: 4 buttons fit; "Three" opened Sports.
+MESSAGE_MARKERS = ["com.webos.app.mediadiscovery", "com.webos.app.storagemanager",
+                   "com.webos.app.sportsteamsettings", "com.webos.app.lifeonscreen"]
+MESSAGE_WAIT = 600                      # seconds to wait for an answer
+MESSAGE_MAX, OPTION_MAX = 200, 20       # characters
+_msg = {"id": 0, "state": "none", "task": None, "alert": None}
+
+
+def message_public():
+    return {k: _msg.get(k) for k in ("id", "state", "text", "options", "by", "sent", "answer", "answered", "error")}
+
+
+async def _msg_wait_fg(ws, until):
+    """Next foreground app id, or None at the deadline."""
+    while True:
+        left = until - time.time()
+        if left <= 0:
+            return None
+        try:
+            m = json.loads(await asyncio.wait_for(ws.recv(), min(left, 30)))
+        except asyncio.TimeoutError:
+            continue
+        if m.get("id") == "fg":
+            if m.get("type") == "error":
+                raise TVError(m.get("error") or "TV refused the app watch")
+            return (m.get("payload") or {}).get("appId") or ""
+
+
+async def message_run(mid, text, options, by):
+    ws = None
+    try:
+        ws = await tv_connect()
+        await ws.send(json.dumps({"type": "subscribe", "id": "fg",
+                                  "uri": "ssap://com.webos.applicationManager/getForegroundAppInfo"}))
+        prev = await _msg_wait_fg(ws, time.time() + 10)
+        L = "luna://com.webos.applicationManager/launch"
+        if options:
+            buttons = [{"label": o, "onclick": L, "params": {"id": a}} for o, a in zip(options, MESSAGE_MARKERS)]
+        else:
+            buttons = [{"label": "OK"}]
+        buttons[0]["focus"] = True
+        await ws.send(json.dumps({"type": "request", "id": "al", "uri": "ssap://system.notifications/createAlert",
+                                  "payload": {"message": text, "buttons": buttons}}))
+        until = time.time() + (MESSAGE_WAIT if options else 15)
+        while True:
+            try:
+                m = json.loads(await asyncio.wait_for(ws.recv(), max(1, until - time.time())))
+            except asyncio.TimeoutError:
+                raise TVError("TV did not answer the pop-up")
+            if m.get("id") == "al":
+                break
+            if m.get("id") == "fg":
+                prev = (m.get("payload") or {}).get("appId") or prev
+        if m.get("type") == "error" or not (m.get("payload") or {}).get("returnValue", True):
+            raise TVError(m.get("error") or "TV refused the pop-up")
+        _msg["alert"] = (m.get("payload") or {}).get("alertId")
+        log.info("message %d: shown on the TV (%s)", mid, "options %s" % options if options else "no answer wanted")
+        if not options:
+            _msg.update(state="shown")
+            return
+        _msg.update(state="waiting")
+        while True:
+            app_id = await _msg_wait_fg(ws, until)
+            if app_id is None:
+                try:
+                    await ws.send(json.dumps({"type": "request", "id": "close", "uri": "ssap://system.notifications/closeAlert",
+                                              "payload": {"alertId": _msg["alert"]}}))
+                except Exception:
+                    pass
+                _msg.update(state="noanswer")
+                log.info("message %d: no answer in %d min", mid, MESSAGE_WAIT // 60)
+                return
+            if app_id in MESSAGE_MARKERS[:len(options)]:
+                break
+            if app_id:
+                prev = app_id               # the viewer changed app meanwhile: put that one back
+        answer = options[MESSAGE_MARKERS.index(app_id)]
+        _msg.update(state="answered", answer=answer, answered=time.time())
+        log.info("message %d: answer %r", mid, answer)
+        asyncio.create_task(push_all("TV answer: %s" % answer, "\u201c%s\u201d" % text, names=[by]))
+        if prev and prev not in MESSAGE_MARKERS:
+            await asyncio.sleep(1)
+            await ws.send(json.dumps({"type": "request", "id": "back", "uri": "ssap://system.launcher/launch",
+                                      "payload": {"id": prev}}))
+            await asyncio.sleep(1)
+    except asyncio.CancelledError:
+        raise
+    except (TVError, TVUnreachable, OSError, websockets.exceptions.WebSocketException) as e:
+        if _msg["id"] == mid:
+            _msg.update(state="error", error=str(e) or type(e).__name__)
+        log.warning("message %d: %s", mid, e)
+    finally:
+        if ws is not None:
+            try:
+                await ws.close()
+            except Exception:
+                pass
+
+
+@app.post("/message")
+async def message_send(request: Request, who: Who = Depends(need("message"))):
+    """{"text": "...", "options": ["Yes", "No"]} (options: 0 to 4). A new message replaces one still waiting."""
+    try:
+        b = await request.json()
+    except ValueError:
+        raise HTTPException(400, "send JSON {text, options}")
+    text = " ".join(str((b or {}).get("text") or "").split())
+    opts = (b or {}).get("options") or []
+    if not isinstance(opts, list):
+        raise HTTPException(400, "options: a list")
+    opts = [" ".join(str(o).split()) for o in opts]
+    opts = [o for o in opts if o]
+    if not text or len(text) > MESSAGE_MAX:
+        raise HTTPException(400, "message: 1 to %d characters" % MESSAGE_MAX)
+    if len(opts) > len(MESSAGE_MARKERS) or len(opts) == 1 or any(len(o) > OPTION_MAX for o in opts) \
+            or len(set(o.lower() for o in opts)) != len(opts):
+        raise HTTPException(400, "answers: none, or 2 to %d different ones of up to %d characters"
+                            % (len(MESSAGE_MARKERS), OPTION_MAX))
+    old = _msg.get("task")
+    if old and not old.done():
+        old.cancel()
+        if _msg.get("alert"):
+            try:
+                await call("ssap://system.notifications/closeAlert", {"alertId": _msg["alert"]})
+            except (TVError, TVUnreachable):
+                pass
+    mid = _msg["id"] + 1
+    _msg.clear()
+    _msg.update(id=mid, state="sending", text=text, options=opts, by=who.name, sent=time.time(),
+                answer=None, answered=None, error=None, alert=None)
+    _msg["task"] = asyncio.create_task(message_run(mid, text, opts, who.name))
+    log.info("message %d from %s: %d answer(s)", mid, who.name, len(opts))
+    return message_public()
+
+
+@app.get("/message")
+async def message_get(who: Who = Depends(need("message"))):
+    return message_public()
 
 
 # ---- display: dashboard shown on the Mac's own screen ---------------------------
@@ -4613,8 +4758,8 @@ def _push_jwt(fresh=False):
     return _jwt["jwt"]
 
 
-def push_all_blocking(title, body):
-    """Sends to every registered device. Returns {"sent": n, "failed": [reasons], "why": text or None}.
+def push_all_blocking(title, body, names=None):
+    """Sends to every registered device (only those of the token names in `names`, if given). Returns {"sent": n, "failed": [reasons], "why": text or None}.
     Dead device tokens are forgotten; an expired provider token is renewed once."""
     pm = push_mod()
     if not push_configured():
@@ -4626,6 +4771,8 @@ def push_all_blocking(title, body):
     data = pm.payload(title, body)
     sent, failed = 0, []
     for dev, info in list(devs.items()):
+        if names is not None and info.get("name") not in names:
+            continue
         try:
             topic = info.get("topic") or APNS_TOPIC
             code, reason = pm.send(dev, data, _push_jwt(), topic, info.get("env", "sandbox"))
@@ -4648,9 +4795,9 @@ def push_all_blocking(title, body):
     return {"sent": sent, "failed": failed, "why": None if sent else ("; ".join(failed) or "not sent")}
 
 
-async def push_all(title, body):
+async def push_all(title, body, names=None):
     try:
-        return await asyncio.get_running_loop().run_in_executor(None, push_all_blocking, title, body)
+        return await asyncio.get_running_loop().run_in_executor(None, push_all_blocking, title, body, names)
     except Exception as e:                              # never let a push break the caller (the Away reminder)
         log.warning("push: %s", e)
         return {"sent": 0, "failed": [str(e)], "why": str(e)}
@@ -5691,6 +5838,8 @@ form button{padding:12px 14px}
 .runrow small{display:block;opacity:.7}
 #site-name{width:100%;flex:none;margin:6px 0 10px}
 .pad{grid-template-columns:1fr 1fr 1fr}
+#msg-t{display:block;width:100%;margin-bottom:10px;padding:12px;font:inherit;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);resize:vertical}
+#msg-o{display:block;width:100%;margin-bottom:10px}
 .pad button{font-size:24px;padding:20px 8px}
 .pad button.ok{font-size:17px}
 </style></head><body>
@@ -5753,6 +5902,28 @@ form button{padding:12px 14px}
 <div class="grid">
  <button data-act="app" onclick="view('apps')">TV apps</button>
  <button data-act="remote" onclick="view('remote')">Remote</button>
+ <button class="wide" data-act="message" onclick="view('msg')">Message on the TV</button>
+</div>
+</div>
+<div id="v-msg" hidden>
+<textarea id="msg-t" rows="3" maxlength="200" placeholder="Message to show on the TV"></textarea>
+<div class="grid" style="grid-template-columns:1fr 1fr 1fr">
+ <button id="msg-k-none" class="on" onclick="msgKind('none')">No answer</button>
+ <button id="msg-k-yn" onclick="msgKind('yn')">Yes / No</button>
+ <button id="msg-k-own" onclick="msgKind('own')">Choices</button>
+</div>
+<input id="msg-o" hidden placeholder="2 to 4 choices, comma between: Now, 10 min, Later" autocomplete="off">
+<div class="grid">
+ <button class="wide" onclick="msgSend()">Send</button>
+</div>
+<div class="res">
+ <div class="v" id="msg-state">No message yet</div>
+ <div class="sub" id="msg-sub"></div>
+</div>
+<p class="note">The answer is picked with the TV remote. The TV briefly opens another app to report it, then goes back
+(YouTube and Netflix start again at their home screen). You also get a push.</p>
+<div class="grid">
+ <button class="wide" onclick="view('main')">Back</button>
 </div>
 </div>
 <div id="v-apps" hidden>
@@ -6010,6 +6181,47 @@ async function rk(k){
     if(k==='screen/off')show('Screen off. The sound keeps playing.');
   }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
 }
+var MSG={kind:'none',timer:null};
+function msgKind(k){
+  MSG.kind=k;
+  ['none','yn','own'].forEach(function(n){document.getElementById('msg-k-'+n).classList.toggle('on',n===k)});
+  document.getElementById('msg-o').hidden=(k!=='own');
+}
+function msgAgo(t){var m=Math.round((Date.now()/1000-t)/60);return m<1?'just now':m+' min ago'}
+function msgShow(j){
+  var v=document.getElementById('msg-state'),sub=document.getElementById('msg-sub');
+  if(!j||!j.id){v.textContent='No message yet';sub.textContent='';return}
+  var said='\u201c'+j.text+'\u201d, sent '+msgAgo(j.sent)+(j.by?' by '+j.by:'');
+  var s={sending:'Sending...',shown:'Shown on the TV',waiting:'Waiting for an answer...',
+         answered:'Answer: '+j.answer,noanswer:'No answer (gave up after 10 min)',error:'Not shown: '+j.error}[j.state]||j.state;
+  v.textContent=s;
+  sub.textContent=said+(j.options&&j.options.length?' \u00b7 choices: '+j.options.join(', '):'')
+    +(j.state==='answered'?' \u00b7 answered '+msgAgo(j.answered):'');
+  if(MSG.timer){clearTimeout(MSG.timer);MSG.timer=null}
+  if((j.state==='sending'||j.state==='waiting')&&CUR==='msg')MSG.timer=setTimeout(msgPoll,2000);
+}
+async function msgPoll(){
+  try{var r=await api('GET','/message');if(r.ok)msgShow(r.j)}catch(e){}
+}
+async function msgSend(){
+  var t=document.getElementById('msg-t').value.trim();
+  if(!t){show('Type a message first.');return}
+  var o=[];
+  if(MSG.kind==='yn')o=['Yes','No'];
+  else if(MSG.kind==='own'){
+    o=document.getElementById('msg-o').value.split(',').map(function(x){return x.trim()}).filter(Boolean);
+    if(o.length<2||o.length>4){show('Give 2 to 4 choices, with a comma between.');return}
+  }
+  show('Sending the message...');
+  try{
+    var r=await apiJson('POST','/message',{text:t,options:o});
+    if(r.status==403){show('Not allowed for your link.');return}
+    if(!r.ok){show('Not sent: '+(r.j.detail||r.status));return}
+    show(o.length?'Sent. The answer shows here.':'Sent.');
+    document.getElementById('msg-t').blur();
+    msgShow(r.j);
+  }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
+}
 function ytSearch(ev){
   ev.preventDefault();
   var q=document.getElementById('ytq').value.trim();
@@ -6067,7 +6279,7 @@ async function batboard(){
 }
 var CUR='main', ntTimer=null;
 function view(v){
-  var titles={main:'RV TV',cam:'BatCam',canny:'Canny',picam:'PiCam',tools:'Tools',check:'Check/Debug',lights:'Lights',away:'Away',apps:'TV apps',remote:'Remote',nettest:'Network test',site:'Set location',report:'Report'};
+  var titles={main:'RV TV',cam:'BatCam',canny:'Canny',picam:'PiCam',tools:'Tools',check:'Check/Debug',lights:'Lights',away:'Away',apps:'TV apps',remote:'Remote',msg:'Message',nettest:'Network test',site:'Set location',report:'Report'};
   Object.keys(titles).forEach(function(n){document.getElementById('v-'+n).hidden=(n!==v)});
   document.getElementById('title').textContent=titles[v];
   document.title=titles[v];
@@ -6079,6 +6291,7 @@ function view(v){
   else if(v==='tools')document.getElementById('v-tools').insertBefore(box,document.getElementById('v-tools').lastElementChild);
   if(ntTimer){clearInterval(ntTimer);ntTimer=null}
   if(v==='cam')show('BatCam: press Login if the cameras say 401, then Load.');
+  else if(v==='msg'){show('Message: type it, pick how they answer, Send.');msgPoll()}
   else if(v==='canny'){show('Canny: pick a camera.');loadCams()}
   else if(v==='picam'){show('PiCam: pick a camera. The picture shows here, not on the TV.');loadPicams()}
   else if(v==='tools'){show('Tools');toolsInfo()}
