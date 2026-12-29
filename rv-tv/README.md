@@ -361,6 +361,16 @@ Starlink lease, the name follows it). The plug's local API needs no hub, cloud a
   even with `READ_UPDATE_INFO`), channels (none scanned), sound output switch (waiting for a soundbar; the TV switches
   outputs but will not list them), message pop-ups (work, `createToast`; not wanted).
 
+## Message on the TV (`POST /message`, `GET /message`, permission `message`)
+- Home > **Message on the TV**: a text (up to 200 characters) and how they answer: no answer (a pop-up with OK),
+  Yes / No, or 2 to 4 own choices (up to 20 characters each). A new message replaces one still waiting.
+- The pop-up (`createAlert`) stays until a button is pressed. A button can only run something on the TV, so each choice
+  opens a different rarely used app (`MESSAGE_MARKERS`: Media Player, Memory Care, Sports, LG Gallery+). A second TV
+  connection watches the foreground app, takes the answer from the marker that opened, puts the app back that was on
+  (YouTube and Netflix start again at home) and pushes "TV answer: ..." to the sender's phones only. No answer in 10 min:
+  the pop-up is closed. Tested 2026-12-29: 4 buttons fit, "Three" opened Sports.
+- `token allow NAME message`.
+
 ## Workflow
 1. `git switch -c my-feature`
 2. Edit, then `bash tests/smoke.sh` (must print ALL PASSED)
