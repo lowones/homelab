@@ -125,6 +125,18 @@ check("the last one goes off at its end", am.due(S, 300) == [(1, "off", 0)])
 L = [{"light": "living_room", "start": 0, "end": 1000}]
 check("late by more than a minute but 15 min left: still comes on", am.due(L, 100) == [(0, "on", 900)])
 
+# ---- late_start(): Away came on after the evening began --------------------------------------------------------------
+P = {"sessions": [{"light": "living_room", "start": 0, "end": 100}, {"light": "bedroom", "start": 50, "end": 500},
+                  {"light": "bedroom", "start": 600, "end": 700}]}
+am.late_start(P, 200)
+check("late start: sessions already over are left out, running and later ones stay",
+      [s["start"] for s in P["sessions"]] == [50, 600] and P["late"] == {"at": 200, "dropped": 1}, P)
+P = {"sessions": [{"light": "bedroom", "start": 0, "end": 100}]}
+am.late_start(P, 1000)
+check("late start after the last session: an empty plan, noted", P["sessions"] == [] and P["late"]["dropped"] == 1, P)
+P = {"sessions": [{"light": "bedroom", "start": 500, "end": 600}]}
+check("on time: nothing dropped, no note", "late" not in am.late_start(P, 100) and len(P["sessions"]) == 1)
+
 # ---- the server ----------------------------------------------------------------------------------------------------
 class Relay(BaseHTTPRequestHandler):
     on = {}
@@ -201,6 +213,10 @@ with TestClient(tv.app) as c:
     tv.get_weather = no_weather
     p2 = asyncio.run(tv._away_plan(today))
     check("plan without weather: sunset guessed at 17:00", p2["sunset_guessed"] is True)
+
+    v = tv._away_view({"plan": dict(p, late={"at": p["sunset"], "dropped": 2})})
+    check("the view gives sunset and the late start in RV time, with the zone",
+          v["sunset_text"] == "16:50" and v["late_text"] == "16:50" and v["tz"] == time.strftime("%Z", time.localtime(p["sunset"])), v)
 
     # the light test switches each light with the relay's own off timer
     Relay.sets = []

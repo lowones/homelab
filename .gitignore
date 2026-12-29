@@ -12,3 +12,6 @@ id_*
 
 # Terraform
 .terraform.lock.hcl
+
+# macOS
+.DS_Store

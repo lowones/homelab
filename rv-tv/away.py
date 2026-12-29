@@ -125,6 +125,18 @@ def test_plan(now, lights):
     return {"night": "test", "sessions": p}
 
 
+def late_start(plan, now):
+    """A plan made after its evening began (Away came on late): sessions already over are left out instead of being
+    listed as missed. A session still running stays (due() turns it on if a minute or more is left). Notes how many
+    were dropped, and from when, in plan["late"]."""
+    keep = [s for s in plan["sessions"] if s["end"] - now >= 60]
+    gone = len(plan["sessions"]) - len(keep)
+    if gone:
+        plan["sessions"] = keep
+        plan["late"] = {"at": now, "dropped": gone}
+    return plan
+
+
 def not_sunny(code):
     return code is not None and code >= NOT_SUNNY_FROM
 
