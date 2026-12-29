@@ -124,6 +124,14 @@ with TestClient(tv.app) as cl:
 
     page = cl.get("/guest").text
     check("phone page has the Matrix button", 'onclick="matrix()"' in page and "/batcam/link" in page)
+    camv = page[page.index('<div id="v-cam"'):page.index('<div id="v-canny"')]
+    check("BatCam: no Login or Load button", ">Login</button>" not in camv and ">Load</button>" not in camv, camv)
+    check("BatCam: Matrix with a TV box, then Top/Bottom/PAST/NEW greyed out until it is ticked",
+          'id="mx-tv" onchange="mxTv()"' in camv and camv.count('class="mx-ctl"') == 4 and camv.count(" disabled>") == 4
+          and camv.index("matrix()") < camv.index("cam('top')"), camv)
+    check("BatCam: Canny/PiCam above the Matrix group", camv.index("view('canny')") < camv.index('id="mx-panel"'))
+    check("Matrix with TV ticked opens it on the TV", "if(document.getElementById('mx-tv').checked){matrixTv();return}" in page
+          and "api('POST','/display/batcam?page=watch')" in page)
 
 srv.shutdown()
 print("all passed" if not fails else "%d failed" % len(fails))
