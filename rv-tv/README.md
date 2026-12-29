@@ -374,6 +374,16 @@ Starlink lease, the name follows it). The plug's local API needs no hub, cloud a
   the pop-up is closed. Tested 2026-12-29: 4 buttons fit, "Three" opened Sports.
 - `token allow NAME message`.
 
+## HTTPS through Tailscale Serve (`TV_LOCAL_PORT`)
+- `https://neverland.tail5518a4.ts.net` (tailnet only; HTTPS certificates enabled in the Tailscale admin, DNS page,
+  2026-12-29) -> `tailscale serve --bg http://127.0.0.1:8781` -> the server's second listener, `TV_LOCAL_PORT=8781`.
+  On macOS Serve reaches only 127.0.0.1 (a 100.x backend gives 502), hence the second listener.
+- uvicorn believes X-Forwarded-For / -Proto from 127.0.0.1 only (set in code, not from the environment), so through
+  Serve `request.client` is the real tailnet device (`/board` whois) and links are built with https. The main
+  listener (`TV_BIND`, the Tailscale IP, plain http on 8780) is unchanged and ignores those headers.
+- `TV_BASE_URL=https://neverland.tail5518a4.ts.net` makes `token add` / `token link` print https links.
+- Undo: `tailscale serve reset`; old http links keep working throughout.
+
 ## Workflow
 1. `git switch -c my-feature`
 2. Edit, then `bash tests/smoke.sh` (must print ALL PASSED)

@@ -33,6 +33,7 @@ import os
 import re
 import secrets
 import shutil
+import socket
 import signal
 import ssl
 import subprocess
@@ -81,6 +82,10 @@ TV_WS_PORT = int(os.environ.get("TV_WS_PORT", "3001"))
 KEYFILE = Path(os.environ.get("TV_KEYFILE", str(BASE / "tv_key.txt")))
 BIND = os.environ.get("TV_BIND", "127.0.0.1")
 SERVER_PORT = int(os.environ.get("TV_SERVER_PORT", "8780"))
+# Optional second listener on 127.0.0.1 for Tailscale Serve (https://<name>.ts.net -> http://127.0.0.1:LOCAL_PORT).
+# Requests that arrive there carry X-Forwarded-For / -Proto from Serve; uvicorn trusts those from 127.0.0.1 only,
+# so request.client is the real tailnet device (the /board whois check) and the scheme is https.
+LOCAL_PORT = int(os.environ.get("TV_LOCAL_PORT", "0") or 0)
 MAC_INPUT = os.environ.get("TV_MAC_INPUT", "HDMI_1")
 PLUG_HOST = os.environ.get("SHELLY_PLUG_HOST", "").strip()
 LIGHTS_SPEC = os.environ.get("RV_LIGHTS", "")
@@ -7179,4 +7184,14 @@ if __name__ == "__main__":
         if not TV_TOKEN:
             sys.exit("TV_TOKEN is not set (put it in tv.env). Refusing to start without auth.")
         import uvicorn
-        uvicorn.run(app, host=BIND, port=SERVER_PORT, log_level="info", log_config=log_config_with_times())
+        cfg = uvicorn.Config(app, log_level="info", log_config=log_config_with_times(),
+                             proxy_headers=True, forwarded_allow_ips="127.0.0.1")
+        socks = []
+        for host, port in [(BIND, SERVER_PORT)] + ([("127.0.0.1", LOCAL_PORT)] if LOCAL_PORT else []):
+            sk = socket.socket(socket.AF_INET6 if ":" in host else socket.AF_INET, socket.SOCK_STREAM)
+            sk.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sk.bind((host, port))
+            sk.set_inheritable(True)
+            socks.append(sk)
+            log.info("listening on %s:%d", host, port)
+        uvicorn.Server(cfg).run(sockets=socks)
