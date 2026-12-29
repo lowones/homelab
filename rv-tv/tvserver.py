@@ -4371,7 +4371,7 @@ async def away_tick():
             plan = d.get("plan")
             if (not plan or plan.get("night") != night.isoformat()) and \
                     here >= datetime.datetime.combine(night, datetime.time(AWAY_PLAN_HOUR)):
-                d["plan"] = plan = await _away_plan(night)
+                d["plan"] = plan = away_mod().late_start(await _away_plan(night), now)
                 changed = True
             if plan:
                 changed |= await _away_run(plan["sessions"], now)
@@ -4408,6 +4408,9 @@ def _away_view(d):
         return time.strftime("%H:%M", time.localtime(t))
     labels = {l["name"]: l["label"] for l in light_list()}
     plan = d.get("plan") or {}
+    # Every time on this page is RV time (the Mac's clock, which is the RV's), labelled with its zone; the phone's own
+    # zone can differ when the user is away, which is when this page matters.
+    tz = time.strftime("%Z", time.localtime(plan.get("sunset") or time.time()))
     rows = [{"light": labels.get(s["light"], s["light"]), "start": s["start"], "end": s["end"], "why": s.get("why"),
              "state": s.get("state"), "error": s.get("error"),
              "text": "%s-%s %s, %s" % (hm(s["start"]), hm(s["end"]), labels.get(s["light"], s["light"]), s.get("why"))}
@@ -4416,6 +4419,8 @@ def _away_view(d):
     return {"on": bool(d.get("on")), "mode": away_mode(d), "by": d.get("by"), "auto": d.get("auto_last"),
             "phone_at": (d.get("phone") or {}).get("at"), "auto_on_mi": AWAY_AUTO_ON_MI, "auto_off_mi": AWAY_AUTO_OFF_MI,
             "since": d.get("since"), "night": plan.get("night"), "sunset": plan.get("sunset"),
+            "sunset_text": hm(plan["sunset"]) if plan.get("sunset") else None, "tz": tz, "late": plan.get("late"),
+            "late_text": hm(plan["late"]["at"]) if plan.get("late") else None,
             "sunset_guessed": plan.get("sunset_guessed"), "not_sunny": plan.get("not_sunny"), "sessions": rows,
             "plan_at": AWAY_PLAN_HOUR, "reminder_last": d.get("reminder_last"), "test": bool(_away["test"]),
             "phone_time": pnow.strftime("%H:%M"), "phone_clock": src, "text_to": bool(TEXT_TO), "now": time.time()}
@@ -6082,7 +6087,6 @@ async function pushTest(){
   }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
 }
 var AW={on:false,busy:false,armed:false};
-function hm(t){var d=new Date(t*1000);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
 function awayShow(j){
   AW.on=j.on;
   AW.mode=j.mode;
@@ -6095,8 +6099,14 @@ function awayShow(j){
     sub.push('AUTO: on past '+j.auto_on_mi+' mi, off within '+j.auto_off_mi+' mi');
   }
   if(j.on&&j.since)sub.push('since '+ago(j.since,j.now));
-  if(j.night){sub.push('plan for '+j.night+', sunset '+hm(j.sunset)+(j.sunset_guessed?' (guessed, no weather)':'')+(j.not_sunny?', not sunny: living room starts 3 h early':''))}
-  else if(j.on)sub.push("tonight's plan is made at "+j.plan_at+':00');
+  var rvt=' RV time ('+j.tz+')';
+  if(j.night){
+    sub.push('plan for '+j.night+', sunset '+j.sunset_text+(j.sunset_guessed?' (guessed, no weather)':'')+(j.not_sunny?', not sunny: living room starts 3 h early':''));
+    if(j.late&&!(j.sessions||[]).length)sub.push("Away came on at "+j.late_text+", after tonight's lights: the next plan is made at "+j.plan_at+':00');
+    else if(j.late)sub.push('Away came on at '+j.late_text+': '+j.late.dropped+' earlier session'+(j.late.dropped==1?'':'s')+' left out');
+    sub.push('times in'+rvt);
+  }
+  else if(j.on)sub.push("tonight's plan is made at "+j.plan_at+':00'+rvt);
   if(j.test)sub.push('light test running');
   document.getElementById('aw-sub').textContent=sub.join(' - ');
   var ul=document.getElementById('aw-plan');ul.innerHTML='';
