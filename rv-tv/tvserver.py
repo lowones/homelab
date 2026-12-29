@@ -2233,7 +2233,8 @@ STOPS_FILE = RUN_DIR / "stops.json"
 STOP_SRC_KEEP = 3000        # received events kept in stop_sources.json, with who sent them, for comparing phones
 CMP_STAY_MIN = 15           # BatBelt reports a stay after this many minutes; shorter Shortcuts parks are not compared
 CMP_MATCH_MIN = 20          # a park from each side this close in time ...
-CMP_MATCH_M = 300           # ... and in space is the same stop
+CMP_MATCH_M = 800           # ... and in space is the same stop (BatBelt pins short stops where iOS woke it, often
+                            # 300-700 m from the car after a walk; its time is right, so 800 m still matches)
 LOCATION_HISTORY_FILE = Path(os.environ.get("TV_LOCATION_HISTORY") or LOCATION_FILE.with_name("location_history.log"))
 STOP_MAX_AGE_DAYS = 60      # an uploaded event older than this is dropped
 STOP_FUTURE_SLACK = 300     # seconds: a phone clock this far ahead is clamped to now
