@@ -350,19 +350,20 @@ Starlink lease, the name follows it). The plug's local API needs no hub, cloud a
 ## Remote and YouTube search (`/remote/{key}`, `/screen/{state}`, `/youtube/search`)
 - Needs the pairing of 2026-12-29 (the wide `PERMS` list). An older `tv_key.txt` was paired with fewer permissions:
   the TV refuses these calls until `python tvserver.py pair` is run again (accept the prompt on the TV).
-- **Remote** (home and TV apps, permission `remote`, not a default guest action): arrows, OK, TV Back, TV Home
+- **Remote** (TV apps, permission `remote`, not a default guest action): arrows, OK, TV Back, TV Home
   (sent over the TV's button socket, `getPointerInputSocket`), Play, Pause (`media.controls`), Screen off/on
   (`turnOffScreen`: the sound keeps playing; any remote press turns the screen back on).
   Give it to a token without a new link: `python tvserver.py token allow NAME remote`; new tokens: `token add NAME --remote`.
-- **YouTube search** (TV apps, permission `app`): closes YouTube, waits 3 s, opens it on
+- **YouTube search** (TV apps: the field's button says YouTube; empty field = just open YouTube; permission `app`): closes YouTube, waits 3 s, opens it on
   `https://www.youtube.com/tv#/search?q=...`. YouTube ignores the link while it is running; `/results?search_query=`
-  hangs on the logo (both tested 2026-12-29).
+  hangs on the logo (both tested 2026-12-29). Netflix and Prime Video: no search. Their links (web search URL; Netflix's
+  `m=...&source_type=4`; also sent while running) all end on the profile screen or home, never on results (tested 2026-12-29).
 - Not offered: typing (`ime/insertText` gets no answer in YouTube, which draws its own keyboard), firmware version (refused
   even with `READ_UPDATE_INFO`), channels (none scanned), sound output switch (waiting for a soundbar; the TV switches
   outputs but will not list them), message pop-ups (work, `createToast`; not wanted).
 
 ## Message on the TV (`POST /message`, `GET /message`, permission `message`)
-- Home > **Message on the TV**: a text (up to 200 characters) and how they answer: no answer (a pop-up with OK),
+- TV apps > **Message on the TV**: a text (up to 200 characters) and how they answer: no answer (a pop-up with OK),
   Yes / No, or 2 to 4 own choices (up to 20 characters each). A new message replaces one still waiting.
 - The pop-up (`createAlert`) stays until a button is pressed. A button can only run something on the TV, so each choice
   opens a different rarely used app (`MESSAGE_MARKERS`: Media Player, Memory Care, Sports, LG Gallery+). A second TV

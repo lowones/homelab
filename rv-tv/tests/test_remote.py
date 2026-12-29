@@ -41,9 +41,16 @@ check("new pairing list has the button, screen and close permissions",
 check("remote is not a default guest action", "remote" not in tv.GUEST_ACTIONS and "remote" in tv.ALL_ACTIONS)
 
 page = tv.GUEST_PAGE
-check("home has a Remote button on the remote permission",
-      'data-act="remote" onclick="view(\'remote\')">Remote</button>' in page and 'id="v-remote"' in page)
-check("TV apps has the YouTube search form", 'onsubmit="ytSearch(event)"' in page and 'id="ytq"' in page)
+apps = page[page.index('<div id="v-apps"'):page.index('<div id="v-remote"')]
+home = page[page.index('<div id="v-main"'):page.index('<div id="v-msg"')]
+check("TV apps has the Remote button (on the remote permission), home does not",
+      'data-act="remote" onclick="view(\'remote\')">Remote</button>' in apps and "view('remote')" not in home
+      and 'id="v-remote"' in page)
+check("TV apps: one search field, its button says YouTube; no separate YouTube button",
+      'onsubmit="ytSearch(event)"' in apps and 'id="ytq"' in apps and "<button>YouTube</button>" in apps
+      and "/app/youtube.leanback.v4','Opening YouTube" not in apps)
+check("home: Bedroom and TV apps share a row", 'onclick="lightTap(\'bedroom\')">Bedroom</button>\n <button data-act="app" onclick="view(\'apps\')">TV apps</button>' in home)
+check("an empty search just opens YouTube", "if(!q){go('/app/youtube.leanback.v4'" in page)
 check("view() knows the remote page", "remote:'Remote'" in page)
 
 calls, presses = [], []
