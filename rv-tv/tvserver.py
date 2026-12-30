@@ -364,6 +364,8 @@ def need(action):
 @asynccontextmanager
 async def lifespan(_app):
     _away["task"] = asyncio.get_running_loop().create_task(away_loop())
+    if DISH_ON:
+        _dish["task"] = asyncio.get_running_loop().create_task(dish_loop())
     if UPS_HOST:
         _ups["task"] = asyncio.get_running_loop().create_task(ups_loop())
         await ups_log_start()
@@ -371,6 +373,8 @@ async def lifespan(_app):
     if _ups_log["transport"]:
         _ups_log["transport"].close()
     _away["task"].cancel()
+    if _dish.get("task"):
+        _dish["task"].cancel()
     if _ups.get("task"):
         _ups["task"].cancel()
     kiosk_stop()          # closing the service also closes the dashboard it opened
@@ -3689,6 +3693,61 @@ async def nettest_compare(days: int = Query(None, ge=1, le=3650), who: Who = Dep
     return HTMLResponse(page, headers={"Cache-Control": "no-store"})
 
 
+# ---- Tools > Network test > Dish: the Starlink dish's own stats (starlink.py, via grpcurl) ---------------------------
+# The dish keeps its event log (outages, packet-loss spells, alerts) only since its last reboot, so it is copied to
+# .run/dish_events.jsonl every DISH_POLL_S; the page shows the last 24 hours from that copy.
+DISH_ON = os.environ.get("TV_DISH", "on").lower() != "off"
+DISH_POLL_S = 600
+_dish = {"task": None, "error": None}
+
+
+def dish_log_path():
+    return RUN_DIR / "dish_events.jsonl"
+
+
+def starlink_mod():
+    """starlink.py next to this file (standard library only), imported on first use."""
+    if str(BASE) not in sys.path:
+        sys.path.insert(0, str(BASE))
+    import starlink
+    return starlink
+
+
+async def dish_loop():
+    await asyncio.sleep(60)                  # not at start-up: a restart should not wait on the dish
+    while True:
+        try:
+            n = await asyncio.get_running_loop().run_in_executor(None, starlink_mod().poll, dish_log_path())
+            if _dish["error"] or n:
+                log.info("dish: %d new event(s) saved%s", n, " (dish answering again)" if _dish["error"] else "")
+            _dish["error"] = None
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            if str(e) != _dish["error"]:
+                log.warning("dish: %s", e)
+            _dish["error"] = str(e)
+        await asyncio.sleep(DISH_POLL_S)
+
+
+@app.get("/tools/dish")
+async def tools_dish(who: Who = Depends(need(("nettest", "display")))):
+    """The dish now (view blocked, alerts, alignment, delay to Starlink) and its last 24 hours of events."""
+    sl = starlink_mod()
+    loop = asyncio.get_running_loop()
+    out = {"error": None, "status": None}
+    try:
+        out["status"] = await loop.run_in_executor(None, sl.status)
+    except Exception as e:
+        out["error"] = str(e)[:200]
+    rec = sl.recent(24, dish_log_path())
+    out.update(outages=rec["outages"], outage_seconds=rec["outage_seconds"], by_cause=rec["by_cause"],
+               events=[dict(e, words=sl.event_words(e["reason"])) for e in rec["events"][:8]],
+               event_count=len(rec["events"]), alert_words=[sl.alert_words(a) for a in (out["status"] or {}).get("alerts", [])],
+               poll_error=_dish["error"])
+    return out
+
+
 # ---- Tools > Network test > Set location: name the campground the dish is at and tag the runs done there ----------
 SITE_PARK_RANGE_M = float(os.environ.get("TV_SITE_PARK_RANGE_M", "2000"))     # car spots this close to the Mac are offered
 SITE_PARKS_MAX = 5
@@ -6149,6 +6208,20 @@ form button{padding:12px 14px}
 </div>
 <div class="note" id="nt-site"></div>
 <div class="grid">
+ <button class="wide" data-act="nettest" onclick="dishShow()">Dish</button>
+</div>
+<div class="res" id="dish-res" hidden>
+ <div class="v" id="dish-head"></div>
+ <div class="sub" id="dish-sub"></div>
+ <div class="tiles">
+  <div>View blocked<b id="dish-obs"></b></div>
+  <div>To Starlink<b id="dish-pop"></b></div>
+  <div>Outages 24 h<b id="dish-out"></b></div>
+  <div>Pointing<b id="dish-az"></b></div>
+ </div>
+ <ul id="dish-ev"></ul>
+</div>
+<div class="grid">
  <button data-act="tools" onclick="view('tools')">Back</button>
  <button data-act="tools" onclick="home()">Home</button>
 </div>
@@ -6776,6 +6849,35 @@ function ntRender(j){
   if(j.running)show('Network test running...');
   else if(j.error)show('The test did not run: '+j.error);
   else show(L?'Last test is below.':'No test yet. Press Start.');
+}
+async function dishShow(){
+  var box=document.getElementById('dish-res');
+  show('Asking the dish...');
+  try{
+    var r=await api('GET','/tools/dish');
+    if(!r.ok){show('Dish stats unavailable ('+(r.j.detail||r.status)+')');return}
+    var j=r.j,s=j.status;box.hidden=false;
+    if(!s){ntSet('dish-head','\u26a0\ufe0f Dish not answering');ntSet('dish-sub',j.error||'');}
+    else{
+      var ok=s.ready&&!s.disabled&&!(j.alert_words||[]).length;
+      ntSet('dish-head',(ok?'\u2705 ':'\u26a0\ufe0f ')+(s.ready?'Dish connected':'Dish not ready')+((j.alert_words||[]).length?': '+j.alert_words.join(', '):''));
+      var up=s.uptime_s||0,d=Math.floor(up/86400),h=Math.floor(up%86400/3600);
+      ntSet('dish-sub','Up '+(d?d+' d ':'')+h+' h \u00b7 software '+(s.software||'?')+' \u00b7 '+(s.gps_sats||0)+' GPS satellites');
+      ntSet('dish-obs',ntNum(s.obstructed_pct,' %',2));ntSet('dish-pop',ntNum(s.pop_rtt_ms,' ms'));
+      var off=s.azimuth_off_deg;
+      ntSet('dish-az',off==null?'-':(Math.abs(off)<5?'on target':Math.abs(Math.round(off))+'\u00b0 off'));
+    }
+    var bc=j.by_cause||{},parts=Object.keys(bc).map(function(k){return bc[k]+' '+k});
+    ntSet('dish-out',String(j.outages||0));
+    var ul=document.getElementById('dish-ev');ul.textContent='';
+    if(parts.length){var li=document.createElement('li');li.textContent='Outages: '+parts.join(', ')+' ('+ntNum(j.outage_seconds,' s',1)+' in all).';ul.appendChild(li)}
+    (j.events||[]).slice(0,5).forEach(function(e){
+      var li=document.createElement('li');
+      li.textContent=new Date(e.start*1000).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})+': '+e.words+' ('+ntNum(e.seconds,' s',1)+')';
+      ul.appendChild(li)});
+    if(j.event_count>5){var li=document.createElement('li');li.textContent=(j.event_count-5)+' more in the last 24 h.';ul.appendChild(li)}
+    show(s?'Dish stats are below.':'The dish did not answer.');
+  }catch(e){show('Cannot reach the TV box. Are you on the RV Wi-Fi?')}
 }
 async function ntRefresh(){
   try{

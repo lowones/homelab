@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TESTS = ROOT / "tests"
 TMP = Path(tempfile.mkdtemp(prefix="rvtv-nettest-"))
-os.environ.update(TV_NETTEST_SPEED="off", TV_ENV_FILE=str(TMP / "none.env"), TV_NETTEST_DIR=str(TMP / "runs"),
+os.environ.update(TV_NETTEST_SPEED="off", TV_NETTEST_DISH="off", TV_ENV_FILE=str(TMP / "none.env"), TV_NETTEST_DIR=str(TMP / "runs"),
                   TV_LOCATION_FILE=str(TMP / "location.raw"))
 spec = importlib.util.spec_from_file_location("nettest", ROOT / "nettest.py")
 nt = importlib.util.module_from_spec(spec)

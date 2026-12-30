@@ -28,6 +28,7 @@ Config (flags win; otherwise tv.env or the environment):
                       servers are far away, so only their loss, jitter and dropouts count)
   TV_NETTEST_SPEED    off: skip the speed check (download and upload, after the test, from Cloudflare)
   TV_NETTEST_SPEED_BASE   speed-test server (default https://speed.cloudflare.com: /__down and /__up)
+  TV_NETTEST_DISH     off: do not read the Starlink dish's own stats for the run (starlink.py, TV_DISH_ADDR)
   TV_NETTEST_DIR      where runs are saved (default .run/nettest next to this file)
   TV_NETTEST_PING_BIN / TV_NETTEST_IPERF_BIN   override the binaries (used by the tests)
 
@@ -528,6 +529,64 @@ class IperfProbe(Probe):
 
 
 # ====================================================================================================
+# the Starlink dish's own view of the run (starlink.py): its delay to Starlink's ground station and its outages
+# ====================================================================================================
+def starlink_mod():
+    if str(BASE) not in sys.path:
+        sys.path.insert(0, str(BASE))
+    import starlink
+    return starlink
+
+
+def dish_read(started, seconds):
+    """-> (summary dict for result.json, the parsed history to save) for [started, started + seconds]. Never raises:
+    no dish (not on Starlink, grpcurl missing) is {'error': ...}."""
+    if os.environ.get("TV_NETTEST_DISH", "").lower() == "off":
+        return None, None
+    try:
+        sl = starlink_mod()
+        hist = sl.history()
+        d = sl.window(hist, started, started + seconds)
+        try:
+            st = sl.status()
+            d.update(obstructed_pct=st["obstructed_pct"], alerts=st["alerts"], azimuth_off_deg=st.get("azimuth_off_deg"),
+                     software=st["software"])
+        except sl.DishError as e:
+            d["status_error"] = str(e)
+        return d, hist
+    except Exception as e:                 # DishError, or anything odd in the reply
+        return {"error": str(e)[:200]}, None
+
+
+def dish_outage_at(dish, start_s, seconds, slack=2.0):
+    """The dish outage overlapping [start_s, start_s + seconds] of the run (seconds from its start), or None."""
+    for o in (dish or {}).get("outages") or []:
+        if o["offset_s"] <= start_s + seconds + slack and o["offset_s"] + o["seconds"] >= start_s - slack:
+            return o
+    return None
+
+
+def dish_notes(dish, started):
+    """Notes from the dish's stats (measurements, kept as they are by rescore)."""
+    if not dish:
+        return []
+    if dish.get("error"):
+        return ["Dish stats not read: %s." % dish["error"]]
+    sl = starlink_mod()
+    out = []
+    outs = dish.get("outages") or []
+    if outs:
+        out.append("The dish had %d outage%s during the test: %s." % (len(outs), "" if len(outs) == 1 else "s", "; ".join(
+            "%s %.1f s at %s" % (sl.CAUSES.get(o["cause"], o["cause"].lower()), o["seconds"], clock(started, o["offset_s"]))
+            for o in outs[:3])))
+    if (dish.get("obstructed_pct") or 0) >= 1.0:
+        out.append("The dish's view is %.1f%% blocked (trees, roof): expect short dropouts." % dish["obstructed_pct"])
+    for a in dish.get("alerts") or []:
+        out.append("Dish alert: %s." % sl.alert_words(a))
+    return out
+
+
+# ====================================================================================================
 # speed check: after the test, how fast the line is each way (is there room for two calls, a stream, uploads)
 # ====================================================================================================
 SPEED_UA = "rv-nettest/1"
@@ -805,10 +864,22 @@ def clock(started, offset_s):
     return datetime.datetime.fromtimestamp(started + offset_s).strftime("%-I:%M %p").lstrip("0")
 
 
-def why_sentence(rank, usable, spans, started, near):
-    """One line naming what decided the verdict."""
+def why_sentence(rank, usable, spans, started, near, dish=None):
+    """One line naming what decided the verdict (and, with the dish's stats, whether the dish caused a dropout)."""
     if not usable:
         return ""
+    s = _why(rank, usable, spans, started, near)
+    longest = max(spans, key=lambda x: x[1]) if spans else None
+    if s and dish and not dish.get("error") and longest and longest[1] >= OUTAGE_MARGINAL:
+        o = dish_outage_at(dish, longest[0], longest[1])
+        if o:
+            s = s.rstrip(".") + ". The dish reported it: %s." % starlink_mod().CAUSES.get(o["cause"], o["cause"].lower())
+        elif dish.get("covered_s", 0) >= dish.get("wanted_s", 0) - 2:      # the dish's 15 min held the whole run
+            s = s.rstrip(".") + ". The dish stayed connected, so look at the RV network (Wi-Fi, router) or past Starlink."
+    return s
+
+
+def _why(rank, usable, spans, started, near):
     longest = max(spans, key=lambda s: s[1]) if spans else None
     # targets that set the verdict, nearby ones first (a far server's numbers explain less about calls)
     bad = sorted([t for t in usable if t["rank"] == rank and t["reasons"]], key=lambda t: is_far(t))
@@ -840,7 +911,7 @@ def why_sentence(rank, usable, spans, started, near):
 DERIVED_NOTE = re.compile(r"hit most targets at the same moment|is weaker than the rest|^Most affected:|^Upload |^Speed check")
 
 
-def judge(targets, sent, base_notes, started=None):
+def judge(targets, sent, base_notes, started=None, dish=None):
     """-> (overall, notes): the verdict for the run and the sentences explaining it. A pure function of the
     per-target summaries, so saved runs can be judged again (rescore)."""
     notes = list(base_notes)
@@ -880,11 +951,11 @@ def judge(targets, sent, base_notes, started=None):
             if bad:
                 notes.append("Most affected: %s." % "; ".join("%s (%s)" % (t["name"], ", ".join(t["reasons"])) for t in bad[:3]))
     overall["dropouts"] = {"events": len(drops), "longest_s": longest_common}
-    overall["why"] = why_sentence(overall["rank"], usable, spans, started, near)
+    overall["why"] = why_sentence(overall["rank"], usable, spans, started, near, dish)
     return overall, notes
 
 
-def build_result(run_id, started, duration, elapsed, partial, plan, probes_by_target, kbps, iperf_note):
+def build_result(run_id, started, duration, elapsed, partial, plan, probes_by_target, kbps, iperf_note, dish=None):
     sent = duration if not partial else max(1, min(duration, int(elapsed) - 1))
     # the link's UDP jitter first, so targets without their own UDP stream can use it
     first = [summarize_target(e, probes_by_target[e["name"]], sent) for e in plan]
@@ -903,14 +974,15 @@ def build_result(run_id, started, duration, elapsed, partial, plan, probes_by_ta
     if fix is None or fix["lat"] is None:
         base.append("No fresh location fix, so this run has no %s. It still counts in the history, just without a map point."
                     % ("place or coordinates" if fix is None else "coordinates"))
-    overall, notes = judge(targets, sent, base, started)
+    base += dish_notes(dish, started)
+    overall, notes = judge(targets, sent, base, started, dish)
     return {"version": 4, "id": run_id, "started": started, "duration_s": duration, "sent": sent,
             "elapsed_s": round(elapsed, 1), "partial": partial, "host": platform.node(),
             "place": fix["place"] if fix else None,
             "geo": {"lat": fix["lat"], "lon": fix["lon"], "accuracy_m": fix["accuracy_m"], "fix_age_s": fix["age_s"]}
                    if fix and fix["lat"] is not None else None,
             "site": site_tag_for_fix(fix),
-            "udp_kbps": kbps, "targets": targets, "overall": overall, "notes": notes,
+            "udp_kbps": kbps, "targets": targets, "overall": overall, "notes": notes, "dish": dish,
             "thresholds": {"good": GOOD, "marginal": MARGINAL, "outage_marginal_s": OUTAGE_MARGINAL,
                            "outage_poor_s": OUTAGE_POOR}}
 
@@ -926,7 +998,7 @@ def rescore(r):
         t.setdefault("far", is_far(t))
         score_target(t, link, near)
     base = [n for n in r.get("notes", []) if not DERIVED_NOTE.search(n)]
-    r["overall"], r["notes"] = judge(r["targets"], r.get("sent") or r["duration_s"], base, r.get("started"))
+    r["overall"], r["notes"] = judge(r["targets"], r.get("sent") or r["duration_s"], base, r.get("started"), r.get("dish"))
     r["notes"] += speed_notes(r.get("speed"))
     r["version"] = max(r.get("version", 1), 4)
     return r
@@ -1179,6 +1251,10 @@ def run_test(args, say=print):
         for p in probes:
             p.join(timeout=5)
     elapsed = time.time() - started          # partial means interrupted (Ctrl-C, SIGTERM), not "probes ended early"
+    sent_s = duration if not partial else max(1, min(duration, int(elapsed) - 1))
+    dish, dish_hist = dish_read(started, sent_s)
+    if dish_hist:
+        (out_dir / "raw" / "dish-history.json").write_text(json.dumps(dish_hist))
     speed = None
     try:
         if not partial and not args.no_speed and os.environ.get("TV_NETTEST_SPEED", "").lower() != "off":
@@ -1195,7 +1271,7 @@ def run_test(args, say=print):
         for kind, p in by_target[e["name"]].items():
             if p.raw:
                 (out_dir / "raw" / ("%s-%s.%s" % (kind, e["name"], "json" if kind == "udp" else "txt"))).write_text(p.raw)
-    result = build_result(run_id, started, duration, elapsed, partial, plan, by_target, kbps, iperf_note)
+    result = build_result(run_id, started, duration, elapsed, partial, plan, by_target, kbps, iperf_note, dish)
     if speed:
         result["speed"] = speed
         result["notes"] += speed_notes(speed)
@@ -1226,6 +1302,10 @@ def print_summary(r, out_dir, say=print):
     say("%s  call quality %.1f / 5   %s%s" % (o["verdict"], o["mos"], o["summary"], "   (stopped early)" if r["partial"] else ""))
     if o.get("why"):
         say(o["why"])
+    dk = r.get("dish") or {}
+    if dk.get("pop_rtt_avg") is not None:
+        say("dish: %s ms to Starlink (95th %s), %d outage(s), view blocked %s%%" % (
+            fmt(dk["pop_rtt_avg"]), fmt(dk.get("pop_rtt_p95")), len(dk.get("outages") or []), fmt(dk.get("obstructed_pct"), "", 2)))
     sp = r.get("speed")
     if sp:
         say("speed: download %s, upload %s (%s)" % (fmt(sp.get("down_mbps"), " Mbit/s", 1), fmt(sp.get("up_mbps"), " Mbit/s", 1), sp.get("server")))
@@ -1471,6 +1551,10 @@ def render_report(r, history=None):
         sp = r.get("speed") or {}
         if sp.get("down_mbps") is not None or sp.get("up_mbps") is not None:
             tiles += [("Download", fmt(sp.get("down_mbps"), "", 0), " Mbit/s"), ("Upload", fmt(sp.get("up_mbps"), "", 1), " Mbit/s")]
+        dk = r.get("dish") or {}
+        if dk.get("pop_rtt_avg") is not None:
+            tiles += [("Dish to Starlink", fmt(dk["pop_rtt_avg"], "", 0), " ms avg"),
+                      ("Dish outages", "%d" % len(dk.get("outages") or []), "")]
         out.append('<div class="tiles">%s</div>' % "".join(
             '<div class="tile"><div class="l">%s</div><div class="v">%s<small>%s</small></div></div>' % (esc(a), esc(b), esc(c)) for a, b, c in tiles))
         far = [t["name"] for t in usable if is_far(t)]

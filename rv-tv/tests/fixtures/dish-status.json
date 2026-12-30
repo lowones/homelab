@@ -1,0 +1,96 @@
+{
+ "apiVersion": "45",
+ "dishGetStatus": {
+  "deviceInfo": {
+   "id": "ut00000000-00000000-00000000",
+   "hardwareVersion": "rev4_prod1",
+   "softwareVersion": "2026.12.07.mr92983.2",
+   "countryCode": "US",
+   "utcOffsetS": -28800,
+   "bootcount": 316,
+   "generationNumber": "0",
+   "buildId": "00000000-0000-0000-0000-000000000000.user_rev4_prod1.release"
+  },
+  "deviceState": {
+   "uptimeS": "620831"
+  },
+  "secondsToFirstNonemptySlot": 1798023000.0,
+  "obstructionStats": {
+   "fractionObstructed": 0.00040832994,
+   "validS": 620780,
+   "avgProlongedObstructionIntervalS": "NaN",
+   "timeObstructed": 1.3531345e-06,
+   "patchesValid": 4898,
+   "mapValid": true
+  },
+  "alerts": {
+   "lowerSignalThanPredicted": true
+  },
+  "downlinkThroughputBps": 96712.26,
+  "uplinkThroughputBps": 2203368.5,
+  "popPingLatencyMs": 17.8546,
+  "boresightAzimuthDeg": -29.873924,
+  "boresightElevationDeg": 69.543526,
+  "gpsStats": {
+   "gpsValid": true,
+   "gpsSats": 10,
+   "pntFilterConvergenceState": "FILTER_CONVERGED"
+  },
+  "ethSpeedMbps": 1000,
+  "isSnrAboveNoiseFloor": true,
+  "readyStates": {
+   "scp": true,
+   "l1l2": true,
+   "xphy": true,
+   "aap": true,
+   "rf": true
+  },
+  "classOfService": "CONSUMER",
+  "softwareUpdateState": "IDLE",
+  "hasActuators": "HAS_ACTUATORS_NO",
+  "disablementCode": "OKAY",
+  "hasSignedCals": true,
+  "softwareUpdateStats": {
+   "softwareUpdateState": "IDLE",
+   "softwareUpdateProgress": 1
+  },
+  "alignmentStats": {
+   "hasActuators": "HAS_ACTUATORS_NO",
+   "tiltAngleDeg": 19.123661,
+   "boresightAzimuthDeg": -29.873924,
+   "boresightElevationDeg": 69.543526,
+   "attitudeEstimationState": "FILTER_CONVERGED",
+   "attitudeUncertaintyDeg": 0.46144298,
+   "desiredBoresightAzimuthDeg": -43.037075,
+   "desiredBoresightElevationDeg": 64.58017
+  },
+  "initializationDurationSeconds": {
+   "attitudeInitialization": 32,
+   "burstDetected": 30,
+   "ekfConverged": 32,
+   "firstCplane": 35,
+   "firstPopPing": 49,
+   "gpsValid": 32,
+   "initialNetworkEntry": 34,
+   "networkSchedule": 37,
+   "rfReady": 29,
+   "stableConnection": 50
+  },
+  "secondsUntilSwupdateRebootPossible": -1,
+  "plcStats": {
+   "port1Stats": {},
+   "port2Stats": {},
+   "port3Stats": {}
+  },
+  "upsuStats": {},
+  "dlBandwidthRestrictedReason": "NO_LIMIT",
+  "ulBandwidthRestrictedReason": "NO_LIMIT",
+  "apsStats": {},
+  "natFlag": "NAT_DISABLED",
+  "signalQuality": 1,
+  "powerSourceStats": {
+   "batteryStats": {},
+   "usbcStats": {}
+  }
+ }
+}
