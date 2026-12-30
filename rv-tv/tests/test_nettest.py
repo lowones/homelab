@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TESTS = ROOT / "tests"
 TMP = Path(tempfile.mkdtemp(prefix="rvtv-nettest-"))
-os.environ.update(TV_ENV_FILE=str(TMP / "none.env"), TV_NETTEST_DIR=str(TMP / "runs"),
+os.environ.update(TV_NETTEST_SPEED="off", TV_ENV_FILE=str(TMP / "none.env"), TV_NETTEST_DIR=str(TMP / "runs"),
                   TV_LOCATION_FILE=str(TMP / "location.raw"))
 spec = importlib.util.spec_from_file_location("nettest", ROOT / "nettest.py")
 nt = importlib.util.module_from_spec(spec)
@@ -78,7 +78,7 @@ r, why = nt.verdict_for(5.0, 5, 40, 4.0, 0)
 check("verdict poor on loss", r == 2, (r, why))
 r, why = nt.verdict_for(0.0, 45, 40, 4.2, 0)
 check("verdict marginal on jitter", r == 1 and "45 ms jitter" in why, (r, why))
-r, why = nt.verdict_for(0.0, 5, 400, 4.2, 0)
+r, why = nt.verdict_for(0.0, 5, 450, 4.2, 0)
 check("verdict poor on round trip", r == 2, (r, why))
 r, why = nt.verdict_for(0.0, 5, 40, 4.4, 3)
 check("3 s dropout is marginal", r == 1 and any("3 s dropout" in w for w in why), (r, why))
@@ -397,7 +397,7 @@ if lines:
     h0 = json.loads(lines[0])
     first = json.loads(sorted(runs1.glob("*/result.json"))[0].read_text())
     check("history: place, coordinates and accuracy are logged", h0["place"] == "Cloverdale, OR" and h0["lat"] == 45.0 and h0["lon"] == -123.9 and h0["accuracy_m"] == 60, h0)
-    check("history: result.json carries the geo tag", first["geo"]["lat"] == 45.0 and first["geo"]["accuracy_m"] == 60 and first["version"] == 3, first.get("geo"))
+    check("history: result.json carries the geo tag", first["geo"]["lat"] == 45.0 and first["geo"]["accuracy_m"] == 60 and first["version"] == 4, first.get("geo"))
     check("history: 12 s run -> two 10 s points, four series", all(len(h0["bins"][k]) == 2 for k in ("p50", "p95", "jitter", "loss")) and h0["bin_s"] == 10, h0["bins"])
     check("history: marked short, with the verdict numbers", h0["short"] and h0["verdict"] and h0["mos"] and h0["targets"] and h0["id"] == first["id"], h0)
 nt.RUN_DIR = runs1
@@ -458,6 +458,114 @@ cp = run_tool(["compare", "--out", str(TMP / "x" / "c.html")], runs1)
 check("compare --out", (TMP / "x" / "c.html").exists(), cp.stdout)
 cp = run_tool(["compare"], TMP / "empty-runs")
 check("compare with no runs says so and exits 2", cp.returncode == 2, (cp.returncode, cp.stdout))
+
+# ---- 2026-12-30 retool: near/far delay, Why line, iperf3 sign-in, speed check ----------------------------------------
+def synth(name, series, far=None, port=None, udp=None):
+    t = {"name": name, "host": name, "port": port, "slot": 0, "rtt": nt.rtt_stats(series, "ping"), "udp": udp,
+         "errors": [], "no_data": False}
+    if far is not None:
+        t["far"] = far
+    return t
+
+
+starlink = [40.0 + (i % 10) * 13 for i in range(120)]          # 40..157 ms, Starlink-like: p95 ~157
+far_series = [160.0 + (i % 10) * 12 for i in range(120)]       # a server 3,000 km away: p95 ~270
+check("Starlink's normal delay is GOOD now (was MARGINAL at 150 ms)",
+      nt.score_target(synth("meet", starlink, far=False))["verdict"] == "GOOD")
+t = nt.score_target(synth("lowones", far_series, far=True), None, 90.0)
+check("a far target's delay does not cost a level", t["verdict"] == "GOOD" and t["metrics"]["far"], t.get("reasons"))
+t2 = nt.score_target(synth("lowones", far_series, far=False))
+check("the same delay on a near target does", t2["verdict"] == "MARGINAL", t2.get("reasons"))
+check("far target's call score uses the nearby round trip", t["metrics"]["mos"] >= t2["metrics"]["mos"], (t["metrics"]["mos"], t2["metrics"]["mos"]))
+check("old saved runs: the iperf3 server (port 5201) counts as far", nt.is_far({"port": 5201, "udp": None}) and
+      not nt.is_far({"port": 443, "udp": None}) and nt.is_far({"udp": {"up": {}}}))
+os.environ["TV_NETTEST_NEAR"] = "vps"
+check("TV_NETTEST_NEAR makes an iperf3 server near",
+      nt.summarize_target({"name": "vps", "host": "h", "port": 5201, "slot": 0, "kind": "iperf"}, {}, 0)["far"] is False)
+del os.environ["TV_NETTEST_NEAR"]
+check("iperf3 servers are far by default",
+      nt.summarize_target({"name": "vps", "host": "h", "port": 5201, "slot": 0, "kind": "iperf"}, {}, 0)["far"] is True)
+
+near = [nt.score_target(synth(n, starlink, far=False)) for n in ("cloudflare", "meet", "zoom")]
+fart = nt.score_target(synth("lowones", far_series, far=True), None, nt.link_rtt(near))
+o, notes = nt.judge(near + [fart], 120, [], 1790000000)
+check("overall delay comes from the near targets only", o["rtt_p95"] < 200, o["rtt_p95"])
+check("Why line for a good run names delay, loss, dropouts", o["why"].startswith("Why: delay is fine") and "no loss" in o["why"], o["why"])
+
+gap = list(starlink)
+for i in range(60, 66):
+    gap[i] = None
+drop = [nt.score_target(synth(n, gap, far=False)) for n in ("cloudflare", "meet", "zoom")]
+o, _ = nt.judge(drop, 120, [], 1790000000)
+at = nt.clock(1790000000, 60)
+check("dropout spans: start and length", nt.common_dropout_spans(drop, 120) == [(60, 6)], nt.common_dropout_spans(drop, 120))
+check("Why line names the dropout and its time", "6 s dropout" in o["why"] and at in o["why"], o["why"])
+check("common_dropouts still gives lengths", nt.common_dropouts(drop, 120) == [6])
+
+os.environ.update(TV_NETTEST_IPERF_USER="rvtv", TV_NETTEST_IPERF_PUBKEY="/k/pub.pem", TV_NETTEST_IPERF_PASSWORD="pw")
+pr = nt.IperfProbe({"name": "v", "host": "h", "port": 5201}, 10, threading.Event(), "iperf3", {"bidir": True}, 3000, TMP)
+cmd = pr.command(True)
+check("iperf3 sign-in: username and key on the command line", cmd[-4:] == ["--username", "rvtv", "--rsa-public-key-path", "/k/pub.pem"], cmd)
+check("iperf3 sign-in: the password is never on the command line", "pw" not in cmd and nt.iperf_env()["IPERF3_PASSWORD"] == "pw")
+for k in ("TV_NETTEST_IPERF_USER", "TV_NETTEST_IPERF_PUBKEY", "TV_NETTEST_IPERF_PASSWORD"):
+    del os.environ[k]
+check("no sign-in when not configured", nt.iperf_auth_args() == [] and "IPERF3_PASSWORD" not in nt.iperf_env())
+
+# speed check against a local stand-in for speed.cloudflare.com
+import http.server
+
+
+class SpeedHandler(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        n = int(self.path.split("bytes=")[1])
+        self.send_response(200)
+        self.send_header("Content-Length", str(n))
+        self.end_headers()
+        chunk = b"x" * 65536
+        try:
+            while n > 0:
+                self.wfile.write(chunk[:min(n, 65536)])
+                n -= 65536
+        except OSError:
+            pass
+
+    def do_POST(self):
+        n = int(self.headers["Content-Length"])
+        while n > 0:
+            n -= len(self.rfile.read(min(n, 65536)))
+        self.send_response(200)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+
+hs = http.server.ThreadingHTTPServer(("127.0.0.1", 0), SpeedHandler)
+hs.handle_error = lambda *a: None            # the client hangs up mid-download on purpose
+threading.Thread(target=hs.serve_forever, daemon=True).start()
+os.environ["TV_NETTEST_SPEED_BASE"] = "http://127.0.0.1:%d" % hs.server_address[1]
+sp = nt.speed_check(seconds=1, streams=2)
+check("speed check: both directions measured", sp["error"] is None and sp["down_mbps"] > 1 and sp["up_mbps"] > 1, sp)
+hs.shutdown()
+os.environ["TV_NETTEST_SPEED_BASE"] = "http://127.0.0.1:1"
+sp = nt.speed_check(seconds=1, streams=1)
+check("speed check: no server is an error, not a crash", sp["down_mbps"] is None and sp["error"], sp)
+del os.environ["TV_NETTEST_SPEED_BASE"]
+check("speed notes: low upload", nt.speed_notes({"down_mbps": 50, "up_mbps": 2.0})[0].startswith("Upload 2.0"))
+check("speed notes: one call only", "not two" in nt.speed_notes({"down_mbps": 50, "up_mbps": 4.5})[0])
+check("speed notes: plenty says nothing", nt.speed_notes({"down_mbps": 150, "up_mbps": 19}) == [])
+check("speed notes are redone by rescore", all(nt.DERIVED_NOTE.search(n) for n in
+      nt.speed_notes({"up_mbps": 2.0}) + nt.speed_notes({"error": "x", "down_mbps": None, "up_mbps": None})))
+r0 = {"id": "x", "started": 1790000000, "duration_s": 120, "sent": 120, "targets": [dict(t) for t in near] +
+      [synth("oracle", far_series, port=5201)], "notes": ["Upload 2.0 Mbit/s is below"], "speed": {"down_mbps": 50, "up_mbps": 2.0}}
+r0 = nt.rescore(r0)
+check("rescore: an old oracle run is judged on near delay, speed note kept once",
+      r0["overall"]["verdict"] == "GOOD" and sum(n.startswith("Upload") for n in r0["notes"]) == 1 and r0["version"] == 4,
+      (r0["overall"]["verdict"], r0["notes"]))
+
 
 srv.close()
 shutil.rmtree(TMP, ignore_errors=True)

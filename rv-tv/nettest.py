@@ -22,7 +22,12 @@ Config (flags win; otherwise tv.env or the environment):
   TV_NETTEST_PING     name=host,...          ping-only targets (default cloudflare=1.1.1.1,google=8.8.8.8)
   TV_NETTEST_TCP      name=host:port,...     TCP-connect targets (default meet, zoom, teams on :443)
   TV_NETTEST_SECONDS  test length (default 600)
-  TV_NETTEST_KBPS     UDP stream rate in kbit/s (default 1500)
+  TV_NETTEST_KBPS     UDP stream rate in kbit/s (default 3000, what an HD call sends)
+  TV_NETTEST_IPERF_USER / _PASSWORD / _PUBKEY   iperf3 sign-in (server started with --authorized-users-path)
+  TV_NETTEST_NEAR     names of iperf3 servers whose delay counts in the verdict (default none: iperf3
+                      servers are far away, so only their loss, jitter and dropouts count)
+  TV_NETTEST_SPEED    off: skip the speed check (download and upload, after the test, from Cloudflare)
+  TV_NETTEST_SPEED_BASE   speed-test server (default https://speed.cloudflare.com: /__down and /__up)
   TV_NETTEST_DIR      where runs are saved (default .run/nettest next to this file)
   TV_NETTEST_PING_BIN / TV_NETTEST_IPERF_BIN   override the binaries (used by the tests)
 
@@ -43,6 +48,9 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
+import urllib.request
+import http.client
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
@@ -82,13 +90,19 @@ GRACE = 45                   # seconds after the nominal end to let ping and ipe
 # ---- how the verdict is decided -------------------------------------------------------------------
 # Judgment calls in the range of what Teams and Zoom publish for their network requirements; tune here.
 # A target is only as good as its worst number.
-GOOD = {"loss": 1.0, "jitter": 30.0, "rtt": 150.0, "mos": 4.0}        # all must hold for GOOD
-MARGINAL = {"loss": 3.0, "jitter": 60.0, "rtt": 300.0, "mos": 3.6}    # all must hold for MARGINAL
+# rtt is the round trip at the 95th percentile, to nearby targets only. ITU G.114 puts the limit for a good call at
+# about 150 ms one way, so 300 ms round trip; Starlink's normal 150-160 ms is well inside it (2026-12-30: was 150/300,
+# which made nearly every Starlink run MARGINAL with a 4.4 call score).
+GOOD = {"loss": 1.0, "jitter": 30.0, "rtt": 250.0, "mos": 4.0}        # all must hold for GOOD
+MARGINAL = {"loss": 3.0, "jitter": 60.0, "rtt": 400.0, "mos": 3.6}    # all must hold for MARGINAL
 OUTAGE_MARGINAL = 3          # a dropout this many seconds long makes calls freeze: at least MARGINAL
 OUTAGE_POOR = 8              # this long: calls drop: POOR
 WINDOW = 10                  # seconds, for the "worst 10 s" number
 MIN_LOST = 3                 # fewer lost pings than this is not evidence of a bad path (1 in 60 reads as 1.7 %)
 BIN_S = 10                   # seconds per point in the saved history (what the compare graph plots)
+SPEED_S = 8                  # seconds per direction of the speed check
+SPEED_STREAMS = 4            # parallel connections, so one TCP stream's ramp-up does not hide the line's speed
+UP_HD_MBPS = 3.0             # upload one HD call needs
 SHORT_S = 300                # a run shorter than this is "short": kept in the history, hidden in compare by default
 MAX_COMPARE = 8              # runs drawn at once (one colour each; a 9th would have to repeat a colour)
 VERDICTS = ["GOOD", "MARGINAL", "POOR"]
@@ -449,6 +463,20 @@ def iperf_caps(binary):
             "connect_timeout": "--connect-timeout" in text}
 
 
+def iperf_auth_args():
+    """--username and --rsa-public-key-path when TV_NETTEST_IPERF_USER is set (the password goes in the
+    environment, iperf_env, never on the command line)."""
+    user, key = os.environ.get("TV_NETTEST_IPERF_USER"), os.environ.get("TV_NETTEST_IPERF_PUBKEY")
+    return ["--username", user, "--rsa-public-key-path", key] if user and key else []
+
+
+def iperf_env():
+    env = dict(os.environ)
+    if os.environ.get("TV_NETTEST_IPERF_PASSWORD"):
+        env["IPERF3_PASSWORD"] = os.environ["TV_NETTEST_IPERF_PASSWORD"]
+    return env
+
+
 class IperfProbe(Probe):
     kind = "udp"
 
@@ -466,13 +494,13 @@ class IperfProbe(Probe):
             c.append("--get-server-output")
         if self.caps.get("connect_timeout"):
             c += ["--connect-timeout", "8000"]
-        return c
+        return c + iperf_auth_args()
 
     def run(self):
         for bidir in ([True, False] if self.caps.get("bidir") else [False]):
             try:
                 self.proc = subprocess.Popen(self.command(bidir), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                             universal_newlines=True)
+                                             universal_newlines=True, env=iperf_env())
                 out, err = self.proc.communicate()
             except OSError as e:
                 self.error = "could not run iperf3 (%s)" % e
@@ -497,6 +525,117 @@ class IperfProbe(Probe):
                 self.error = "iperf3 finished but reported no UDP numbers (raw output is saved)"
             self.finished_cleanly = not self.stop.is_set()
             return
+
+
+# ====================================================================================================
+# speed check: after the test, how fast the line is each way (is there room for two calls, a stream, uploads)
+# ====================================================================================================
+SPEED_UA = "rv-nettest/1"
+SPEED_CHUNK = 64 * 1024
+SPEED_UP_BYTES = 2 * 1000 * 1000      # one upload request; the server's reply proves the bytes arrived
+SPEED_DOWN_BYTES = 25 * 1000 * 1000   # one download request (Cloudflare refuses 100 MB and up); repeated until the time is up
+
+
+def _speed_base():
+    return os.environ.get("TV_NETTEST_SPEED_BASE", "https://speed.cloudflare.com").rstrip("/")
+
+
+def _speed_conn(base, timeout):
+    u = urllib.parse.urlsplit(base)
+    cls = http.client.HTTPSConnection if u.scheme == "https" else http.client.HTTPConnection
+    return cls(u.hostname, u.port, timeout=timeout), u.path
+
+
+def _measure(worker, seconds, streams):
+    """Run worker(deadline, counts, i) on `streams` threads; -> (Mbit/s or None, first error). The first second
+    is a warm-up (TCP ramps up), so only bytes after it count."""
+    start = time.time()
+    warm, deadline = start + 1.0, start + 1.0 + seconds
+    counts, errors = [0] * streams, []
+
+    def run(i):
+        try:
+            worker(warm, deadline, counts, i)
+        except (OSError, http.client.HTTPException, ValueError) as e:
+            errors.append(str(e) or e.__class__.__name__)
+    threads = [threading.Thread(target=run, args=(i,), daemon=True) for i in range(streams)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(seconds + 15)
+    took = min(time.time(), deadline) - warm
+    total = sum(counts)
+    if not total or took <= 0:
+        return None, errors[0] if errors else "no data"
+    return round(total * 8 / took / 1e6, 1), None
+
+
+def speed_check(seconds=SPEED_S, streams=SPEED_STREAMS, cancel=None):
+    """-> {'down_mbps','up_mbps','server','seconds','error'}. Download: 25 MB requests one after another per stream,
+    read until the time is up. Upload: 2 MB requests one after another per stream, each counted once the server answers."""
+    base = _speed_base()
+    cancel = cancel or threading.Event()
+
+    def down(warm, deadline, counts, i):
+        conn, path = _speed_conn(base, 10)
+        try:
+            while time.time() < deadline and not cancel.is_set():
+                conn.request("GET", path + "/__down?bytes=%d" % SPEED_DOWN_BYTES, headers={"User-Agent": SPEED_UA})
+                r = conn.getresponse()
+                if r.status != 200:
+                    raise ValueError("download answered %d" % r.status)
+                while time.time() < deadline and not cancel.is_set():
+                    b = r.read(SPEED_CHUNK)
+                    if not b:
+                        break
+                    if time.time() >= warm:
+                        counts[i] += len(b)
+        finally:
+            conn.close()
+
+    body = b"0" * SPEED_UP_BYTES
+
+    def up(warm, deadline, counts, i):
+        conn, path = _speed_conn(base, 10)
+        try:
+            while time.time() < deadline and not cancel.is_set():
+                t0 = time.time()
+                conn.request("POST", path + "/__up", body=body,
+                             headers={"User-Agent": SPEED_UA, "Content-Type": "application/octet-stream"})
+                r = conn.getresponse()
+                r.read()
+                if r.status != 200:
+                    raise ValueError("upload answered %d" % r.status)
+                t1 = time.time()
+                # count the part of this request that fell after the warm-up and before the deadline
+                if t1 > warm and t1 > t0:
+                    share = (min(t1, deadline) - max(t0, warm)) / (t1 - t0)
+                    counts[i] += int(len(body) * max(0.0, min(1.0, share)))
+        finally:
+            conn.close()
+
+    out = {"server": urllib.parse.urlsplit(base).hostname, "seconds": seconds, "streams": streams}
+    out["down_mbps"], e1 = _measure(down, seconds, streams)
+    out["up_mbps"], e2 = (None, "stopped") if cancel.is_set() else _measure(up, seconds, streams)
+    errs = [e for e in (e1 and "download: " + e1, e2 and "upload: " + e2) if e]
+    out["error"] = "; ".join(errs) if errs else None
+    return out
+
+
+def speed_notes(sp):
+    """Notes about the speed check (they start with 'Upload ' or 'Speed check', so rescore can redo them)."""
+    if not sp:
+        return []
+    if sp.get("error") and sp.get("down_mbps") is None and sp.get("up_mbps") is None:
+        return ["Speed check did not work (%s)." % sp["error"]]
+    up = sp.get("up_mbps")
+    if up is None:
+        return ["Speed check: no upload number (%s)." % (sp.get("error") or "no data")]
+    if up < UP_HD_MBPS:
+        return ["Upload %.1f Mbit/s is below the %g an HD call sends: video will drop to low quality." % (up, UP_HD_MBPS)]
+    if up < 2 * UP_HD_MBPS:
+        return ["Upload %.1f Mbit/s: enough for one HD call, not two at once." % up]
+    return []
 
 
 # ====================================================================================================
@@ -536,6 +675,7 @@ def rtt_stats(series, source):
 def summarize_target(entry, probes, sent, link_jitter=None):
     """entry: {'name','host','port','slot'}; probes: {'ping'|'tcp'|'udp': Probe}."""
     t = {"name": entry["name"], "host": entry["host"], "port": entry.get("port"), "slot": entry["slot"],
+         "far": entry.get("kind") == "iperf" and entry["name"] not in near_names(),
          "rtt": None, "udp": None, "errors": [], "no_data": False}
     src = "ping" if "ping" in probes else "tcp" if "tcp" in probes else None
     if src:
@@ -553,6 +693,24 @@ def summarize_target(entry, probes, sent, link_jitter=None):
     return score_target(t, link_jitter)
 
 
+def near_names():
+    return {n.strip() for n in os.environ.get("TV_NETTEST_NEAR", "").split(",") if n.strip()}
+
+
+def is_far(t):
+    """A far target's delay is shown but does not count: it is the distance to that server, not what a call sees
+    (calls go to the nearest Meet/Zoom/Teams edge). Saved runs from before the flag: the iperf3 server was far."""
+    if "far" in t:
+        return bool(t["far"])
+    return bool(t.get("udp")) or t.get("port") == 5201
+
+
+def link_rtt(targets):
+    """The typical round trip of the nearby targets (median of their averages), or None."""
+    return median_of(t["rtt"]["avg"] for t in targets
+                     if not is_far(t) and t.get("rtt") and t["rtt"]["received"] and t["rtt"]["avg"] is not None)
+
+
 def udp_jitter_of(t):
     """Worst-direction jitter of a target's UDP stream, or None."""
     vals = [t["udp"][d]["jitter_ms"] for d in ("up", "down") if t.get("udp") and t["udp"].get(d) and t["udp"][d]["jitter_ms"] is not None]
@@ -566,10 +724,11 @@ def link_udp_jitter(targets):
     return median_of(vals) if vals else None
 
 
-def score_target(t, link_jitter=None):
+def score_target(t, link_jitter=None, near_rtt=None):
     """Fill in metrics, rank, verdict and reasons of a target summary (also used to rescore saved runs).
     Jitter: the target's own UDP stream if it had one; else the link's UDP jitter (marked "link"); else the
-    ping or TCP timing, which can only cost one level."""
+    ping or TCP timing, which can only cost one level. A far target (is_far): its delay does not count, and its
+    call score uses the nearby targets' round trip (near_rtt) when there is one."""
     for k in ("metrics", "rank", "verdict", "reasons"):
         t.pop(k, None)
     t["no_data"] = False
@@ -597,12 +756,13 @@ def score_target(t, link_jitter=None):
     avg = rtt["avg"] if have_rtt else 0.0
     p95 = rtt["p95"] if have_rtt else None
     longest = rtt["longest_lost"] if rtt else 0
-    mos = mos_score(avg, jitter, loss)
-    rank, reasons = verdict_for(max(verdict_losses) if verdict_losses else 0.0, jitter, p95, mos, longest,
-                                jitter_trusted=jitter_from != "rtt")
+    far = is_far(t)
+    mos = mos_score(near_rtt if far and near_rtt is not None else avg, jitter, loss)
+    rank, reasons = verdict_for(max(verdict_losses) if verdict_losses else 0.0, jitter, None if far else p95, mos,
+                                longest, jitter_trusted=jitter_from != "rtt")
     t["metrics"] = {"loss_pct": round(loss, 2), "jitter_ms": round(jitter, 1),
                     "rtt_avg": avg, "rtt_p95": p95, "mos": round(mos, 2), "longest_lost": longest,
-                    "jitter_from": jitter_from}
+                    "jitter_from": jitter_from, "far": far}
     t["rank"], t["verdict"], t["reasons"] = rank, VERDICTS[rank], reasons
     return t
 
@@ -615,25 +775,79 @@ def median_of(vals):
     return vals[n // 2] if n % 2 else (vals[n // 2 - 1] + vals[n // 2]) / 2.0
 
 
-def common_dropouts(targets, sent):
-    """Seconds when at least half of the targets (and at least two) lost the same sample."""
+def common_dropout_spans(targets, sent):
+    """[(start second, length)] of the times when at least half of the targets (and at least two) lost the same
+    sample."""
     series = [t["rtt"]["series"] for t in targets if t.get("rtt") and t["rtt"]["received"]]
     if len(series) < 2 or not sent:
         return []
     need = int(math.ceil(len(series) / 2.0))
-    flags = [sum(1 for s in series if i < len(s) and s[i] is None) >= need for i in range(sent)]
-    return lost_runs([None if f else 0 for f in flags])
+    spans, start = [], None
+    for i in range(sent + 1):
+        hit = i < sent and sum(1 for s in series if i < len(s) and s[i] is None) >= need
+        if hit and start is None:
+            start = i
+        elif not hit and start is not None:
+            spans.append((start, i - start))
+            start = None
+    return spans
 
 
-DERIVED_NOTE = re.compile(r"hit most targets at the same moment|is weaker than the rest|^Most affected:")
+def common_dropouts(targets, sent):
+    """Lengths of the dropouts that hit most targets at once (common_dropout_spans)."""
+    return [n for _, n in common_dropout_spans(targets, sent)]
 
 
-def judge(targets, sent, base_notes):
+def clock(started, offset_s):
+    """'2:07 PM' for a second into a run, or '' without a start time."""
+    if not started:
+        return ""
+    return datetime.datetime.fromtimestamp(started + offset_s).strftime("%-I:%M %p").lstrip("0")
+
+
+def why_sentence(rank, usable, spans, started, near):
+    """One line naming what decided the verdict."""
+    if not usable:
+        return ""
+    longest = max(spans, key=lambda s: s[1]) if spans else None
+    # targets that set the verdict, nearby ones first (a far server's numbers explain less about calls)
+    bad = sorted([t for t in usable if t["rank"] == rank and t["reasons"]], key=lambda t: is_far(t))
+    if longest and longest[1] >= OUTAGE_MARGINAL:
+        at = clock(started, longest[0])
+        cause = "a %d s dropout on most targets%s" % (longest[1], " at " + at if at else "")
+        if longest[1] >= OUTAGE_POOR:
+            return "Why: %s, long enough to drop a call." % cause
+        if rank == 1 or not bad:
+            return "Why: %s (a call freezes for that long)." % cause
+        return "Why: %s on %s, and %s." % (", ".join(r for r in bad[0]["reasons"] if "dropout" not in r) or
+                                           bad[0]["reasons"][0], bad[0]["name"], cause)
+    if rank == 0:
+        p95 = median_of(t["metrics"]["rtt_p95"] for t in near if t["metrics"]["rtt_p95"] is not None)
+        loss = median_of(t["metrics"]["loss_pct"] for t in usable) or 0
+        drop = max(t["metrics"]["longest_lost"] for t in usable)
+        bits = ["delay is fine (slowest 5%% %d ms)" % p95 if p95 is not None else "delay is fine",
+                "no loss" if loss < 0.05 else "%.1f%% loss" % loss,
+                "no dropouts" if not drop else "longest dropout %d s" % drop]
+        return "Why: " + ", ".join(bits) + "."
+    if not bad:
+        return ""
+    first = bad[0]
+    more = len(bad) - 1
+    return "Why: %s on %s%s." % (", ".join(first["reasons"]), first["name"],
+                                  " and %d more" % more if more else "")
+
+
+DERIVED_NOTE = re.compile(r"hit most targets at the same moment|is weaker than the rest|^Most affected:|^Upload |^Speed check")
+
+
+def judge(targets, sent, base_notes, started=None):
     """-> (overall, notes): the verdict for the run and the sentences explaining it. A pure function of the
     per-target summaries, so saved runs can be judged again (rescore)."""
     notes = list(base_notes)
     usable = [t for t in targets if not t["no_data"]]
-    drops = common_dropouts(targets, sent)
+    near = [t for t in usable if not is_far(t)] or usable      # whose delay the overall numbers show
+    spans = common_dropout_spans(targets, sent)
+    drops = [n for _, n in spans]
     longest_common = max(drops) if drops else 0
     if not usable:
         notes.insert(0, "Nothing answered. The link may be down, or this machine has no route out.")
@@ -648,8 +862,8 @@ def judge(targets, sent, base_notes):
         mos = median_of(t["metrics"]["mos"] for t in usable)
         overall = {"rank": rank, "verdict": VERDICTS[rank], "summary": summary_sentence(rank), "mos": round(mos, 2)}
         overall.update({
-            "rtt_avg": round(median_of(t["metrics"]["rtt_avg"] for t in usable if t["rtt"] and t["rtt"]["received"]) or 0, 1),
-            "rtt_p95": round(median_of(t["metrics"]["rtt_p95"] for t in usable if t["metrics"]["rtt_p95"] is not None) or 0, 1),
+            "rtt_avg": round(median_of(t["metrics"]["rtt_avg"] for t in near if t["rtt"] and t["rtt"]["received"]) or 0, 1),
+            "rtt_p95": round(median_of(t["metrics"]["rtt_p95"] for t in near if t["metrics"]["rtt_p95"] is not None) or 0, 1),
             "jitter_ms": round(median_of(t["metrics"]["jitter_ms"] for t in usable) or 0, 1),
             "loss_pct": round(median_of(t["metrics"]["loss_pct"] for t in usable) or 0, 2),
             "longest_lost": max([t["metrics"]["longest_lost"] for t in usable] + [longest_common]),
@@ -666,6 +880,7 @@ def judge(targets, sent, base_notes):
             if bad:
                 notes.append("Most affected: %s." % "; ".join("%s (%s)" % (t["name"], ", ".join(t["reasons"])) for t in bad[:3]))
     overall["dropouts"] = {"events": len(drops), "longest_s": longest_common}
+    overall["why"] = why_sentence(overall["rank"], usable, spans, started, near)
     return overall, notes
 
 
@@ -673,8 +888,8 @@ def build_result(run_id, started, duration, elapsed, partial, plan, probes_by_ta
     sent = duration if not partial else max(1, min(duration, int(elapsed) - 1))
     # the link's UDP jitter first, so targets without their own UDP stream can use it
     first = [summarize_target(e, probes_by_target[e["name"]], sent) for e in plan]
-    link = link_udp_jitter(first)
-    targets = [score_target(t, link) for t in first] if link is not None else first
+    link, near = link_udp_jitter(first), link_rtt(first)
+    targets = [score_target(t, link, near) for t in first]
     base = []
     if iperf_note:
         base.append(iperf_note)
@@ -688,8 +903,8 @@ def build_result(run_id, started, duration, elapsed, partial, plan, probes_by_ta
     if fix is None or fix["lat"] is None:
         base.append("No fresh location fix, so this run has no %s. It still counts in the history, just without a map point."
                     % ("place or coordinates" if fix is None else "coordinates"))
-    overall, notes = judge(targets, sent, base)
-    return {"version": 3, "id": run_id, "started": started, "duration_s": duration, "sent": sent,
+    overall, notes = judge(targets, sent, base, started)
+    return {"version": 4, "id": run_id, "started": started, "duration_s": duration, "sent": sent,
             "elapsed_s": round(elapsed, 1), "partial": partial, "host": platform.node(),
             "place": fix["place"] if fix else None,
             "geo": {"lat": fix["lat"], "lon": fix["lon"], "accuracy_m": fix["accuracy_m"], "fix_age_s": fix["age_s"]}
@@ -706,12 +921,14 @@ def rescore(r):
     for t in r["targets"]:
         if t.get("rtt") and t["rtt"].get("series") is not None:
             t["rtt"]["jitter"] = round(rtt_jitter(t["rtt"]["series"]), 1)
-    link = link_udp_jitter(r["targets"])
+    link, near = link_udp_jitter(r["targets"]), link_rtt(r["targets"])
     for t in r["targets"]:
-        score_target(t, link)
+        t.setdefault("far", is_far(t))
+        score_target(t, link, near)
     base = [n for n in r.get("notes", []) if not DERIVED_NOTE.search(n)]
-    r["overall"], r["notes"] = judge(r["targets"], r.get("sent") or r["duration_s"], base)
-    r["version"] = max(r.get("version", 1), 3)
+    r["overall"], r["notes"] = judge(r["targets"], r.get("sent") or r["duration_s"], base, r.get("started"))
+    r["notes"] += speed_notes(r.get("speed"))
+    r["version"] = max(r.get("version", 1), 4)
     return r
 
 
@@ -760,6 +977,7 @@ def history_record(r):
             "rtt_avg": o.get("rtt_avg"), "rtt_p95": o.get("rtt_p95"), "jitter_ms": o.get("jitter_ms"),
             "loss_pct": o.get("loss_pct"), "longest_lost": o.get("longest_lost"),
             "usable": o.get("usable"), "of": o.get("of"),
+            "down_mbps": (r.get("speed") or {}).get("down_mbps"), "up_mbps": (r.get("speed") or {}).get("up_mbps"),
             "targets": sorted(t["name"] for t in r.get("targets", []) if not t.get("no_data")),
             "udp": any(t.get("udp") for t in r.get("targets", [])),
             "bin_s": BIN_S, "bins": rtt_bins(r.get("targets", []), sent)}
@@ -910,8 +1128,11 @@ def run_test(args, say=print):
     (out_dir / "raw").mkdir(parents=True, exist_ok=True)
     stop = threading.Event()
 
+    cancel = threading.Event()
+
     def on_signal(signum, frame):
         stop.set()
+        cancel.set()
     signal.signal(signal.SIGINT, on_signal)
     signal.signal(signal.SIGTERM, on_signal)
 
@@ -957,16 +1178,27 @@ def run_test(args, say=print):
             p.kill()
         for p in probes:
             p.join(timeout=5)
+    elapsed = time.time() - started          # partial means interrupted (Ctrl-C, SIGTERM), not "probes ended early"
+    speed = None
+    try:
+        if not partial and not args.no_speed and os.environ.get("TV_NETTEST_SPEED", "").lower() != "off":
+            write_status({"id": run_id, "pid": os.getpid(), "started": started, "duration_s": duration,
+                          "elapsed_s": round(elapsed, 1), "phase": "speed"})
+            say("Speed check (download, then upload, %d s each)..." % SPEED_S)
+            speed = speed_check(cancel=cancel)
+    finally:
         try:
             (RUN_DIR / "running.json").unlink()
         except OSError:
             pass
-    elapsed = time.time() - started          # partial means interrupted (Ctrl-C, SIGTERM), not "probes ended early"
     for e in plan:
         for kind, p in by_target[e["name"]].items():
             if p.raw:
                 (out_dir / "raw" / ("%s-%s.%s" % (kind, e["name"], "json" if kind == "udp" else "txt"))).write_text(p.raw)
     result = build_result(run_id, started, duration, elapsed, partial, plan, by_target, kbps, iperf_note)
+    if speed:
+        result["speed"] = speed
+        result["notes"] += speed_notes(speed)
     (out_dir / "result.json").write_text(json.dumps(result))
     try:
         sync_history()
@@ -992,6 +1224,11 @@ def print_summary(r, out_dir, say=print):
                               r.get("place") or "place unknown",
                               " (%.4f, %.4f)" % (geo["lat"], geo["lon"]) if geo else ""))
     say("%s  call quality %.1f / 5   %s%s" % (o["verdict"], o["mos"], o["summary"], "   (stopped early)" if r["partial"] else ""))
+    if o.get("why"):
+        say(o["why"])
+    sp = r.get("speed")
+    if sp:
+        say("speed: download %s, upload %s (%s)" % (fmt(sp.get("down_mbps"), " Mbit/s", 1), fmt(sp.get("up_mbps"), " Mbit/s", 1), sp.get("server")))
     if o.get("usable"):
         say("typical target: round trip %s (95th %s), jitter %s, loss %s, longest dropout %d s" % (
             fmt(o["rtt_avg"], " ms"), fmt(o["rtt_p95"], " ms"), fmt(o["jitter_ms"], " ms"),
@@ -1224,14 +1461,22 @@ def render_report(r, history=None):
            "</style></head><body><main>", "<h1>Video call network test</h1>", '<div class="sub">%s</div>' % sub]
     # hero: score + verdict
     out.append('<div class="card hero"><div class="mos">%.1f<small>Call quality score (1 to 5)</small></div>' % o["mos"])
-    out.append('<div><div class="chip">%s%s</div><p class="say">%s</p></div></div>' % (icon(o["rank"]), esc(o["verdict"].title()), esc(o["summary"])))
+    out.append('<div><div class="chip">%s%s</div><p class="say">%s</p>%s</div></div>' % (
+        icon(o["rank"]), esc(o["verdict"].title()), esc(o["summary"]),
+        '<p class="sub">%s</p>' % esc(o["why"]) if o.get("why") else ""))
     if o.get("usable"):
         tiles = [("Round trip", fmt(o["rtt_avg"], "", 0), " ms avg"), ("Slowest 5%", fmt(o["rtt_p95"], "", 0), " ms"),
                  ("Jitter", fmt(o["jitter_ms"], "", 1), " ms"), ("Packet loss", fmt(o["loss_pct"], "", 1), " %"),
                  ("Longest dropout", "%d" % o["longest_lost"], " s")]
+        sp = r.get("speed") or {}
+        if sp.get("down_mbps") is not None or sp.get("up_mbps") is not None:
+            tiles += [("Download", fmt(sp.get("down_mbps"), "", 0), " Mbit/s"), ("Upload", fmt(sp.get("up_mbps"), "", 1), " Mbit/s")]
         out.append('<div class="tiles">%s</div>' % "".join(
             '<div class="tile"><div class="l">%s</div><div class="v">%s<small>%s</small></div></div>' % (esc(a), esc(b), esc(c)) for a, b, c in tiles))
-        out.append('<div class="sub" style="margin-top:6px">Typical of %d of %d targets.</div>' % (o["usable"], o["of"]))
+        far = [t["name"] for t in usable if is_far(t)]
+        out.append('<div class="sub" style="margin-top:6px">Typical of %d of %d targets.%s</div>' % (
+            o["usable"], o["of"], (" Delay is from the nearby ones; %s is far away, so only its loss, jitter and "
+                                   "dropouts count." % esc(", ".join(far))) if far else ""))
     if r["notes"]:
         out.append('<ul class="notes">%s</ul>' % "".join("<li>%s</li>" % esc(n) for n in r["notes"]))
 
@@ -1895,7 +2140,8 @@ def main(argv=None):
     r.add_argument("--ping", help="name=host,...  ping-only targets")
     r.add_argument("--tcp", help="name=host:port,...  TCP connect targets")
     r.add_argument("--no-tcp", action="store_true", help="skip the TCP connect targets")
-    r.add_argument("--kbps", default=os.environ.get("TV_NETTEST_KBPS", "1500"), help="UDP stream rate in kbit/s")
+    r.add_argument("--kbps", default=os.environ.get("TV_NETTEST_KBPS", "3000"), help="UDP stream rate in kbit/s")
+    r.add_argument("--no-speed", action="store_true", help="skip the speed check after the test")
     rp = sub.add_parser("report", help="re-render report.html from a saved result")
     rp.add_argument("dir", nargs="?")
     sub.add_parser("latest", help="print the latest run folder")

@@ -3578,10 +3578,11 @@ def nettest_running():
     p = _nettest["proc"]
     if p is not None and p.poll() is None:
         return {"pid": p.pid, "started": info.get("started") or _nettest["started"],
-                "duration_s": info.get("duration_s") or _nettest["seconds"], "id": info.get("id")}
+                "duration_s": info.get("duration_s") or _nettest["seconds"], "id": info.get("id"),
+                "phase": info.get("phase")}
     if info:
         return {"pid": int(info["pid"]), "started": info.get("started") or time.time(),
-                "duration_s": info.get("duration_s") or 0, "id": info.get("id")}
+                "duration_s": info.get("duration_s") or 0, "id": info.get("id"), "phase": info.get("phase")}
     return None
 
 
@@ -3600,7 +3601,8 @@ def nettest_last():
     return {"id": r.get("id"), "started": r.get("started"), "place": r.get("place"), "partial": bool(r.get("partial")),
             "site": (r.get("site") or {}).get("name"),
             "duration_s": r.get("duration_s"), "sent": r.get("sent"), "verdict": o.get("verdict"), "rank": o.get("rank"),
-            "mos": o.get("mos"), "summary": o.get("summary"), "numbers": {k: o.get(k) for k in keys},
+            "mos": o.get("mos"), "summary": o.get("summary"), "why": o.get("why"), "numbers": {k: o.get(k) for k in keys},
+            "speed": {k: (r.get("speed") or {}).get(k) for k in ("down_mbps", "up_mbps")} if r.get("speed") else None,
             "udp": any(t.get("udp") for t in r.get("targets", [])), "notes": list(r.get("notes", []))[:3]}
 
 
@@ -3659,7 +3661,8 @@ async def nettest_status(who: Who = Depends(need(("nettest", "display")))):
     out = {"running": bool(run), "error": None if run else nettest_error(), "last": nettest_last()}
     if run:
         dur = int(run["duration_s"] or 0)
-        out.update(elapsed_s=round(max(0.0, min(time.time() - float(run["started"]), dur + 45 if dur else 1e9)), 1), duration_s=dur, id=run["id"])
+        out.update(elapsed_s=round(max(0.0, min(time.time() - float(run["started"]), dur + 45 if dur else 1e9)), 1), duration_s=dur, id=run["id"],
+                   phase=run.get("phase"))
     return out
 
 
@@ -6118,7 +6121,8 @@ form button{padding:12px 14px}
 <div class="res" id="nt-prog" hidden>
  <div id="nt-ptxt">Testing...</div>
  <div class="bar"><i id="nt-bar"></i></div>
- <div class="sub">Uses about 3 Mbit/s while it runs. Streaming or calls on the RV network will show up in the numbers.</div>
+ <div class="sub">Sends a call-sized stream (3 Mbit/s each way, about 45 MB a minute), then a 20 s speed check
+ (about 250 MB). Streaming or calls on the RV network will show up in the numbers.</div>
 </div>
 <div class="res" id="nt-res" hidden>
  <div class="v" id="nt-verdict"></div>
@@ -6131,6 +6135,8 @@ form button{padding:12px 14px}
   <div>Jitter<b id="nt-jit"></b></div>
   <div>Packet loss<b id="nt-loss"></b></div>
   <div>Longest dropout<b id="nt-drop"></b></div>
+  <div id="nt-dn-t" hidden>Download<b id="nt-dn"></b></div>
+  <div id="nt-up-t" hidden>Upload<b id="nt-up"></b></div>
  </div>
  <ul id="nt-notes"></ul>
 </div>
@@ -6746,7 +6752,7 @@ function ntRender(j){
   if(j.running){
     var f=j.duration_s?Math.min(1,j.elapsed_s/j.duration_s):0;
     document.getElementById('nt-bar').style.width=(f*100).toFixed(1)+'%';
-    ntSet('nt-ptxt','Testing '+ntClock(j.elapsed_s)+(j.duration_s?' of '+ntClock(j.duration_s):''));
+    ntSet('nt-ptxt',j.phase==='speed'?'Speed check (download, then upload)...':'Testing '+ntClock(j.elapsed_s)+(j.duration_s?' of '+ntClock(j.duration_s):''));
   }
   var L=j.last,res=document.getElementById('nt-res');
   res.hidden=!L;
@@ -6754,7 +6760,10 @@ function ntRender(j){
   if(L){
     var rk=(L.rank===0||L.rank===1||L.rank===2)?L.rank:2;
     ntSet('nt-verdict',NTICON[rk]+' '+(L.verdict||'').charAt(0)+(L.verdict||'').slice(1).toLowerCase());
-    ntSet('nt-sum',L.summary||'');
+    ntSet('nt-sum',(L.summary||'')+(L.why?' '+L.why:''));
+    var sp=L.speed||{};
+    document.getElementById('nt-dn-t').hidden=sp.down_mbps==null;document.getElementById('nt-up-t').hidden=sp.up_mbps==null;
+    ntSet('nt-dn',ntNum(sp.down_mbps,' Mbit/s'));ntSet('nt-up',ntNum(sp.up_mbps,' Mbit/s',1));
     var d=L.started?new Date(L.started*1000).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'}):'';
     var len=L.sent>=60?Math.round(L.sent/60*10)/10+' min':(L.sent||0)+' s';
     ntSet('nt-when',[L.site||L.place||'place unknown',d,len+(L.partial?' (stopped early)':'')+(L.udp?'':', ping only')].join(' · '));
