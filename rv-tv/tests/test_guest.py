@@ -11,6 +11,7 @@ import logging
 import os
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -81,6 +82,39 @@ async def fake_text():
 tv.tv_probe, tv.call, tv.light_states = tv_on, fake_call, no_lights
 tv._display_open, tv.copy_destination, tv.text_destination = fake_open, fake_copy, fake_text
 tv.batcam_close = lambda: None
+
+
+# The owner checks below call real owner routes (Prep for move, UPS arm/test, BatCam, ...). They must never reach the
+# Mac: on 2026-12-30 this test started a real Prep for move, which stopped the live tvserver, location agent and
+# camera tunnel a minute later. So no launchd jobs, AppleScript or app launching from here; attempts are recorded.
+blocked = []
+
+
+class NoMacSideEffects:
+    BLOCK = {"launchctl", "osascript", "open", "killall", "pkill", "shortcuts", "shutdown", "pmset"}
+
+    def __getattr__(self, name):
+        return getattr(_real_subprocess, name)
+
+    def _blocked(self, args):
+        """True (and recorded) for a command that would touch the Mac; it then runs `false` instead."""
+        argv = args if isinstance(args, (list, tuple)) else str(args).split()
+        if argv and os.path.basename(str(argv[0])) in self.BLOCK:
+            blocked.append(" ".join(map(str, argv))[:120])
+            return True
+        return False
+
+    def run(self, args, *a, **k):
+        return _real_subprocess.run(["false"] if self._blocked(args) else args, *a, **k)
+
+    def Popen(self, args, *a, **k):
+        return _real_subprocess.Popen(["false"] if self._blocked(args) else args, *a, **k)
+
+
+_real_subprocess = tv.subprocess
+tv.subprocess = NoMacSideEffects()
+tv.prep_spawn = lambda plan: blocked.append("prep_spawn") or "stub"
+tv.oneshot_job = lambda label, *a, **k: blocked.append("oneshot " + label) or "stub"
 tv.COPY_ON_OPEN, tv.TEXT_TO = True, ["+15550000000"]
 tv.SHEET_URL = "https://example.invalid/sheet"
 
@@ -106,6 +140,7 @@ with TestClient(tv.app) as cl:
     check("guest refused (403) on owner things", all(c == 403 for c in got.values()), {k: v for k, v in got.items() if v != 403})
     got = {(m, p): cl.request(m, p, headers=O).status_code for m, p in denied}
     check("owner not refused on any of them", all(c != 403 for c in got.values()), {k: v for k, v in got.items() if v == 403})
+    check("the owner checks' Mac commands (Safari, UPS launchd job) were caught, none ran", len(blocked) >= 1, blocked)
 
     allowed = [("GET", "/lights"), ("GET", "/ups"), ("GET", "/tools/nettest/status"), ("GET", "/display/state"),
                ("POST", "/display/map?miles=40"), ("GET", "/whoami")]
