@@ -1,0 +1,15 @@
+services:
+  iperf3:
+    build: .
+    image: iperf3_auth
+    container_name: iperf3
+    restart: unless-stopped
+    user: "10002:1972"
+    ports:
+      - "5201:5201/tcp"
+      - "5201:5201/udp"
+    volumes:
+      - ./keys:/keys:ro
+    command: ["-s", "--rsa-private-key-path", "/keys/private.pem",
+              "--authorized-users-path", "/keys/users.csv",
+              "--server-bitrate-limit", "400M", "--idle-timeout", "60"]

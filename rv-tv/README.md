@@ -145,10 +145,20 @@ dropout, a verdict of Good / Marginal / Poor). Standard library only. Runs live 
 (`result.json`, `report.html`, `raw/` = what ping and iperf3 printed). `python3 nettest.py report [DIR]` redraws a
 report, `latest` prints the newest folder, `--duration 60` shortens the test, Ctrl-C stops early and still saves.
 - **Ping** (1/s) to every target, **TCP connect timing** (1/s) to Meet, Zoom and Teams (they ignore ping), and
-  **iperf3 UDP** (1.5 Mbit/s both ways, like a video call) to servers listed in `TV_NETTEST_IPERF`.
-- iperf3 needs `brew install iperf3` on the mini and a server on the far end (`iperf3 -s`; oracle already has
-  one on 5201). Without it the test still runs on ping and TCP and says so.
-- Config in `tv.env`: `TV_NETTEST_IPERF=vps=host,oracle=host`, `TV_NETTEST_PING`, `TV_NETTEST_TCP`,
+  **iperf3 UDP** (3 Mbit/s both ways, what an HD call sends) to servers listed in `TV_NETTEST_IPERF`.
+- The iperf3 server is the `iperf3` container on low-ones (`../iperf/README.md`), signed in with
+  `TV_NETTEST_IPERF_USER`, `_PASSWORD` and `_PUBKEY` in tv.env. It replaced oracle on 2026-12-30: oracle is
+  the home machine in Michigan behind the house's own internet line, so its trouble read as RV trouble.
+  Without iperf3 the test still runs on ping and TCP and says so.
+- **Far vs near:** iperf3 servers are far away (Detroit), so their delay is shown but does not count; delay is
+  judged on Cloudflare, Google, Meet, Zoom and Teams. Good = slowest 5% of round trips up to 250 ms, Marginal
+  up to 400 ms (ITU G.114: about 150 ms one way is fine for a call). `TV_NETTEST_NEAR=name` makes an iperf3
+  server count as near.
+- **Speed check** after the test: download, then upload, 8 s each with 4 connections, from Cloudflare's speed
+  servers (low-ones itself only manages ~13 Mbit/s, too slow to measure the line). About 250 MB. A note says
+  when upload is too low for one HD call (3 Mbit/s) or for two. `--no-speed` or `TV_NETTEST_SPEED=off` skips it.
+- The verdict carries a "Why:" line naming what decided it (the delay and loss numbers, or the dropout and when).
+- Config in `tv.env`: `TV_NETTEST_IPERF=lowones=service.low-ones.com`, `TV_NETTEST_PING`, `TV_NETTEST_TCP`,
   `TV_NETTEST_SECONDS`, `TV_NETTEST_KBPS` (formats at the top of `nettest.py`; flags override).
 - How the verdict is decided is printed at the bottom of every report. Thresholds are constants at the top of
   `nettest.py` (`GOOD`, `MARGINAL`, `OUTAGE_*`). When most targets drop the same second, the report blames the
