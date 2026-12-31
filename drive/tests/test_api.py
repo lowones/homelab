@@ -92,6 +92,26 @@ check("summary get", c.get("/v1/drives/%s/%s/summary" % (VIN, DID), headers=H).j
 check("missing 404", c.get("/v1/drives/%s/20261231T000000Z-x" % VIN, headers=H).status_code == 404)
 v = c.get("/v1/vehicles", headers=H).json()
 check("vehicle listed", v and v[0]["vin"] == VIN and v[0]["drives"] == 1, v)
+# Marks (from BatBelt): one inside the drive (t 1000..1260), one far away
+import time as _t
+now = _t.time()
+check("mark bad kind 422", c.post("/v1/marks", headers=H, json={"id": "abcdefgh1", "t": now, "kind": "x"}).status_code == 422)
+check("mark implausible time 422", c.post("/v1/marks", headers=H, json={"id": "abcdefgh1", "t": 5}).status_code == 422)
+check("mark bad id 422", c.post("/v1/marks", headers=H, json={"id": "../x", "t": now}).status_code == 422)
+m = {"id": "mark-0001", "t": now, "kind": "reduced_propulsion", "note": "on the hill", "lat": 36.68, "lon": -121.8}
+check("mark stored", c.post("/v1/marks", headers=H, json=m).json()["status"] == "stored")
+check("mark again: exists", c.post("/v1/marks", headers=H, json=m).json()["status"] == "exists")
+check("mark listed", [x["id"] for x in c.get("/v1/marks", headers=H).json()] == ["mark-0001"])
+check("marks need a token", c.get("/v1/marks").status_code == 401)
+with api._write:   # put the mark inside the test drive (its times are 1000-1260)
+    api.db().execute("UPDATE marks SET t = 1100 WHERE id = 'mark-0001'")
+s1 = c.get("/v1/drives/%s/%s/summary" % (VIN, DID), headers=H).json()
+check("drive summary carries the mark", [x["kind"] for x in s1["marks"]] == ["reduced_propulsion"], s1.get("marks"))
+check("drive list carries the mark", c.get("/v1/drives", headers=H).json()[0]["marks"][0]["note"] == "on the hill")
+with api._write:
+    api.db().execute("UPDATE marks SET t = 5000 WHERE id = 'mark-0001'")
+check("mark outside the drive: none", c.get("/v1/drives/%s/%s/summary" % (VIN, DID), headers=H).json()["marks"] == [])
+
 api.main(["vehicle", VIN, "Volt"])
 check("nickname", c.get("/v1/vehicles", headers=H).json()[0]["nickname"] == "Volt")
 api.main(["token", "revoke", "bathub-6ff4"])
