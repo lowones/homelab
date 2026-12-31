@@ -17,6 +17,12 @@ docker exec drive_api python app.py vehicle 1G1RH6E47EU162649 Volt
 
 `token add` prints the token once. Send it straight to the Pi; never paste it into chat.
 
+## Marks
+
+BatBelt's Car tab (or Siri: "Mark it in BatBelt") posts a mark when something happens in the car; each drive's
+summary lists the marks inside it. The phone has its own token (`token add batbelt-phone`), pasted into BatBelt
+Settings > Car.
+
 ## Deploy (on low-ones)
 
 ```

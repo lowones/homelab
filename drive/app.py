@@ -16,6 +16,11 @@ files itself under its own VIN. Index in SQLite ($DRIVE_DATA/drive.db).
 Reading: GET /v1/vehicles, GET /v1/drives?vin=&since=&until= (unix times), GET /v1/drives/<VIN>/<id> (the file),
 GET /v1/drives/<VIN>/<id>/summary.
 
+Marks: the owner taps "Mark it now" in BatBelt (or tells Siri) when something happens in the car, e.g. a
+"reduced propulsion" warning. POST /v1/marks {id, t, kind, note, lat, lon} (id made by the phone, so a resend is
+harmless); GET /v1/marks?since=&until=. Drive lists and summaries carry the marks that fall inside each drive
+(from 2 minutes before its start to 2 minutes after its end), whatever car it was.
+
 Auth: Authorization: Bearer <token>. Tokens belong to a device (a Pi, or a reader such as the owner's analysis):
 `python app.py token add NAME` prints one once; only a hash is kept. `token list`, `token revoke NAME`.
 `python app.py vehicle VIN NICKNAME` names a car.
@@ -33,6 +38,7 @@ import threading
 import time
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from pydantic import BaseModel, Field
 from fastapi.responses import FileResponse
 
 from summary import summarize
@@ -52,6 +58,9 @@ CREATE TABLE IF NOT EXISTS drives (vin TEXT NOT NULL, id TEXT NOT NULL, device T
     "end" REAL, size INTEGER NOT NULL, sha256 TEXT NOT NULL, received REAL NOT NULL, summary TEXT NOT NULL,
     PRIMARY KEY (vin, id));
 CREATE INDEX IF NOT EXISTS drives_start ON drives (vin, start);
+CREATE TABLE IF NOT EXISTS marks (id TEXT PRIMARY KEY, t REAL NOT NULL, kind TEXT NOT NULL, note TEXT,
+    lat REAL, lon REAL, device TEXT NOT NULL, received REAL NOT NULL);
+CREATE INDEX IF NOT EXISTS marks_t ON marks (t);
 """
 
 _local = threading.local()
@@ -171,6 +180,52 @@ async def put_drive(vin: str, drive_id: str, request: Request, x_sha256: str = H
     return {"status": "replaced" if old else "stored", "id": drive_id, "summary": s}
 
 
+MARK_SLACK = 120          # seconds a mark may fall before a drive's start or after its end
+MARK_KINDS = {"reduced_propulsion", "other"}
+
+
+class MarkIn(BaseModel):
+    id: str = Field(..., min_length=8, max_length=64, pattern=r"^[A-Za-z0-9-]+$")
+    t: float
+    kind: str = "other"
+    note: str = Field("", max_length=500)
+    lat: float | None = None
+    lon: float | None = None
+
+
+def _mark_out(r):
+    return {"id": r["id"], "t": r["t"], "kind": r["kind"], "note": r["note"], "lat": r["lat"], "lon": r["lon"],
+            "device": r["device"]}
+
+
+def _with_marks(summary):
+    if summary.get("start") is None:
+        return summary
+    rows = db().execute("SELECT * FROM marks WHERE t >= ? AND t <= ? ORDER BY t",
+                        (summary["start"] - MARK_SLACK, summary.get("end", summary["start"]) + MARK_SLACK)).fetchall()
+    return {**summary, "marks": [_mark_out(r) for r in rows]}
+
+
+@app.post("/v1/marks")
+def add_mark(m: MarkIn, device: str = Depends(who)):
+    now = time.time()
+    if m.kind not in MARK_KINDS:
+        raise HTTPException(422, "kind must be one of %s" % ", ".join(sorted(MARK_KINDS)))
+    if not (now - 365 * 86400 < m.t < now + 600):
+        raise HTTPException(422, "mark time is not plausible")
+    with _write:
+        n = db().execute("INSERT OR IGNORE INTO marks (id, t, kind, note, lat, lon, device, received) "
+                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                         (m.id, m.t, m.kind, m.note, m.lat, m.lon, device, now)).rowcount
+    return {"status": "stored" if n else "exists", "id": m.id}
+
+
+@app.get("/v1/marks")
+def marks(since: float = 0, until: float = 1e12, _: str = Depends(who)):
+    rows = db().execute("SELECT * FROM marks WHERE t >= ? AND t < ? ORDER BY t DESC LIMIT 1000", (since, until))
+    return [_mark_out(r) for r in rows.fetchall()]
+
+
 @app.get("/v1/vehicles")
 def vehicles(_: str = Depends(who)):
     rows = db().execute("SELECT v.vin, v.nickname, COUNT(d.id) AS drives, MAX(d.start) AS last FROM vehicles v "
@@ -186,7 +241,7 @@ def drives(vin: str = None, since: float = 0, until: float = 1e12, limit: int = 
         args.append(vin)
     q += " ORDER BY start DESC LIMIT ?"
     args.append(max(1, min(limit, 5000)))
-    return [json.loads(r["summary"]) for r in db().execute(q, args).fetchall()]
+    return [_with_marks(json.loads(r["summary"])) for r in db().execute(q, args).fetchall()]
 
 
 @app.get("/v1/drives/{vin}/{drive_id}")
@@ -204,7 +259,7 @@ def get_summary(vin: str, drive_id: str, _: str = Depends(who)):
     r = db().execute("SELECT summary FROM drives WHERE vin = ? AND id = ?", (vin, drive_id)).fetchone()
     if not r:
         raise HTTPException(404, "no such drive")
-    return json.loads(r["summary"])
+    return _with_marks(json.loads(r["summary"]))
 
 
 def main(argv):
