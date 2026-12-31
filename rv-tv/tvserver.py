@@ -18,6 +18,7 @@ is the TV when the TV is on HDMI_1); POST /display/close removes it.
   RV_LIGHTS           the light relays, name=host in phone order: bedroom=shelly1g4-e83dc1a4c394.local,... (Tools > Lights)
   APNS_KEY_ID         Key ID of the team's APNs key (push to BatBelt); the key file defaults to
                       ~/.config/rv-tv/AuthKey_<id>.p8 (APNS_KEY_FILE), team APNS_TEAM_ID, app APNS_TOPIC
+  DRIVE_TOKEN         reader token for drive.low-ones.com (DRIVE_URL): new car alerts are pushed to BatBelt
   TV_WEATHER_URL      weather API base (default Open-Meteo, no key needed)
 """
 import asyncio
@@ -366,6 +367,8 @@ async def lifespan(_app):
     _away["task"] = asyncio.get_running_loop().create_task(away_loop())
     if DISH_ON:
         _dish["task"] = asyncio.get_running_loop().create_task(dish_loop())
+    if DRIVE_TOKEN:
+        _car_alerts["task"] = asyncio.get_running_loop().create_task(car_alerts_loop())
     if UPS_HOST:
         _ups["task"] = asyncio.get_running_loop().create_task(ups_loop())
         await ups_log_start()
@@ -377,6 +380,8 @@ async def lifespan(_app):
         _dish["task"].cancel()
     if _ups.get("task"):
         _ups["task"].cancel()
+    if _car_alerts.get("task"):
+        _car_alerts["task"].cancel()
     kiosk_stop()          # closing the service also closes the dashboard it opened
 
 
@@ -4887,6 +4892,55 @@ async def push_all(title, body, names=None):
     except Exception as e:                              # never let a push break the caller (the Away reminder)
         log.warning("push: %s", e)
         return {"sent": 0, "failed": [str(e)], "why": str(e)}
+
+
+# ---- car alerts: the car Pis post alerts to drive.low-ones.com (homelab drive/); this pushes each new one to BatBelt.
+DRIVE_URL = os.environ.get("DRIVE_URL", "https://drive.low-ones.com").strip().rstrip("/")
+DRIVE_TOKEN = os.environ.get("DRIVE_TOKEN", "").strip()          # a reader token: drive_api `token add rvtv-alerts`
+CAR_ALERTS_FILE = RUN_DIR / "car_alerts.json"                    # {"after": last alert seq pushed}
+CAR_ALERT_NAMES = ["batbelt"]                                    # push to the phones registered with these tokens
+_car_alerts = {"task": None}
+
+
+def car_alerts_fetch(after):
+    req = urllib.request.Request("%s/v1/alerts?after=%d" % (DRIVE_URL, after),
+                                 headers={"Authorization": "Bearer " + DRIVE_TOKEN, "User-Agent": "rv-tv"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return json.loads(r.read())
+
+
+async def car_alerts_tick(fetch=car_alerts_fetch, push=None):
+    """One poll: pushes alerts newer than the saved cursor. The first poll ever only sets the cursor (no flood of
+    old alerts). Returns the number pushed."""
+    push = push or push_all
+    try:
+        state = json.loads(CAR_ALERTS_FILE.read_text())
+    except (OSError, ValueError):
+        state = None
+    after = state.get("after", 0) if state else 0
+    got = await asyncio.get_running_loop().run_in_executor(None, fetch, after)
+    if state is None:
+        CAR_ALERTS_FILE.write_text(json.dumps({"after": got.get("last", 0)}))
+        return 0
+    n = 0
+    for a in got.get("alerts") or []:
+        await push("%s alert" % (a.get("car") or "Car"), a.get("message") or a.get("rule") or "alert", names=CAR_ALERT_NAMES)
+        after = max(after, int(a.get("seq") or 0))
+        CAR_ALERTS_FILE.write_text(json.dumps({"after": after}))
+        log.info("car alert pushed: %s %s", a.get("rule"), a.get("message"))
+        n += 1
+    return n
+
+
+async def car_alerts_loop():
+    while True:
+        try:
+            await car_alerts_tick()
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:                     # offline, server down: try again next round
+            log.warning("car alerts: %s", e)
+        await asyncio.sleep(20)
 
 
 @app.post("/push/register")

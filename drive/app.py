@@ -21,6 +21,11 @@ Marks: the owner taps "Mark it now" in BatBelt (or tells Siri) when something ha
 harmless); GET /v1/marks?since=&until=. Drive lists and summaries carry the marks that fall inside each drive
 (from 2 minutes before its start to 2 minutes after its end), whatever car it was.
 
+Alerts: while a car is on, its Pi checks a few rules (check-engine light / new code, 12 V low for a minute, a low
+or out-of-line cell, a hot battery) and POSTs /v1/alerts {id, t, vin, rule, message, value} at once (over the car's
+Starlink); GET /v1/alerts?after=<seq> gives the newer ones, oldest first, with the car's nickname: RV TV on neverland
+polls it and pushes each one to BatBelt. Drive summaries carry the alerts inside each drive (same VIN).
+
 Auth: Authorization: Bearer <token>. Tokens belong to a device (a Pi, or a reader such as the owner's analysis):
 `python app.py token add NAME` prints one once; only a hash is kept. `token list`, `token revoke NAME`.
 `python app.py vehicle VIN NICKNAME` names a car.
@@ -61,6 +66,9 @@ CREATE INDEX IF NOT EXISTS drives_start ON drives (vin, start);
 CREATE TABLE IF NOT EXISTS marks (id TEXT PRIMARY KEY, t REAL NOT NULL, kind TEXT NOT NULL, note TEXT,
     lat REAL, lon REAL, device TEXT NOT NULL, received REAL NOT NULL);
 CREATE INDEX IF NOT EXISTS marks_t ON marks (t);
+CREATE TABLE IF NOT EXISTS alerts (seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE NOT NULL, t REAL NOT NULL,
+    vin TEXT, rule TEXT NOT NULL, message TEXT NOT NULL, value REAL, device TEXT NOT NULL, received REAL NOT NULL);
+CREATE INDEX IF NOT EXISTS alerts_t ON alerts (vin, t);
 """
 
 _local = threading.local()
@@ -203,7 +211,10 @@ def _with_marks(summary):
         return summary
     rows = db().execute("SELECT * FROM marks WHERE t >= ? AND t <= ? ORDER BY t",
                         (summary["start"] - MARK_SLACK, summary.get("end", summary["start"]) + MARK_SLACK)).fetchall()
-    return {**summary, "marks": [_mark_out(r) for r in rows]}
+    al = db().execute("SELECT * FROM alerts WHERE vin = ? AND t >= ? AND t <= ? ORDER BY t",
+                      (summary.get("vin"), summary["start"] - MARK_SLACK,
+                       summary.get("end", summary["start"]) + MARK_SLACK)).fetchall()
+    return {**summary, "marks": [_mark_out(r) for r in rows], "alerts": [_alert_out(r) for r in al]}
 
 
 @app.post("/v1/marks")
@@ -224,6 +235,43 @@ def add_mark(m: MarkIn, device: str = Depends(who)):
 def marks(since: float = 0, until: float = 1e12, _: str = Depends(who)):
     rows = db().execute("SELECT * FROM marks WHERE t >= ? AND t < ? ORDER BY t DESC LIMIT 1000", (since, until))
     return [_mark_out(r) for r in rows.fetchall()]
+
+
+class AlertIn(BaseModel):
+    id: str = Field(..., min_length=8, max_length=64, pattern=r"^[A-Za-z0-9-]+$")
+    t: float
+    vin: str | None = None
+    rule: str = Field(..., min_length=1, max_length=40, pattern=r"^[a-z0-9_]+$")
+    message: str = Field(..., min_length=1, max_length=300)
+    value: float | None = None
+
+
+def _alert_out(r):
+    return {"seq": r["seq"], "id": r["id"], "t": r["t"], "vin": r["vin"], "rule": r["rule"], "message": r["message"],
+            "value": r["value"], "device": r["device"], "received": r["received"],
+            "car": (r["nickname"] if "nickname" in r.keys() else None) or None}
+
+
+@app.post("/v1/alerts")
+def add_alert(a: AlertIn, device: str = Depends(who)):
+    if a.vin is not None and not VIN_RE.match(a.vin):
+        raise HTTPException(422, "bad VIN")
+    with _write:
+        c = db()
+        n = c.execute("INSERT OR IGNORE INTO alerts (id, t, vin, rule, message, value, device, received) "
+                      "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                      (a.id, a.t, a.vin, a.rule, a.message, a.value, device, time.time())).rowcount
+        if a.vin:
+            c.execute("INSERT OR IGNORE INTO vehicles (vin, created) VALUES (?, ?)", (a.vin, time.time()))
+    return {"status": "stored" if n else "exists", "id": a.id}
+
+
+@app.get("/v1/alerts")
+def alerts(after: int = 0, limit: int = 100, _: str = Depends(who)):
+    rows = db().execute("SELECT a.*, v.nickname FROM alerts a LEFT JOIN vehicles v ON v.vin = a.vin "
+                        "WHERE a.seq > ? ORDER BY a.seq LIMIT ?", (after, max(1, min(limit, 1000)))).fetchall()
+    last = db().execute("SELECT COALESCE(MAX(seq), 0) FROM alerts").fetchone()[0]
+    return {"alerts": [_alert_out(r) for r in rows], "last": last}
 
 
 @app.get("/v1/vehicles")
