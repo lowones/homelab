@@ -113,6 +113,23 @@ with api._write:
 check("mark outside the drive: none", c.get("/v1/drives/%s/%s/summary" % (VIN, DID), headers=H).json()["marks"] == [])
 
 api.main(["vehicle", VIN, "Volt"])
+
+# Alerts (from the car Pi), polled by RV TV
+check("alerts empty", c.get("/v1/alerts", headers=H).json() == {"alerts": [], "last": 0})
+a = {"id": "alert-0001", "t": 1100, "vin": VIN, "rule": "check_engine", "message": "Check-engine light ON (P0AFA)"}
+check("alert bad rule 422", c.post("/v1/alerts", headers=H, json={**a, "rule": "Bad Rule"}).status_code == 422)
+check("alert bad VIN 422", c.post("/v1/alerts", headers=H, json={**a, "vin": "X"}).status_code == 422)
+check("alert stored", c.post("/v1/alerts", headers=H, json=a).json()["status"] == "stored")
+check("alert again: exists", c.post("/v1/alerts", headers=H, json=a).json()["status"] == "exists")
+c.post("/v1/alerts", headers=H, json={**a, "id": "alert-0002", "t": 9999, "rule": "v12_low", "message": "12 V low", "value": 11.8})
+r = c.get("/v1/alerts", headers=H).json()
+check("alerts in order with car name", [(x["rule"], x["car"]) for x in r["alerts"]] == [("check_engine", "Volt"), ("v12_low", "Volt")], r)
+s1seq = r["alerts"][0]["seq"]
+check("alerts after cursor", [x["id"] for x in c.get("/v1/alerts?after=%d" % s1seq, headers=H).json()["alerts"]] == ["alert-0002"])
+check("alerts last", r["last"] == r["alerts"][-1]["seq"])
+check("alerts need a token", c.get("/v1/alerts").status_code == 401)
+s2 = c.get("/v1/drives/%s/%s/summary" % (VIN, DID), headers=H).json()
+check("drive summary carries its alert only", [x["rule"] for x in s2["alerts"]] == ["check_engine"], s2.get("alerts"))
 check("nickname", c.get("/v1/vehicles", headers=H).json()[0]["nickname"] == "Volt")
 api.main(["token", "revoke", "bathub-6ff4"])
 check("revoked 401", put(body).status_code == 401)
