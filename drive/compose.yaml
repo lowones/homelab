@@ -1,0 +1,12 @@
+services:
+  drive_api:
+    build: .
+    image: drive_api
+    container_name: drive_api
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8694:8000"
+    volumes:
+      - drive_data:/data
+volumes:
+  drive_data:
